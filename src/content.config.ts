@@ -1,10 +1,21 @@
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro:content";
 
+// Astro 默认对内容 id 逐段 slug（拉丁字母强制小写、空格转连字符），而管线产出的
+// graph.json/backlinks/正文内链全部使用 vault 原始路径，两套 id 不一致时含大写
+// 字母的笔记（Transformer架构、DLSS技术、Claude Code 系列等）内链全部 404。
+// 这里保持 id = 相对 vault 根的原始路径（去扩展名、正斜杠），全站以管线 id 为准。
+const vaultGenerateId = ({ entry, base }: { entry: string; base: string }) => {
+  const file = fileURLToPath(new URL(encodeURI(entry), base));
+  return path.relative(fileURLToPath(base), file).replaceAll("\\", "/").replace(/\.md$/, "");
+};
+
 // vault 内容集合：由 pipeline/parse-vault.mjs 生成（勿手改 src/content/）
 const vault = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/vault" }),
+  loader: glob({ pattern: "**/*.md", base: "./src/content/vault", generateId: vaultGenerateId }),
   schema: z.object({
     title: z.string(),
     domain: z.string(),

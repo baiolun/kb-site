@@ -99,10 +99,9 @@ import { Icon } from "astro-icon/components";
 </style>
 
 <script>
-  const overlay = document.getElementById("search-overlay")!;
-  const input = document.getElementById("search-input") as HTMLInputElement;
-  const results = document.getElementById("search-results")!;
-  const openBtn = document.getElementById("search-open")!;
+  // ClientRouter 下本模块整个会话只执行一次，而 topbar 每次导航都会换成新 DOM ——
+  // 元素引用与事件绑定在 astro:page-load 里重做，旧绑定经 AbortController 一并作废
+  let overlay!: HTMLElement, input!: HTMLInputElement, results!: HTMLElement;
 
   type Page = { data: { url?: string; meta?: Record<string, string>; filters?: Record<string, string[]> }; excerpt: string };
   let pagefind: { search: (q: string) => Promise<{ results: { data: () => Promise<Page> }[] }> } | null = null;
@@ -139,12 +138,6 @@ import { Icon } from "astro-icon/components";
     results.innerHTML = `<div class="search-empty">${text}</div>`;
     hits = []; active = -1;
   }
-
-  let debounce: number | undefined;
-  input.addEventListener("input", () => {
-    clearTimeout(debounce);
-    debounce = window.setTimeout(run, 140);
-  });
 
   async function run() {
     const q = input.value.trim();
@@ -188,25 +181,45 @@ import { Icon } from "astro-icon/components";
     document.documentElement.style.overflow = "";
   }
 
-  openBtn.addEventListener("click", open);
-  document.getElementById("search-close")!.addEventListener("click", close);
-  overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) close(); });
+  let ac: AbortController | undefined;
+  function wire() {
+    ac?.abort();
+    ac = new AbortController();
+    const on = (t: Element | Document, ev: string, fn: (e: any) => void) => t.addEventListener(ev, fn, { signal: ac!.signal });
+    input = document.getElementById("search-input") as HTMLInputElement;
+    results = document.getElementById("search-results")!;
+    overlay = document.getElementById("search-overlay")!;
+    const openBtn = document.getElementById("search-open")!;
+    const closeBtn = document.getElementById("search-close");
+    if (!input || !results || !overlay || !openBtn) return;
 
-  document.addEventListener("keydown", (e) => {
-    const tag = (e.target as HTMLElement)?.tagName;
-    const typing = tag === "INPUT" || tag === "TEXTAREA";
-    if (!overlay.hidden) {
-      if (e.key === "Escape") { e.preventDefault(); close(); }
-      else if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
-      else if (e.key === "Enter") {
-        const items = results.querySelectorAll<HTMLElement>(".search-hit");
-        const idx = active >= 0 ? active : 0;
-        (items[idx] as HTMLAnchorElement | undefined)?.click();
+    let debounce: number | undefined;
+    on(input, "input", () => {
+      clearTimeout(debounce);
+      debounce = window.setTimeout(run, 140);
+    });
+    on(openBtn, "click", open);
+    if (closeBtn) on(closeBtn, "click", close);
+    on(overlay, "mousedown", (e) => { if (e.target === overlay) close(); });
+
+    on(document, "keydown", (e) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA";
+      if (!overlay.hidden) {
+        if (e.key === "Escape") { e.preventDefault(); close(); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
+        else if (e.key === "Enter") {
+          const items = results.querySelectorAll<HTMLElement>(".search-hit");
+          const idx = active >= 0 ? active : 0;
+          (items[idx] as HTMLAnchorElement | undefined)?.click();
+        }
+      } else if (e.key === "/" && !typing) {
+        e.preventDefault();
+        open();
       }
-    } else if (e.key === "/" && !typing) {
-      e.preventDefault();
-      open();
-    }
-  });
+    });
+  }
+  wire();
+  document.addEventListener("astro:page-load", wire);
 </script>

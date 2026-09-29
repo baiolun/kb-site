@@ -10,24 +10,28 @@ import progress from "../data/progress.json";
 
 const notes = await getCollection("vault", (e) => e.data.collection === "notes");
 
-// ── 知识主题（01-知识笔记 的领域）与内容集合（存储目录）分层 ──
-const TOPIC_DOMAINS = [
-  "GPU与图形技术", "金融基础", "Web开发", "装机与硬件", "芯片半导体",
-  "网络原理", "接口协议", "开发工具链", "光学工程", "软件与驱动",
-];
+// ── 知识主题与内容集合分层 ──
+// 主题领域从数据动态推导（此前 TOPIC_DOMAINS 硬编码，vault 新增「大模型」等领域首页不显示，2026-09-26 修）：
+// 目录型领域（两位序号前缀 / 少数无序号集合目录）归「内容集合」，其余全部按主题展示，按笔记数降序
+const COLLECTION_DOMAINS = new Set(["考研", "项目解析", "网站"]);
+const isCollectionDomain = (d: string) => /^\d{2}-/.test(d) || COLLECTION_DOMAINS.has(d);
 const byDomain = new Map<string, typeof notes>();
 for (const n of notes) {
   const list = byDomain.get(n.data.domain) ?? [];
   list.push(n);
   byDomain.set(n.data.domain, list);
 }
-const topics = TOPIC_DOMAINS.map((d) => ({ domain: d, count: (byDomain.get(d) ?? []).length })).filter((t) => t.count > 0);
-const otherDomains = [...byDomain.keys()].filter((d) => !TOPIC_DOMAINS.includes(d));
-const collections = otherDomains.map((d) => ({
-  domain: d,
-  count: (byDomain.get(d) ?? []).length,
-  href: d === "07-学习路径" ? withBase("/learn/") : ["考研", "02-科普脚本", "03-公众号输出", "06-对话沉淀", "项目解析", "00-Inbox", "99-Dashboard"].includes(d) ? withBase("/archive/") : withBase(`/domains/${encodeURIComponent(d)}/`),
-}));
+const topics = [...byDomain.entries()]
+  .filter(([d]) => !isCollectionDomain(d))
+  .map(([domain, list]) => ({ domain, count: list.length }))
+  .sort((a, b) => b.count - a.count);
+const collections = [...byDomain.keys()]
+  .filter(isCollectionDomain)
+  .map((d) => ({
+    domain: d,
+    count: (byDomain.get(d) ?? []).length,
+    href: d === "07-学习路径" ? withBase("/learn/") : ["考研", "02-科普脚本", "03-公众号输出", "06-对话沉淀", "项目解析", "00-Inbox", "99-Dashboard"].includes(d) ? withBase("/archive/") : withBase(`/domains/${encodeURIComponent(d)}/`),
+  }));
 
 // ── 接着上次（progress 的 currentState/lastSession，标注记录日期，不冒充实时）──
 const cs = progress.currentState ?? {};

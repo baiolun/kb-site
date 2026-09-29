@@ -16,6 +16,8 @@ const { noteId, title } = Astro.props;
 </button>
 
 <aside class="reading-card" id="reading-card" aria-label="本篇阅读进度">
+  <i class="rc-glow rc-glow-night" aria-hidden="true"></i>
+  <i class="rc-glow rc-glow-study" aria-hidden="true"></i>
   <div class="rc-head"><Icon name="lucide:book-open-text" /> 本篇阅读</div>
   <div class="rc-time"><span id="rc-min">0</span><span class="rc-unit">分钟</span></div>
   <button class="rc-mark" id="rc-mark" type="button" title="读完后自己确认，不按滚动自动判定">
@@ -35,11 +37,25 @@ const { noteId, title } = Astro.props;
   </div>
 </div>
 
+<div id="imm-hint" class="imm-hint" role="status">已进入沉浸阅读 · Esc 或右下角按钮退出</div>
+
 <script define:vars={{ noteId, title }}>
   // 阅读卡移入右栏 aside 顶部（DOM 归位，移动端 aside 隐藏时卡片随之隐藏，toast 不受影响）
-  const aside = document.querySelector(".note-shell aside");
+  // 必须选右栏（.note-meta）：裸选 aside 会抓到左栏目录树，阅读卡把知识库树顶出首屏
+  const aside = document.querySelector(".note-shell aside.note-meta");
   const rc = document.getElementById("reading-card");
   if (aside && rc) aside.prepend(rc);
+
+  // ---- 换页清理 ----
+  // ClientRouter 下本内联脚本随每次导航重跑：上一页的监听/计时器经 AbortController 整体作废。
+  // 不清理的话 scroll/keydown 监听会越积越多，60s 计时 interval 还会持续把时长写进旧笔记的 key
+  const w = window;
+  if (w.__rcAC) w.__rcAC.abort();
+  if (w.__rcTimer) clearInterval(w.__rcTimer);
+  const ac = new AbortController();
+  w.__rcAC = ac;
+  const on = (t, ev, fn, opt) => t.addEventListener(ev, fn, { signal: ac.signal, ...(opt ?? {}) });
+  document.addEventListener("astro:before-swap", () => ac.abort(), { once: true, signal: ac.signal });
 
   // ---- 工具 ----
   const dayKeyOf = (d = new Date()) =>
@@ -89,7 +105,7 @@ const { noteId, title } = Astro.props;
     if (done) el.classList.add("show");
   };
   paint();
-  setInterval(() => {
+  w.__rcTimer = setInterval(() => {
     if (document.hidden) return;
     const secs = (parseInt(store.get(readKey, "0"), 10) || 0) + 60;
     store.set(readKey, String(secs));
@@ -109,11 +125,11 @@ const { noteId, title } = Astro.props;
     progress = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
     bar.style.transform = `scaleX(${progress})`;
   }
-  document.addEventListener("scroll", updateBar, { passive: true });
+  on(document, "scroll", updateBar, { passive: true });
   updateBar();
 
   // ---- 标记已读（显式点击确认；进度条只作参考，不再自动判定）----
-  document.getElementById("rc-mark").addEventListener("click", () => {
+  on(document.getElementById("rc-mark"), "click", () => {
     if (store.get(`kb-done-${noteId}`)) return;
     store.set(`kb-done-${noteId}`, dayKeyOf());
     bumpStreak();
@@ -136,18 +152,37 @@ const { noteId, title } = Astro.props;
       for (const x of heads) if (x.h.getBoundingClientRect().top < window.innerHeight * 0.35) cur = x;
       tocLinks.forEach((a) => a.classList.toggle("current", cur && a === cur.a));
     };
-    document.addEventListener("scroll", spy, { passive: true });
+    on(document, "scroll", spy, { passive: true });
     spy();
   }
 
   // ---- 沉浸模式 ----
+  // 切换走 View Transition（整体交叉淡化，与主题切换同款手感）；reduced-motion 直接跳变。
+  // 进入时给出提示条：窄屏下侧栏本就隐藏、顶栏可能已滚出视口，没有提示会像「点了没反应」
   const immBtn = document.getElementById("immersive-btn");
-  function setImmersive(on) {
-    document.documentElement.toggleAttribute("data-immersive", on);
-    immBtn.setAttribute("aria-pressed", String(on));
+  const immHint = document.getElementById("imm-hint");
+  let hintTimer;
+  function setImmersive(next) {
+    document.documentElement.toggleAttribute("data-immersive", next);
+    window.__kbImmersive = next; // swap 重置 html 属性，BaseLayout 在 after-swap 按此重放
+    immBtn.setAttribute("aria-pressed", String(next));
+    if (next) {
+      immHint.classList.add("show");
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => immHint.classList.remove("show"), 2600);
+    } else {
+      immHint.classList.remove("show");
+    }
   }
-  immBtn.addEventListener("click", () => setImmersive(!document.documentElement.hasAttribute("data-immersive")));
-  document.addEventListener("keydown", (e) => {
+  on(immBtn, "click", () => {
+    const next = !document.documentElement.hasAttribute("data-immersive");
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.startViewTransition(() => setImmersive(next));
+    } else {
+      setImmersive(next);
+    }
+  });
+  on(document, "keydown", (e) => {
     if (e.key === "Escape" && document.documentElement.hasAttribute("data-immersive")) setImmersive(false);
   });
 </script>
@@ -177,14 +212,38 @@ const { noteId, title } = Astro.props;
   :root[data-immersive] .immersive-btn .ib-close { display: block; }
   :root[data-immersive] .immersive-btn .ib-open { display: none; }
 
-  /* 右栏「本篇阅读」卡 */
+  /* 右栏「本篇阅读」卡：极光玻璃质感——色块经高斯模糊晕染在卡内，
+     两套色调随主题交叉淡化（夜：种子绿×靛蓝×青；昼：杏橙×胭脂×天青） */
   .reading-card {
-    background: linear-gradient(180deg, var(--surface-hi), var(--surface) 46%);
-    border: 1px solid var(--line); border-radius: 12px;
+    position: relative; overflow: hidden; isolation: isolate;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line)); border-radius: 16px;
     box-shadow: var(--edge-light), var(--shadow-1);
     padding: 0.9rem 1rem; margin-bottom: 1rem;
     display: flex; flex-direction: column; gap: 0.45rem;
   }
+  .reading-card > :not(.rc-glow) { position: relative; z-index: 1; }
+  .rc-glow {
+    position: absolute; z-index: 0; inset: -20%; pointer-events: none;
+    filter: blur(26px) saturate(1.35);
+    transition: opacity 0.5s var(--ease-out);
+  }
+  .rc-glow-night {
+    background:
+      radial-gradient(170px 170px at 80% 0%, rgba(74, 222, 128, 0.70), transparent 70%),
+      radial-gradient(230px 230px at 0% 96%, rgba(99, 102, 241, 0.60), transparent 72%),
+      radial-gradient(140px 140px at 98% 60%, rgba(34, 211, 238, 0.45), transparent 70%);
+  }
+  .rc-glow-study {
+    background:
+      radial-gradient(170px 170px at 80% 0%, rgba(251, 146, 60, 0.55), transparent 70%),
+      radial-gradient(230px 230px at 0% 96%, rgba(244, 63, 94, 0.34), transparent 72%),
+      radial-gradient(140px 140px at 98% 60%, rgba(56, 189, 248, 0.38), transparent 70%);
+    opacity: 0;
+  }
+  :global([data-theme="study"]) .rc-glow-night { opacity: 0; }
+  :global([data-theme="study"]) .rc-glow-study { opacity: 1; }
   .rc-head {
     display: flex; align-items: center; gap: 6px;
     font-family: var(--font-heading); font-weight: 600; font-size: 0.88rem; color: var(--ink-2);
@@ -239,13 +298,46 @@ const { noteId, title } = Astro.props;
   .rt-title { font-family: var(--font-heading); font-weight: 700; font-size: 0.95rem; color: var(--ink); }
   .rt-sub { font-size: 0.8rem; color: var(--ink-2); margin-top: 2px; }
 
+  /* 沉浸模式提示条：短现于底部居中，窄屏下这是切换生效的唯一可见反馈 */
+  .imm-hint {
+    position: fixed; left: 50%; bottom: 76px; z-index: 70;
+    transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+    font-size: 0.82rem; color: var(--ink-2); white-space: nowrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+    padding: 0.45rem 1rem;
+    box-shadow: var(--edge-light), var(--shadow-2);
+    transition: transform 300ms var(--ease-out), opacity 300ms var(--ease-out);
+  }
+  .imm-hint.show { transform: translate(-50%, 0); opacity: 1; }
+
 </style>
 
 <style is:global>
   /* 沉浸模式：作用对象在 BaseLayout/页面层，scoped 编译匹配不到，走 global */
   :root[data-immersive] .topbar { transform: translateY(-100%); }
   :root[data-immersive] .note-shell aside { opacity: 0; pointer-events: none; }
-  :root[data-immersive] .note-shell { grid-template-columns: 0 minmax(0, 1fr) 0; }
   .topbar { transition: transform 260ms var(--ease-out); }
   .note-shell aside { transition: opacity 260ms var(--ease-out); }
+  /* 栏宽收合跟随过渡（grid 轨道动画 Chrome/Edge 支持，其余浏览器退化为直接跳变，无碍） */
+  .note-shell { transition: grid-template-columns 260ms var(--ease-out); }
+  /* 三列收窄只在桌面断点生效：≤960px 侧栏本就 display:none，
+     若仍强行三列，正文会被自动放进 0 宽首列（整页挤成一条，2026-09-26 目验发现） */
+  @media (min-width: 961px) {
+    :root[data-immersive] .note-shell { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; }
+  }
+  /* 沉浸 ≠ 只藏侧栏：正文升一张 surface「稿纸」承住版心，字号 17→18px（规范 17-18 档），
+     两侧留白从"UI 被拿走"变成"书桌摊开一页纸"——中列更大，空侧也有了边界 */
+  :root[data-immersive] .note-col {
+    font-size: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 2.2rem 3rem 2.6rem;
+    box-shadow: var(--edge-light), var(--shadow-1);
+  }
+  @media (min-width: 961px) {
+    :root[data-immersive] .note-col { max-width: 880px; } /* 880 - 2×3rem ≈ 43 字/行，与常态 720/17px 相当 */
+  }
+  @media (max-width: 960px) {
+    :root[data-immersive] .note-col { padding: 1rem 1.1rem 1.3rem; border-radius: 12px; }
+  }
 </style>

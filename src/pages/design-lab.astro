@@ -1,0 +1,159 @@
+---
+import { Icon } from 'astro-icon/components';
+import { withBase } from '../lib/base';
+import '../components/design-lab/lab.css';
+
+const notes = [
+  {title:'npm scripts 机制', desc:'一条命令，如何找到项目里的程序。', domain:'Web 开发', status:'含苞', icon:'terminal'},
+  {title:'HTTP 请求与响应', desc:'从请求行、请求头到状态码，理解一次通信。', domain:'网络原理', status:'常青', icon:'arrow-left-right'},
+  {title:'前端与后端生态', desc:'把框架、工具与运行环境放回同一张地图。', domain:'Web 开发', status:'幼苗', icon:'layers'},
+  {title:'线性方程组：同解与秩', desc:'从约束的数量，看清解空间的自由度。', domain:'考研数学', status:'含苞', icon:'sigma'},
+  {title:'HTML 解析与结构化数据', desc:'从文档树到可提取的信息。', domain:'网络原理', status:'含苞', icon:'code'},
+  {title:'大模型知识地图', desc:'先认清对象，再理解能力与边界。', domain:'大模型', status:'幼苗', icon:'network'},
+];
+const questions = [
+  ['Q025','npm run dev 是怎么找到 Vite 的？','npm scripts 机制','待追问','我知道命令写在 package.json 里，但还没连上“名字”到“可执行文件”的这一段。'],
+  ['Q024','不刷新页面，改动为什么还能生效？','前端与后端生态','已有解释','我想区分“重新加载页面”和“替换模块”，并用一个例子验证自己的理解。'],
+  ['Q023','安装依赖时，哪些东西真的发生了改变？','npm scripts 机制','已验证','把依赖声明、解析结果和磁盘上的文件分开看，才能解释安装前后的差别。'],
+];
+const nav = [['home','house','工作台'],['library','library','内容库'],['questions','circle-help','知识面'],['graph','network','关系图谱']];
+---
+<!doctype html>
+<html lang="zh-CN" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <title>问野 · 布局提案</title>
+  </head>
+  <body data-pagefind-ignore>
+    <a class="lab-skip" href="#lab-main">跳至主内容</a>
+    <header class="lab-top">
+      <a href="#home" class="lab-brand"><Icon name="lucide:sprout" /><strong>问野</strong><span>布局提案</span></a>
+      <span class="lab-demo">示例数据 · 不写入知识库</span>
+      <button class="lab-search-trigger" data-action="search" aria-label="搜索示例内容（Ctrl K）"><Icon name="lucide:search" /><span>找到想弄懂的内容</span><kbd>Ctrl K</kbd></button>
+      <button class="lab-icon" data-action="prefs" aria-label="打开阅读偏好"><Icon name="lucide:sliders-horizontal" /></button>
+    </header>
+    <div class="lab-shell">
+      <aside class="lab-nav">
+        <nav aria-label="主要页面">
+          {nav.map(([id,icon,label]) => <a href={`#${id}`} data-nav={id}><Icon name={`lucide:${icon}`} /><span>{label}</span></a>)}
+        </nav>
+        <div class="lab-nav-lower">
+          <p class="lab-label">最近的位置</p>
+          <a class="lab-recent-link" href="#note"><span class="lab-dot"></span>npm scripts 机制</a>
+          <a class="lab-recent-link" href="#domain"><Icon name="lucide:folder-open" />Web 开发</a>
+          <div class="lab-nav-foot"><p>知识不必一次弄懂。<br />留下线索，下次接着问。</p><a href={withBase('/')}>返回现有站点 <Icon name="lucide:external-link" /></a></div>
+        </div>
+      </aside>
+      <main id="lab-main" class="lab-main" tabindex="-1">
+        <section class="lab-view" data-view="home" aria-labelledby="home-title">
+          <div class="lab-heading"><div><p class="lab-label">你的书桌</p><h1 id="home-title" tabindex="-1">接着上次，慢慢弄懂。</h1><p>从一个没读完的段落，或一个还想追问的问题开始。</p></div><a class="lab-text-link" href="#library">浏览全部内容 <Icon name="lucide:arrow-right" /></a></div>
+          <div class="lab-home-grid">
+            <div>
+              <section class="lab-resume">
+                <div class="lab-overline"><Icon name="lucide:bookmark" /> 停在这里 <span>阅读位置示例</span></div>
+                <p class="lab-crumb">Web 开发 / 工具与运行环境</p>
+                <h2>npm scripts 机制</h2>
+                <p>一条命令，如何找到项目里的程序。</p>
+                <div class="lab-resume-bottom"><span>读到「命令从哪里来」<br /><small>下次继续时，回到同一段落。</small></span><a class="lab-primary" href="#note">继续阅读 <Icon name="lucide:arrow-right" /></a></div>
+              </section>
+              <section class="lab-section">
+                <div class="lab-section-head"><h2>还想弄懂</h2><a href="#questions">全部问题 <Icon name="lucide:arrow-up-right" /></a></div>
+                <div class="lab-question-lines">{questions.map(([id,title,source],i) => <a href="#questions" data-pick-question={i}><span class="lab-id">{id}</span><span><strong>{title}</strong><small>来自 {source}</small></span><Icon name="lucide:chevron-right" /></a>)}</div>
+              </section>
+              <section class="lab-section"><div class="lab-section-head"><h2>最近整理</h2><span>样例内容</span></div><div class="lab-mini-list">{notes.slice(1,4).map((n,i) => <button data-preview={i+1}><Icon name={`lucide:${n.icon}`} /><strong>{n.title}</strong><span>{n.domain}</span><Icon name="lucide:arrow-up-right" /></button>)}</div></section>
+            </div>
+            <aside class="lab-home-side" aria-label="次要内容">
+              <section><div class="lab-section-head"><h2>常去的领域</h2></div><a href="#domain" class="lab-domain-link"><span class="lab-domain-mark">Web</span><div><strong>Web 开发</strong><small>工具、运行环境与工程实践</small></div><Icon name="lucide:chevron-right" /></a><a href="#library" data-domain-filter="网络原理" class="lab-domain-link"><Icon name="lucide:globe" /><div><strong>网络原理</strong><small>理解一次通信的来龙去脉</small></div></a><a href="#library" data-domain-filter="考研数学" class="lab-domain-link"><Icon name="lucide:sigma" /><div><strong>考研数学</strong><small>条件、关系与反例</small></div></a></section>
+              <section class="lab-section"><div class="lab-section-head"><h2>最近阅读</h2></div><a class="lab-history" href="#note"><strong>npm scripts 机制</strong><span>命令从哪里来</span></a><button class="lab-history" data-preview="1"><strong>HTTP 请求与响应</strong><span>请求的基本结构</span></button><button class="lab-history" data-preview="3"><strong>线性方程组：同解与秩</strong><span>解空间的自由度</span></button></section>
+              <details class="lab-time"><summary><Icon name="lucide:timer" /> 学习时长 <span>按需展开</span></summary><p>正式版显示本机活动估计。时长不是掌握度，也不用于打卡排名。</p><div class="lab-bar-demo" aria-label="时长条形图布局示意，无真实数值">{[28,64,45,82,38,60,72].map(h => <i style={`--bar-height:${h}%`}></i>)}</div><small>柱形仅为布局示意</small></details>
+            </aside>
+          </div>
+        </section>
+
+        <section class="lab-view" data-view="library" hidden aria-labelledby="library-title">
+          <div class="lab-heading"><div><p class="lab-label">按需要找，不按文件夹猜</p><h1 id="library-title" tabindex="-1">内容库</h1><p>先看标题与一句话说明，需要时再展开细节。</p></div><button class="lab-button" data-action="density" aria-pressed="false"><Icon name="lucide:rows-3" /><span>切换紧凑列表</span></button></div>
+          <div class="lab-toolbar"><label class="lab-input-wrap"><Icon name="lucide:search" /><input id="library-query" type="search" placeholder="查找示例标题或摘要" aria-label="查找内容" /></label><label class="lab-select-label">领域 <select id="library-domain"><option value="">全部领域</option>{['Web 开发','网络原理','考研数学','大模型'].map(d=><option>{d}</option>)}</select></label><button class="lab-button" data-action="clear-library">清空筛选</button></div>
+          <div class="lab-results-meta"><span id="library-count" role="status">6 篇示例笔记</span><span>排序：示例顺序</span></div>
+          <div class="lab-note-list">{notes.map((n,i)=><article class="lab-note-row" data-note-row data-domain={n.domain} data-match={`${n.title} ${n.desc}`}><Icon name={`lucide:${n.icon}`} /><div><button class="lab-note-title" data-preview={i}>{n.title}</button><p>{n.desc}</p></div><span class="lab-note-domain">{n.domain}</span><span class="lab-maturity"><Icon name="lucide:sprout" />{n.status}</span><button class="lab-icon" data-preview={i} aria-label={`预览 ${n.title}`}><Icon name="lucide:panel-right-open" /></button></article>)}</div>
+          <div id="library-empty" class="lab-empty" hidden><Icon name="lucide:search-x" /><h2>没有符合条件的示例</h2><p>试着缩短关键词，或清空领域筛选。</p><button class="lab-button" data-action="clear-library">清空条件</button></div>
+          <p class="lab-footnote">这里只展示 6 条布局样例。正式检索将继续使用现有 Pagefind，不重复建设搜索引擎。</p>
+        </section>
+
+        <section class="lab-view" data-view="domain" hidden aria-labelledby="domain-title">
+          <div class="lab-heading"><div><p class="lab-label">内容库 / 领域</p><h1 id="domain-title" tabindex="-1">Web 开发</h1><p>从浏览器与运行环境出发，把框架放回真实的问题里。</p></div><a class="lab-text-link" href="#library">回到内容库</a></div>
+          <section class="lab-start"><div><Icon name="lucide:compass" /><h2>从这里开始</h2><p>一条可选的阅读顺序，不是一份打卡任务。</p></div><ol><li><span>01</span><button data-preview="2">先看整体生态</button><small>认清前端、后端与工具链</small></li><li><span>02</span><a href="#note">理解命令的机制</a><small>npm scripts 与运行环境</small></li><li><span>03</span><a href="#questions" data-pick-question="1">带着问题去验证</a><small>热更新到底替换了什么</small></li></ol></section>
+          <div class="lab-domain-bottom"><section class="lab-section"><div class="lab-section-head"><h2>领域内笔记</h2></div>{notes.filter(n=>n.domain==='Web 开发').map(n=><button class="lab-domain-note" data-preview={notes.indexOf(n)}><strong>{n.title}</strong><span>{n.desc}</span><Icon name="lucide:arrow-up-right" /></button>)}</section><section class="lab-section"><div class="lab-section-head"><h2>往外看一眼</h2></div><a class="lab-related-item" href="#library" data-domain-filter="网络原理"><strong>网络原理</strong><span>请求如何到达服务端</span></a><a class="lab-related-item" href="#graph"><strong>查看局部关系</strong><span>从当前领域的一篇笔记出发</span></a></section></div>
+        </section>
+
+        <section class="lab-view" data-view="note" hidden aria-labelledby="note-title">
+          <div class="lab-reading-toolbar"><a href="#library"><Icon name="lucide:arrow-left" /> 内容库</a><span>Web 开发 / 工具与运行环境</span><div><button class="lab-button" data-action="context"><Icon name="lucide:panel-right" />目录与关联</button><button class="lab-button" data-action="focus" aria-pressed="false"><Icon name="lucide:book-open" /><span>专注阅读</span></button></div></div>
+          <div class="lab-reading-grid">
+            <article class="lab-paper">
+              <header><p class="lab-label">机制笔记 · 正文排版样例</p><h1 id="note-title" tabindex="-1">npm scripts 机制</h1><p class="lab-deck">一条命令，如何找到项目里的程序。</p><div class="lab-article-meta"><span class="lab-maturity"><Icon name="lucide:sprout" />含苞 · 内容维护状态示例</span><button data-action="prefs">Aa 阅读偏好</button></div></header>
+              <div class="lab-prose">
+                <p class="lab-lead">你每天可能都在输入 <code>npm run dev</code>。真正值得弄清楚的，不只是它能启动项目，而是这行命令背后，名字、程序和运行环境如何连接。</p>
+                <h2 id="article-origin">命令从哪里来</h2>
+                <p>先把两件事分开：<strong>脚本的名字</strong>，和<strong>实际要执行的命令</strong>。前者是你选择的入口，后者是这个入口指向的动作。</p>
+                <p>阅读技术文章时，也可以保持这样的顺序：先认清对象，再追踪过程，最后用例子检验。遇到陌生概念，先在旁边留下问题，不必立刻离开当前段落。</p>
+                <div class="lab-callout"><Icon name="lucide:lightbulb" /><div><strong>先留住一个问题</strong><p>“我知道输入什么”与“我知道为什么能运行”，不是同一种理解。把缺失的那一环写下来。</p></div></div>
+                <h2 id="article-process">把一次执行拆开看</h2>
+                <p>下面的片段用于观察代码块、中文注释和正文之间的节奏。它是布局样例，不是一篇替代知识库原文的完整教程。</p>
+                <pre tabindex="0" aria-label="示例代码，可横向滚动"><code>{'{\n  "scripts": {\n    "dev": "vite",\n    "build": "vite build"\n  }\n}'}</code></pre>
+                <p>当正文中需要补充背景时，把辅助解释放进右侧，而不是把整页改成聊天界面。关闭辅助信息后，视线应该还能回到刚才的句子。</p>
+                <h2 id="article-example">用一个例子验证</h2>
+                <p>先写下自己的解释，再和例子对照。这里不要求一次说对；需要的是让每一次修改都有具体的依据。</p>
+                <div class="lab-table-wrap" tabindex="0" aria-label="阅读验证表格，可横向滚动"><table><caption>把“看过”与“理解”分开记录</caption><thead><tr><th>观察对象</th><th>我要解释的问题</th><th>下一步</th></tr></thead><tbody><tr><td>脚本入口</td><td>名字在哪里定义？</td><td>回到配置</td></tr><tr><td>实际命令</td><td>程序从哪里找到？</td><td>检查环境</td></tr><tr><td>执行结果</td><td>发生了什么变化？</td><td>做对照实验</td></tr></tbody></table></div>
+                <h2 id="article-boundary">边界与下一问</h2>
+                <p>读到末尾，只能说明你浏览过这段内容。是否能把过程讲清楚，还需要主动回忆或一个新的例子来检验。</p>
+                <p>如果一个问题暂时没有答案，可以保留“待追问”状态。知识库的作用不是把每个空格填满，而是让下一次回来时，仍然知道从哪里继续。</p>
+                <footer class="lab-reading-end"><span>这篇的下一步</span><a href="#questions">回到问题，试着解释一遍 <Icon name="lucide:arrow-right" /></a><a href="#graph">看看这篇连接了什么</a></footer>
+              </div>
+            </article>
+            <aside id="reading-context" class="lab-context" aria-label="文章上下文">
+              <div class="lab-context-switch" role="group" aria-label="上下文内容"><button data-context="toc" aria-pressed="true">目录</button><button data-context="links" aria-pressed="false">关联</button><button data-context="annotations" aria-pressed="false">批注</button></div>
+              <div data-context-panel="toc"><p class="lab-label">这篇的结构</p><nav class="lab-toc" aria-label="文章目录"><a href="#article-origin" data-scroll="article-origin">命令从哪里来</a><a href="#article-process" data-scroll="article-process">把一次执行拆开看</a><a href="#article-example" data-scroll="article-example">用一个例子验证</a><a href="#article-boundary" data-scroll="article-boundary">边界与下一问</a></nav><p class="lab-context-hint">保持上下文，但一次只展开一类信息。</p></div>
+              <div data-context-panel="links" hidden><p class="lab-label">相邻笔记 · 示例关系</p><button class="lab-related-item" data-preview="2"><strong>前端与后端生态</strong><span>引用了这篇笔记</span></button><button class="lab-related-item" data-preview="1"><strong>HTTP 请求与响应</strong><span>相邻内容示例</span></button><a class="lab-text-link" href="#graph">在图谱中查看 <Icon name="lucide:arrow-up-right" /></a><p class="lab-context-hint">普通链接不等于先修关系。</p></div>
+              <div data-context-panel="annotations" hidden><p class="lab-label">批注布局示意</p><blockquote>“名字”和“实际执行的命令”</blockquote><label class="lab-field">我卡在哪里<textarea rows="4" placeholder="写下这一句让你困惑的地方…"></textarea></label><p class="lab-context-hint">此处仅展示输入布局，不保存、不请求 AI。正式版必须明确“已落盘 / 仅本机 / 保存失败”。</p><button class="lab-button" disabled>获取讲解（后续接入）</button></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="lab-view" data-view="questions" hidden aria-labelledby="questions-title">
+          <div class="lab-heading"><div><p class="lab-label">让问题留下线索</p><h1 id="questions-title" tabindex="-1">知识面</h1><p>看见探索的范围，也能接着处理一个具体问题。</p></div><div class="lab-segment" role="group" aria-label="知识面视图"><button data-q-mode="list" aria-pressed="true">问题列表</button><button data-q-mode="map" aria-pressed="false">领域分布</button></div></div>
+          <div class="lab-question-layout"><div>
+            <div class="lab-filter-bar" role="group" aria-label="问题状态"><button data-q-filter="" aria-pressed="true">全部 3</button><button data-q-filter="待追问" aria-pressed="false">待追问 1</button><button data-q-filter="已有解释" aria-pressed="false">已有解释 1</button><button data-q-filter="已验证" aria-pressed="false">已验证 1</button></div>
+            <div id="question-list">{questions.map(([id,title,source,state],i)=><button class="lab-question-select" data-question={i} data-state={state} aria-pressed={i===0?'true':'false'}><span class="lab-id">{id}</span><strong>{title}</strong><small>来自 {source}</small><span class="lab-state">{state}</span></button>)}</div>
+            <div id="question-map" class="lab-question-map" hidden><div class="lab-map-domain"><Icon name="lucide:sprout" /><strong>Web 开发</strong><span>3 个样例问题，显示提问分布而非掌握度</span><div>{questions.map(([id,title],i)=><button data-question={i} data-map-state={questions[i][3]} aria-label={`选择 ${id} ${title}`}>{id}</button>)}</div></div><p>保留现有“生长回放”的位置。这里不播放演出，只验证分布与详情如何并排。</p></div>
+            <p class="lab-footnote">问题 → 已有解释 → 用户验证。AI 回答完，不自动变成“已理解”。</p>
+          </div><aside class="lab-question-detail"><p class="lab-label">选中问题 / <span id="question-id">Q025</span></p><span class="lab-state" id="question-state">待追问</span><h2 id="question-title">{questions[0][1]}</h2><p class="lab-label">我卡在哪里</p><p id="question-body">{questions[0][4]}</p><div class="lab-detail-source"><Icon name="lucide:quote" /><span id="question-source">{questions[0][2]}</span></div><a class="lab-primary" href="#note">查看来源阅读布局 <Icon name="lucide:arrow-right" /></a><details><summary>讲解与复盘放在哪里？</summary><p>这里按顺序展开已有解释、参考来源和下一次验证。没有解释时保持空态，不编造一条已完成记录。</p></details></aside></div>
+        </section>
+
+        <section class="lab-view" data-view="graph" hidden aria-labelledby="graph-title">
+          <div class="lab-heading"><div><p class="lab-label">从一个概念向外走</p><h1 id="graph-title" tabindex="-1">关系图谱</h1><p>先看局部连接，再决定要不要打开整张地图。</p></div><span class="lab-state">固定节点布局示例</span></div>
+          <div class="lab-graph-layout"><div><div class="lab-graph-toolbar"><span>中心：npm scripts 机制</span><span>1 跳邻接</span></div><div class="lab-graph-stage" aria-label="局部关系图示例">
+            <svg viewBox="0 0 700 440" preserveAspectRatio="none" aria-hidden="true"><path d="M350 220L140 100M350 220L560 100M350 220L140 340M350 220L560 340" /></svg>
+            <button class="lab-node lab-node-center" data-node="0" aria-pressed="true"><span></span>npm scripts</button><button class="lab-node lab-node-nw" data-node="1" aria-pressed="false"><span></span>package.json</button><button class="lab-node lab-node-ne" data-node="2" aria-pressed="false"><span></span>环境变量</button><button class="lab-node lab-node-sw" data-node="3" aria-pressed="false"><span></span>npm install</button><button class="lab-node lab-node-se" data-node="4" aria-pressed="false"><span></span>Vite 与 HMR</button>
+          </div><details class="lab-graph-alternative"><summary>用列表查看相同关系</summary><div>{['npm scripts','package.json','环境变量','npm install','Vite 与 HMR'].map((name,i)=><button data-node={i}>{name}</button>)}</div></details></div><aside class="lab-graph-inspector"><p class="lab-label">节点详情</p><Icon name="lucide:network" /><h2 id="node-title">npm scripts 机制</h2><p id="node-description">当前中心笔记。选中相邻节点，在这里看它与中心的关系。</p><div class="lab-relation"><span>关系依据</span><strong id="node-relation">4 条示例连接</strong><p>此图不是实际双链数据，不代表已确认的知识先修关系。</p></div><a class="lab-primary" href="#note">查看阅读页布局 <Icon name="lucide:arrow-right" /></a></aside></div>
+        </section>
+
+        <section class="lab-view" data-view="search" hidden aria-labelledby="search-title"><div class="lab-heading"><div><p class="lab-label">搜索结果布局</p><h1 id="search-title" tabindex="-1">找到想继续读的那一篇</h1><p>展示匹配片段，而不是只给一串标题。</p></div></div><label class="lab-input-wrap lab-full-search"><Icon name="lucide:search" /><input id="page-query" type="search" placeholder="输入示例关键词，如 HTTP" aria-label="搜索示例内容" /></label><p id="page-result-count" role="status" class="lab-footnote"></p><div id="page-results" class="lab-search-results"></div></section>
+      </main>
+    </div>
+
+    <dialog id="lab-search-dialog" class="lab-dialog lab-search-dialog" aria-labelledby="search-dialog-title"><div class="lab-dialog-head"><h2 id="search-dialog-title">搜索示例内容</h2><button class="lab-icon" data-close aria-label="关闭搜索"><Icon name="lucide:x" /></button></div><label class="lab-input-wrap"><Icon name="lucide:search" /><input id="dialog-query" type="search" placeholder="标题、概念或问题…" aria-label="搜索关键词" autofocus /></label><p class="lab-footnote" id="dialog-result-count" role="status"></p><div id="dialog-results" class="lab-search-results"></div><div class="lab-dialog-foot"><span>仅搜索 6 条布局样例</span><button class="lab-text-link" data-action="all-results">打开结果页 <Icon name="lucide:arrow-up-right" /></button></div></dialog>
+
+    <dialog id="lab-prefs" class="lab-dialog" aria-labelledby="prefs-title"><div class="lab-dialog-head"><h2 id="prefs-title">按你的习惯阅读</h2><button class="lab-icon" data-close aria-label="关闭阅读偏好"><Icon name="lucide:x" /></button></div><p class="lab-footnote">仅影响此布局原型，不修改现有站点偏好。</p><fieldset><legend>主题</legend><div class="lab-segment"><button data-theme-choice="night" aria-pressed="true">夜读</button><button data-theme-choice="study" aria-pressed="false">书房</button></div></fieldset><fieldset><legend>正文字体</legend><div class="lab-segment"><button data-font="serif" aria-pressed="true">宋体</button><button data-font="sans" aria-pressed="false">黑体</button></div></fieldset><fieldset><legend>正文大小</legend><div class="lab-segment"><button data-size="18" aria-pressed="true">18 px</button><button data-size="20" aria-pressed="false">20 px</button></div></fieldset><p class="lab-footnote">字体和字号只改变阅读页正文，不把导航和按钮一起放大。</p><a href="#note" class="lab-primary" data-close-link>去阅读页试试看</a></dialog>
+
+    <dialog id="lab-preview" class="lab-dialog" aria-labelledby="preview-title"><div class="lab-dialog-head"><span class="lab-label">笔记预览 · 示例</span><button class="lab-icon" data-close aria-label="关闭笔记预览"><Icon name="lucide:x" /></button></div><h2 id="preview-title">npm scripts 机制</h2><p id="preview-domain" class="lab-footnote">Web 开发</p><p id="preview-desc">一条命令，如何找到项目里的程序。</p><p class="lab-preview-boundary">原型只提供一篇完整阅读布局，不把这些样例当成已接入的真实笔记。</p><a class="lab-primary" href="#note" data-close-link>查看阅读页布局 <Icon name="lucide:arrow-right" /></a></dialog>
+    <dialog id="lab-context-dialog" class="lab-dialog lab-context-dialog" aria-labelledby="context-dialog-title"><div class="lab-dialog-head"><h2 id="context-dialog-title">文章上下文</h2><button class="lab-icon" data-close aria-label="关闭文章上下文"><Icon name="lucide:x" /></button></div><div id="context-dialog-slot"></div></dialog>
+    <noscript><p class="lab-noscript">此原型的视图切换需要 JavaScript；所有布局决策可在 Markdown 文档阅读。</p></noscript>
+    <script type="application/json" id="lab-fixtures" set:html={JSON.stringify({notes,questions}).replace(/</g,'\\u003c')} />
+    <script>
+      import '../components/design-lab/lab';
+    </script>
+  </body>
+</html>
+

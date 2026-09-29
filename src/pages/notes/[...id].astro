@@ -50,7 +50,7 @@ const official = officialLinks(d.title, d.aliases);
       </nav>
     </aside>
 
-    <article data-pagefind-body>
+    <article data-pagefind-body style={`--domain-c:${domainC}`}>
       <div class="note-col">
       <h1>{d.title}</h1>
       <span hidden data-pagefind-meta="crumb">{entry.id.split("/").slice(0, -1).join(" · ")}</span>
@@ -81,9 +81,8 @@ const official = officialLinks(d.title, d.aliases);
       </section>
       </div>
     </article>
-    <ReadingCompanion noteId={entry.id} title={d.title} />
 
-    <aside>
+    <aside class="note-meta">
       {toc.length > 0 && (
         <>
           <h3>本页结构</h3>
@@ -101,6 +100,8 @@ const official = officialLinks(d.title, d.aliases);
       <h3>图谱</h3>
       <ul><li><a href={withBase("/graph/")}>进入星图 →</a></li></ul>
     </aside>
+    {/* 阅读伴侣放在右栏之后：其内联脚本要把阅读卡 prepend 进 .note-meta，太早解析会抓不到目标 */}
+    <ReadingCompanion noteId={entry.id} title={d.title} />
   </div>
 
   <div class="wiki-popover" id="wiki-popover" role="tooltip"></div>
@@ -111,7 +112,34 @@ const official = officialLinks(d.title, d.aliases);
     // ── 多格式渲染：公式（KaTeX）+ mermaid 图（2026-09-25）──
     // content layer 的 render() 不应用全局 rehype 配置（callout 转换已实证），故走 DOM 侧渐进转换：
     // 检测到对应内容才 dynamic import 拉包，无公式/图的页面零开销；无 JS 时退化为原文/代码块。
-    (async () => {
+    // ClientRouter 下本模块整个会话只执行一次，笔记→笔记换页不会重跑 ——
+    // 按页面的工作全部挂 astro:page-load（首次加载也会触发一次），否则第二篇起公式/图全部失效。
+    let mmdSources: string[] = []; // mermaid 图源按页缓存：pre 首渲染后已被 figure 替换，主题切换重渲染要从源重来
+    let mmdPres: Element[] = [];
+    let mmdSeq = 0;
+
+    async function renderMermaids() {
+      if (!mmdSources.length) return;
+      const seq = ++mmdSeq;
+      const { default: mermaid } = await import("mermaid");
+      const dark = document.documentElement.dataset.theme !== "study";
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      for (let i = 0; i < mmdSources.length; i++) {
+        if (seq !== mmdSeq) return; // 主题连点时放弃过期渲染
+        try {
+          const { svg } = await mermaid.render(`mmd-${Date.now()}-${i}`, mmdSources[i]);
+          const fig = document.createElement("div");
+          fig.className = "mermaid-figure";
+          fig.dataset.mermaidIdx = String(i);
+          fig.innerHTML = svg;
+          const target =
+            document.querySelector(`.mermaid-figure[data-mermaid-idx="${i}"]`) ?? mmdPres[i]?.closest("pre");
+          target?.replaceWith(fig);
+        } catch { /* 单块失败不影响其余 */ }
+      }
+    }
+
+    async function setupRender() {
       const nb = document.querySelector(".note-body");
       if (!nb) return;
 
@@ -134,24 +162,18 @@ const official = officialLinks(d.title, d.aliases);
       }
 
       // mermaid：```mermaid 代码块 → SVG（Shiki 把语言放在 pre[data-language]；语法错误保留原代码块）
-      const blocks = [...document.querySelectorAll(".note-body pre[data-language='mermaid']")];
-      if (blocks.length) {
-        try {
-          const { default: mermaid } = await import("mermaid");
-          const dark = document.documentElement.dataset.theme !== "study";
-          mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
-          for (let i = 0; i < blocks.length; i++) {
-            try {
-              const { svg } = await mermaid.render(`mmd-${Date.now()}-${i}`, blocks[i].textContent ?? "");
-              const fig = document.createElement("div");
-              fig.className = "mermaid-figure";
-              fig.innerHTML = svg;
-              blocks[i].closest("pre")?.replaceWith(fig);
-            } catch { /* 单块失败不影响其余 */ }
-          }
-        } catch { /* 加载失败保留代码块 */ }
-      }
-    })();
+      // 图源只含结构（vault 不写主题指令），配色归本站：按当前主题选色，切换主题时重渲染
+      mmdPres = [...document.querySelectorAll(".note-body pre[data-language='mermaid']")];
+      mmdSources = mmdPres.map((b) => b.textContent ?? "");
+      await renderMermaids();
+    }
+
+    // 主题切换 → 重渲染当前页 mermaid：html 元素跨换页存活，观察者整个会话只注册一次
+    new MutationObserver(renderMermaids).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    document.addEventListener("astro:page-load", setupRender);
   </script>
 
   <style is:global>
@@ -162,158 +184,206 @@ const official = officialLinks(d.title, d.aliases);
   </style>
 
   <script>
-    // ── Obsidian callout：> [!TIP] 标题 的 blockquote → 结构化卡片（客户端渐进转换）──
-    // content layer 渲染不走全局 rehype 配置，故在 DOM 侧转换；无 JS 时退化为普通引用块
+    // ── Obsidian callout + 双链 popover + 批注 ──
+    // content layer 渲染不走全局 rehype 配置，callout 在 DOM 侧转换；无 JS 时退化为普通引用块。
+    // ClientRouter 下本模块整个会话只执行一次（笔记→笔记换页不重跑）：
+    // 按页面的 DOM 工作挂 astro:page-load 重做；document 级监听只注册一次，处理器内部动态读当前页上下文。
     const CALLOUT_DEFAULT = { tip: "Tip", note: "Note", info: "Info", warning: "Warning", caution: "Caution", danger: "Danger", error: "Error", example: "Example", quote: "Quote" };
-    document.querySelectorAll(".note-body blockquote").forEach((bq) => {
-      const p = bq.querySelector("p");
-      if (!p) return;
-      const first = p.firstChild;
-      if (!first || first.nodeType !== 3) return;
-      const m = (first.textContent ?? "").match(/^\s*\[!(\w+)\][+-]?[ \t]*(.*)/);
-      if (!m) return;
-      const type = m[1].toLowerCase();
-      const title = m[2].trim() || CALLOUT_DEFAULT[type] || type;
-      first.textContent = (first.textContent ?? "").slice(m[0].length);
-      const div = document.createElement("div");
-      div.className = `callout callout-${type}`;
-      const t = document.createElement("div");
-      t.className = "callout-title";
-      t.textContent = title;
-      const c = document.createElement("div");
-      c.className = "callout-content";
-      while (bq.firstChild) c.appendChild(bq.firstChild);
-      div.append(t, c);
-      bq.replaceWith(div);
-    });
 
-    // ── 双链 popover：hover /notes/ 链接 → previews 摘要浮窗（延迟 180ms 防误扫）──
     // esc：previews 摘要/批注/GLM 讲解都是动态数据，一律转义后再进 innerHTML（体检 AI-001）
     const esc = (s: unknown) =>
       String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const previews = JSON.parse(document.getElementById("previews-data")!.textContent!);
-    const pop = document.getElementById("wiki-popover")!;
-    let hideTimer: number | undefined, showTimer: number | undefined;
-    const show = (a: HTMLAnchorElement) => {
-      const href = decodeURIComponent(a.getAttribute("href") ?? "");
-      const id = href.replace(/^\/notes\//, "").replace(/\/$/, "");
-      const p = (previews as Record<string, any>)[id];
-      if (!p) return;
-      pop.innerHTML = `<div class="p-title">${esc(p.title)}</div>${p.excerpt ? `<div>${esc(p.excerpt)}…</div>` : ""}
-        <div class="p-meta">${esc(p.domain)}${p.created ? " · " + esc(p.created) : ""} · 点击进入</div>`;
-      const r = a.getBoundingClientRect();
-      pop.style.left = `${Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - 340)}px`;
-      pop.style.top = `${r.bottom + window.scrollY + 8}px`;
-      pop.classList.add("show");
+
+    const ctx = () => {
+      const body = document.getElementById("note-body");
+      if (!body) return null;
+      return { body, noteId: body.dataset.note!, noteTitle: body.dataset.noteTitle! };
     };
-    document.querySelectorAll<HTMLAnchorElement>('.note-body a').forEach((a) => {
-      if (!a.getAttribute("href")?.includes("/notes/")) return;
-      a.addEventListener("mouseenter", () => { clearTimeout(hideTimer); showTimer = window.setTimeout(() => show(a), 180); });
-      a.addEventListener("mouseleave", () => { clearTimeout(showTimer); hideTimer = window.setTimeout(() => pop.classList.remove("show"), 120); });
-    });
-    pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
-    pop.addEventListener("mouseleave", () => (hideTimer = window.setTimeout(() => pop.classList.remove("show"), 120)));
+
+    function convertCallouts() {
+      document.querySelectorAll(".note-body blockquote").forEach((bq) => {
+        const p = bq.querySelector("p");
+        if (!p) return;
+        const first = p.firstChild;
+        if (!first || first.nodeType !== 3) return;
+        const m = (first.textContent ?? "").match(/^\s*\[!(\w+)\][+-]?[ \t]*(.*)/);
+        if (!m) return;
+        const type = m[1].toLowerCase();
+        const title = m[2].trim() || CALLOUT_DEFAULT[type] || type;
+        first.textContent = (first.textContent ?? "").slice(m[0].length);
+        const div = document.createElement("div");
+        div.className = `callout callout-${type}`;
+        const t = document.createElement("div");
+        t.className = "callout-title";
+        t.textContent = title;
+        const c = document.createElement("div");
+        c.className = "callout-content";
+        while (bq.firstChild) c.appendChild(bq.firstChild);
+        div.append(t, c);
+        bq.replaceWith(div);
+      });
+    }
+
+    // ── 双链 popover：hover /notes/ 链接 → previews 摘要浮窗（延迟 180ms 防误扫）──
+    let previews: Record<string, any> | null = null;
+    let pop: HTMLElement | null = null;
+    let hideTimer: number | undefined, showTimer: number | undefined;
+
+    function wirePopovers() {
+      const cur = document.querySelector(".note-body");
+      if (!cur) return;
+      if (!previews) previews = JSON.parse(document.getElementById("previews-data")!.textContent!);
+      pop = document.getElementById("wiki-popover");
+      if (!pop) return;
+      const show = (a: HTMLAnchorElement) => {
+        if (!pop) return;
+        const href = decodeURIComponent(a.getAttribute("href") ?? "");
+        // 取 /notes/ 之后的部分并去掉尾斜杠：不能假设 href 以 /notes/ 开头——
+        // 站点部署在 /kb-site 子路径下，href 是 /kb-site/notes/...（base 前缀曾致 id 永远查不到、popover 全站失效）
+        const id = href.replace(/^.*\/notes\//, "").replace(/\/$/, "");
+        const p = (previews as Record<string, any>)[id];
+        if (!p) return;
+        pop.innerHTML = `<div class="p-title">${esc(p.title)}</div>${p.excerpt ? `<div>${esc(p.excerpt)}…</div>` : ""}
+          <div class="p-meta">${esc(p.domain)}${p.created ? " · " + esc(p.created) : ""} · 点击进入</div>`;
+        const r = a.getBoundingClientRect();
+        pop.style.left = `${Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - 340)}px`;
+        pop.style.top = `${r.bottom + window.scrollY + 8}px`;
+        pop.classList.add("show");
+      };
+      cur.querySelectorAll<HTMLAnchorElement>("a").forEach((a) => {
+        if (!a.getAttribute("href")?.includes("/notes/")) return;
+        a.addEventListener("mouseenter", () => { clearTimeout(hideTimer); showTimer = window.setTimeout(() => show(a), 180); });
+        a.addEventListener("mouseleave", () => { clearTimeout(showTimer); hideTimer = window.setTimeout(() => pop?.classList.remove("show"), 120); });
+      });
+      pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+      pop.addEventListener("mouseleave", () => (hideTimer = window.setTimeout(() => pop?.classList.remove("show"), 120)));
+    }
 
     // ── 批注（R8：优先 POST 落盘 vault（annotate-server :4322），失败降级 localStorage）──
-    const body = document.getElementById("note-body")!;
-    const noteId = body.dataset.note!;
-    const noteTitle = body.dataset.noteTitle!;
+    // 批注服务只存在于维护者本机：公网环境（github.io 等）不发注定连接失败的请求，直接走本地降级
+    const ANNO = /^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "http://127.0.0.1:4322" : null;
     const KEY = "kb-annotations";
     const loadAll = (): any[] => JSON.parse(localStorage.getItem(KEY) ?? "[]");
     const saveAll = (a: any[]) => localStorage.setItem(KEY, JSON.stringify(a));
     let floater: HTMLDivElement | null = null;
     let serverNotes: any[] = [];
+    let docWired = false;
 
-    // 页面加载：拉取 vault 中已落盘的批注（annotate-server GET）
-    fetch(`http://127.0.0.1:4322/annotations?note=${encodeURIComponent(noteId)}`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => { serverNotes = list ?? []; renderList(); })
-      .catch(() => { /* 服务未起：仅显示本地批注 */ });
-
-    document.addEventListener("mouseup", (e) => {
-      // 体检 USAB-002 修复：点击浮窗内部（输入框/按钮）不得销毁浮窗
-      if (floater && e.target instanceof Node && floater.contains(e.target)) return;
-      const sel = window.getSelection();
-      floater?.remove(); floater = null;
-      if (!sel || sel.isCollapsed || !body.contains(sel.anchorNode)) return;
-      const text = sel.toString().trim();
-      if (text.length < 2) return;
-      const range = sel.getRangeAt(0).getBoundingClientRect();
-      floater = document.createElement("div");
-      floater.style.cssText = `position:fixed;left:${Math.min(range.left, innerWidth - 320)}px;top:${range.bottom + 8}px;z-index:99;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.7rem;box-shadow:0 8px 24px rgba(0,0,0,.15);font-size:.85rem`;
-      floater.innerHTML = `<div style="color:var(--ink-2);margin-bottom:.4em">批注「${esc(text.slice(0, 24))}…」</div>
-        <textarea id="anno-q" rows="2" aria-label="我的疑问" style="width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4em" placeholder="我的疑问…"></textarea>
-        <div style="display:flex;gap:.5em;margin-top:.5em">
-          <button id="anno-save" style="font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3em .9em;cursor:pointer">仅保存</button>
-          <button id="anno-explain" style="font:inherit;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.3em .9em;cursor:pointer">✨ 保存并讲解</button>
-        </div>`;
-      document.body.appendChild(floater);
-      // 体检 USAB-002 修复：按钮 handler 用创建时捕获的局部引用 fl，
-      // 不再读外层 floater（document mouseup 会把它置 null，原实现必然 TypeError）
-      const fl = floater;
-      fl.querySelector("#anno-save")!.addEventListener("click", () => {
-        const q = (fl.querySelector("#anno-q") as HTMLTextAreaElement).value.trim();
-        if (!q) return;
-        const rec = buildRec(sel, q);
-        // 优先落盘 vault；服务未起则降级 localStorage（标 unsynced，导出兜底）
-        fetch("http://127.0.0.1:4322/annotate", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec),
-        })
-          .then((r) => (r.ok ? r.json() : Promise.reject()))
-          .then(() => { serverNotes = [...serverNotes, rec]; renderList(); })
-          .catch(() => {
-            const all = loadAll();
-            all.push({ ...rec, unsynced: true });
-            saveAll(all);
-            renderList();
-          });
-        floater?.remove();
-      });
-
-      fl.querySelector("#anno-explain")!.addEventListener("click", () => {
-        const q = (fl.querySelector("#anno-q") as HTMLTextAreaElement).value.trim();
-        if (!q) return;
-        const rec = buildRec(sel, q);
-        const btn = fl.querySelector("#anno-explain") as HTMLButtonElement;
-        btn.textContent = "⏳ 讲解中…";
-        btn.disabled = true;
-        (async () => {
-          let explanation = "", err = "";
-          try {
-            const saved = await fetch("http://127.0.0.1:4322/annotate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
-            if (!saved.ok) throw new Error("批注服务未启动");
-            const res = await fetch("http://127.0.0.1:4322/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
-            const data = await res.json();
-            if (!res.ok) { err = data.error ?? "讲解失败"; }
-            else explanation = data.explanation;
-          } catch { err = "在线讲解需要本地服务，当前已把批注保存在本机浏览器"; }
-          if (err) {
-            const all = loadAll();
-            all.push({ ...rec, unsynced: true });
-            saveAll(all);
-            renderList();
-            alert(err);
+    // 选中浮层的 mouseup 挂 document 一次；body/noteId 每次事件现场取（换页后自动跟随当前笔记）
+    function wireDocOnce() {
+      if (docWired) return;
+      docWired = true;
+      document.addEventListener("mouseup", (e) => {
+        // 体检 USAB-002 修复：点击浮窗内部（输入框/按钮）不得销毁浮窗
+        if (floater && e.target instanceof Node && floater.contains(e.target)) return;
+        const c = ctx();
+        if (!c) return;
+        const sel = window.getSelection();
+        floater?.remove(); floater = null;
+        if (!sel || sel.isCollapsed || !c.body.contains(sel.anchorNode)) return;
+        const text = sel.toString().trim();
+        if (text.length < 2) return;
+        const range = sel.getRangeAt(0).getBoundingClientRect();
+        floater = document.createElement("div");
+        floater.style.cssText = `position:fixed;left:0;top:0;z-index:99;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.7rem;box-shadow:0 8px 24px rgba(0,0,0,.15);font-size:.85rem`;
+        floater.innerHTML = `<div style="color:var(--ink-2);margin-bottom:.4em">批注「${esc(text.slice(0, 24))}…」</div>
+          <textarea id="anno-q" rows="2" aria-label="我的疑问" style="width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4em" placeholder="我的疑问…"></textarea>
+          <div style="display:flex;gap:.5em;margin-top:.5em">
+            <button id="anno-save" style="font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3em .9em;cursor:pointer">仅保存</button>
+            <button id="anno-explain" style="font:inherit;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.3em .9em;cursor:pointer">✨ 保存并讲解</button>
+          </div>`;
+        document.body.appendChild(floater);
+        // 视口钳制：先挂载量出实际尺寸再定位——选区贴近视口底时原先直接
+        // top=选区底+8，整个浮窗（约 190px）会渲染到视口外，按钮根本点不到。
+        // 下方放不下 → 翻到选区上方；上方也放不下 → 贴视口底边。
+        {
+          const fw = floater.offsetWidth, fh = floater.offsetHeight;
+          const left = Math.max(8, Math.min(range.left, innerWidth - fw - 8));
+          let top = range.bottom + 8;
+          if (top + fh > innerHeight - 8) {
+            const above = range.top - fh - 8;
+            top = above >= 8 ? above : Math.max(8, innerHeight - fh - 8);
+          }
+          floater.style.left = `${left}px`;
+          floater.style.top = `${top}px`;
+        }
+        // 体检 USAB-002 修复：按钮 handler 用创建时捕获的局部引用 fl，
+        // 不再读外层 floater（document mouseup 会把它置 null，原实现必然 TypeError）
+        const fl = floater;
+        fl.querySelector("#anno-save")!.addEventListener("click", () => {
+          const q = (fl.querySelector("#anno-q") as HTMLTextAreaElement).value.trim();
+          if (!q) return;
+          const rec = buildRec(c, sel, q);
+          // 优先落盘 vault；非本机环境或服务未起则降级 localStorage（标 unsynced，导出兜底）
+          if (ANNO) {
+            fetch(`${ANNO}/annotate`, {
+              method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec),
+            })
+              .then((r) => (r.ok ? r.json() : Promise.reject()))
+              .then(() => { serverNotes = [...serverNotes, rec]; renderList(); })
+              .catch(() => {
+                const all = loadAll();
+                all.push({ ...rec, unsynced: true });
+                saveAll(all);
+                renderList();
+              });
           } else {
-            serverNotes = [...serverNotes, { ...rec, status: "explained", explanation }];
+            const all = loadAll();
+            all.push({ ...rec, unsynced: true });
+            saveAll(all);
             renderList();
           }
           floater?.remove();
-        })();
-      });
+        });
 
-      function buildRec(sel: Selection, q: string) {
-        let anchor = "";
-        let node = sel.getRangeAt(0).startContainer as HTMLElement | null;
-        while (node && node !== body) {
-          if (node.nodeName === "H2") { anchor = (node as HTMLElement).textContent ?? ""; break; }
-          node = node.parentElement;
+        fl.querySelector("#anno-explain")!.addEventListener("click", () => {
+          const q = (fl.querySelector("#anno-q") as HTMLTextAreaElement).value.trim();
+          if (!q) return;
+          const rec = buildRec(c, sel, q);
+          const btn = fl.querySelector("#anno-explain") as HTMLButtonElement;
+          btn.textContent = "⏳ 讲解中…";
+          btn.disabled = true;
+          (async () => {
+            let explanation = "", err = "";
+            try {
+              if (!ANNO) throw new Error("批注服务仅在本机可用");
+              const saved = await fetch(`${ANNO}/annotate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+              if (!saved.ok) throw new Error("批注服务未启动");
+              const res = await fetch(`${ANNO}/explain`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+              const data = await res.json();
+              if (!res.ok) { err = data.error ?? "讲解失败"; }
+              else explanation = data.explanation;
+            } catch { err = "在线讲解需要本地服务，当前已把批注保存在本机浏览器"; }
+            if (err) {
+              const all = loadAll();
+              all.push({ ...rec, unsynced: true });
+              saveAll(all);
+              renderList();
+              alert(err);
+            } else {
+              serverNotes = [...serverNotes, { ...rec, status: "explained", explanation }];
+              renderList();
+            }
+            floater?.remove();
+          })();
+        });
+
+        function buildRec(c: { body: HTMLElement; noteId: string; noteTitle: string }, sel: Selection, q: string) {
+          let anchor = "";
+          let node = sel.getRangeAt(0).startContainer as HTMLElement | null;
+          while (node && node !== c.body) {
+            if (node.nodeName === "H2") { anchor = (node as HTMLElement).textContent ?? ""; break; }
+            node = node.parentElement;
+          }
+          return { note: c.noteId, noteTitle: c.noteTitle, anchor, excerpt: text.slice(0, 120), question: q, created: new Date().toISOString().slice(0, 16).replace("T", " "), status: "open" };
         }
-        return { note: noteId, noteTitle, anchor, excerpt: text.slice(0, 120), question: q, created: new Date().toISOString().slice(0, 16).replace("T", " "), status: "open" };
-      }
-    });
+      });
+    }
 
     function renderList() {
-      const local = loadAll().filter((a) => a.note === noteId);
+      const c = ctx();
+      if (!c) return;
+      const local = loadAll().filter((a) => a.note === c.noteId);
       const mine = [...serverNotes, ...local];
       const sec = document.querySelector("#annotations-sec h2")!;
       sec.textContent = `📝 我的批注（本页 ${mine.length} 条）`;
@@ -325,14 +395,34 @@ const official = officialLinks(d.title, d.aliases);
             <small>${esc(a.anchor ? a.anchor + " · " : "")}${esc(a.created)} · ${esc(a.status)}${a.unsynced ? " · ⚠️ 未同步（批注服务未启动，可点下方导出）" : " · ✅ 已存入 vault"}</small></div>`).join("")
         : "选正文中任意文字即可写下批注。";
     }
-    renderList();
 
-    document.getElementById("export-annotations")!.addEventListener("click", () => {
-      const mine = loadAll();
-      const md = mine.map((a) => `---\nnote: "[[${a.noteTitle}]]"\nanchor: "${a.anchor}"\ncreated: ${a.created}\nstatus: ${a.status}\n---\n\n> ${a.excerpt}…\n\n**我的疑问**：${a.question}\n`).join("\n");
-      navigator.clipboard.writeText(md).then(() => {
-        (document.getElementById("export-annotations") as HTMLButtonElement).textContent = "✅ 已复制到剪贴板，粘贴存入 vault/网站/批注/";
+    function setupAnnotations() {
+      const c = ctx();
+      if (!c) return;
+      wireDocOnce();
+      serverNotes = [];
+      // 页面加载：拉取 vault 中已落盘的批注（annotate-server GET；非本机环境跳过）
+      if (ANNO) {
+        fetch(`${ANNO}/annotations?note=${encodeURIComponent(c.noteId)}`)
+          .then((r) => (r.ok ? r.json() : []))
+          .then((list) => { serverNotes = list ?? []; renderList(); })
+          .catch(() => { /* 服务未起：仅显示本地批注 */ });
+      }
+      renderList();
+      document.getElementById("export-annotations")?.addEventListener("click", () => {
+        const mine = loadAll();
+        const md = mine.map((a) => `---\nnote: "[[${a.noteTitle}]]"\nanchor: "${a.anchor}"\ncreated: ${a.created}\nstatus: ${a.status}\n---\n\n> ${a.excerpt}…\n\n**我的疑问**：${a.question}\n`).join("\n");
+        navigator.clipboard.writeText(md).then(() => {
+          const btn = document.getElementById("export-annotations") as HTMLButtonElement | null;
+          if (btn) btn.textContent = "✅ 已复制到剪贴板，粘贴存入 vault/网站/批注/";
+        });
       });
+    }
+
+    document.addEventListener("astro:page-load", () => {
+      convertCallouts();
+      wirePopovers();
+      setupAnnotations();
     });
   </script>
 </BaseLayout>

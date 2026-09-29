@@ -10,6 +10,7 @@ export const DOMAIN_COLORS: Record<string, string> = {
   "开发工具链": "#5e6d8a",
   "光学工程": "#c9a227",
   "软件与驱动": "#7a7a3e",
+  "大模型": "#7b5ea6",
 };
 export const DEFAULT_COLOR = "#8a857b";
 export const domainColor = (d: string) => DOMAIN_COLORS[d] ?? DEFAULT_COLOR;

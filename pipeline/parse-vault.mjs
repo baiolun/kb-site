@@ -1,24 +1,26 @@
 // kb-site 构建管线：knowledge-vault → Astro 数据包
-// 步骤契约见 skill: vault-web（E:/ai/ku/.agents/skills/vault-web/SKILL.md）
+// 步骤契约见 skill: vault-web（kb-site/.agents/skills/vault-web/SKILL.md）
 // vault 是唯一数据源；本脚本只读 vault，产物全部写入 src/（生成物，禁手改）
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { z } from "zod";
 import GithubSlugger from "github-slugger";
 
+const SITE = fileURLToPath(new URL("..", import.meta.url)); // fileURLToPath 解码非 ASCII 路径（中文目录名），.pathname 会保留 %XX 编码
 // CI/他机部署时用 VAULT_DIR 环境变量覆盖（如 GitHub Actions 中 ../knowledge-vault）
-const VAULT = process.env.VAULT_DIR ?? "E:/ai/ku/knowledge-vault"; // 项目已独立至 E:/ai/kb-site，vault 留在 ku 工作区
-const SITE = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const VAULT = process.env.VAULT_DIR ?? path.join(SITE, "..", "ku", "knowledge-vault"); // 默认取同级 ku 工作区
 const CONTENT_OUT = path.join(SITE, "src/content/vault");
 const DATA_OUT = path.join(SITE, "src/data");
 
 // 上站范围（维护者确认过期内容后在此增删；绝不删除 vault 原文件）
+// 2026-09-25 收敛为学习核心：产出/工作类（科普脚本、公众号输出、工具与技能、
+// 对话沉淀、Dashboard、网站、项目解析）暂不上站，需要时加回一行即可
 const INCLUDE_DIRS = [
-  "00-Inbox", "01-知识笔记", "02-科普脚本", "03-公众号输出", "04-生活常识",
-  "05-工具与技能", "06-对话沉淀", "07-学习路径", "90-MoC", "99-Dashboard",
-  "网站", "考研", "项目解析",
+  "00-Inbox", "01-知识笔记", "04-生活常识",
+  "07-学习路径", "90-MoC", "考研",
 ];
 const EXCLUDE_SEGMENTS = ["node_modules", ".git", ".obsidian", ".trash"];
 // 文件级排除（相对 vault 根；同步管道残留的测试笔记，内容无知识价值不上站）
@@ -48,6 +50,7 @@ function listMarkdown(dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (EXCLUDE_SEGMENTS.includes(entry.name)) continue;
+    if (entry.name.startsWith("_")) continue; // _ 前缀目录/文件 = 工程数据（如 用药/_data/*.data.md），不上站
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...listMarkdown(p));
     else if (entry.name.endsWith(".md") && !EXCLUDE_FILES.includes(path.relative(VAULT, p).replace(/\\/g, "/"))) out.push(p);
@@ -117,9 +120,10 @@ for (const abs of files) {
     try {
       return matter(raw);
     } catch {
-      // frontmatter YAML 非法（如 Windows 路径反斜杠未转义）：降级为无 frontmatter，内容不丢
+      // frontmatter YAML 非法（如值里有未转义冒号/反斜杠）：剥掉头部 --- 块按无 frontmatter 处理。
+      // 块必须从 content 里剥掉——留着的话 matter.stringify 与 astro content layer 会再解析它，直接炸构建
       warn("frontmatter-parse-error", rel, "YAML 解析失败，按无 frontmatter 处理");
-      return { data: {}, content: raw };
+      return { data: {}, content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "") };
     }
   })();
   const fm = Frontmatter.safeParse(parsed.data);
@@ -219,6 +223,33 @@ const linkWikiLinks = (body, selfId) =>
 
 const embedAssets = true;
 
+// decodeURIComponent 容错：源文件里的链接可能是未编码中文也可能是 %XX，坏编码按原样返回
+const decodeSafe = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
+// markdown 式链接里的本地 vault 引用改写：[label](./X.md) 与 [label](obsidian://open?...file=路径)
+// 不改写就是公网死链（管线此前只处理 wikilink）。http(s)/站内/锚点链接原样放行；
+// 解析不到上站笔记时降级为 wikilink-broken 灰字（Obsidian「待写笔记」惯例）
+const linkPlainLinks = (body, selfId) =>
+  body.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (m, label, url) => {
+    let target = null;
+    let anchor = "";
+    if (!/^https?:/i.test(url) && /\.md$/i.test(url.split("#")[0].trim())) {
+      target = decodeSafe(url.split("#")[0]).split("/").at(-1).replace(/\.md$/i, "").trim();
+      if (url.includes("#")) anchor = `#${encodeURIComponent(decodeSafe(url.split("#").slice(1).join("#")))}`;
+    } else if (url.startsWith("obsidian://")) {
+      const f = url.match(/[?&]file=([^&]+)/);
+      if (!f) return m;
+      target = decodeSafe(f[1]).replace(/\.md$/i, "").trim();
+    } else return m;
+    if (!target) return m;
+    const tail = target.split("/").at(-1);
+    // obsidian file= 通常带完整 vault 路径（优先全路径匹配），相对 .md 链接退回标题/别名
+    const hit = notes.find((n) => n.id === target) ?? byTitle.get(tail) ?? byAlias.get(tail);
+    if (!hit) return `<span class="wikilink-broken">${(label || tail).trim()}</span>`;
+    if (hit.id === selfId) return `<strong>${label}</strong>`;
+    return `[${label}](${noteHref(hit)}${anchor})`;
+  });
+
 // ---- 双链预览数据（popover 用）：标题 + 首个非标题非空段落 ----
 const previews = {};
 for (const n of notes) {
@@ -249,8 +280,12 @@ for (const n of notes) {
 for (const b of broken) warn("broken-link", b.from, b.link);
 
 // ---- 反向链接 ----
+// 每篇源笔记只记一次（同一篇多处链接不去重的话，反链列表会整行重复）
 const backlinks = {};
-for (const e of edges) (backlinks[e.target] ??= []).push(e.source);
+for (const e of edges) {
+  const list = (backlinks[e.target] ??= []);
+  if (!list.includes(e.source)) list.push(e.source);
+}
 
 // ---- 问题日志（2026-09-25 退役：台账不再维护，解析逻辑保留以兼容归档恢复；缺失静默为空）----
 const qlogPath = path.join(VAULT, "07-学习路径/00-问题日志/问题日志.md");
@@ -304,6 +339,14 @@ if (fs.existsSync(qlogPath)) {
 // ---- progress.json 透传 ----
 const progressPath = path.join(VAULT, "07-学习路径/00-学习状态/progress.json");
 const progress = fs.existsSync(progressPath) ? JSON.parse(fs.readFileSync(progressPath, "utf8")) : null;
+// reviewSchedule.notePath 指向未上站笔记（如已排除的 项目解析/）时置空：
+// learn 页对空值有 archive 回落，留着则生成 404 死链
+if (progress?.reviewSchedule) {
+  const onSiteIds = new Set(notes.map((n) => n.id));
+  for (const r of Object.values(progress.reviewSchedule)) {
+    if (r.notePath && !onSiteIds.has(String(r.notePath).replace(/\.md$/, ""))) r.notePath = null;
+  }
+}
 
 // ---- 写产物 ----
 fs.rmSync(CONTENT_OUT, { recursive: true, force: true });
@@ -334,7 +377,7 @@ for (const n of notes) {
     })(),
   };
   for (const k of Object.keys(front)) if (front[k] === undefined || k === "toc" && !front.toc.length) delete front[k];
-  fs.writeFileSync(out, matter.stringify(linkWikiLinks(n.body, n.id), front), "utf8");
+  fs.writeFileSync(out, matter.stringify(linkPlainLinks(linkWikiLinks(n.body, n.id), n.id), front), "utf8");
 }
 
 // vault 图片资产 → public（!![[x.png]] 嵌入引用 /vault-assets/）
@@ -344,9 +387,39 @@ if (fs.existsSync(vaultAssets)) {
   fs.cpSync(vaultAssets, path.join(SITE, "public/vault-assets"), { recursive: true });
 }
 
+// ---- 用药结构化数据（vault-web 1.4「动态数据编译」同模式）：
+// 04-生活常识/用药/_data/*.data.md 的 frontmatter → src/data/meds.json
+// _ 前缀目录不作为笔记上站（见 listMarkdown）；数据由 Obsidian 属性面板维护
+function compileMeds() {
+  const dataDir = path.join(VAULT, "04-生活常识", "用药", "_data");
+  if (!fs.existsSync(dataDir)) return null;
+  const datasets = [];
+  for (const f of fs.readdirSync(dataDir)) {
+    if (!f.endsWith(".data.md")) continue;
+    const rel = path.relative(VAULT, path.join(dataDir, f)).replaceAll("\\", "/");
+    let raw = fs.readFileSync(path.join(dataDir, f), "utf8");
+    if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1); // 剥 BOM，不回写 vault
+    let fm;
+    try {
+      fm = matter(raw).data;
+    } catch {
+      warn("meds-parse-error", rel, "YAML 解析失败，该数据集跳过");
+      continue;
+    }
+    if (!Array.isArray(fm.drugs) || !fm.drugs.length) {
+      warn("meds-invalid", rel, "frontmatter 缺 drugs 数组，该数据集跳过");
+      continue;
+    }
+    datasets.push(fm);
+  }
+  return datasets.length ? datasets : null;
+}
+const meds = compileMeds();
+
 fs.writeFileSync(path.join(DATA_OUT, "graph.json"), JSON.stringify({ nodes, edges }));
 fs.writeFileSync(path.join(DATA_OUT, "backlinks.json"), JSON.stringify(backlinks));
 fs.writeFileSync(path.join(DATA_OUT, "previews.json"), JSON.stringify(previews));
+if (meds) fs.writeFileSync(path.join(DATA_OUT, "meds.json"), JSON.stringify(meds, null, 2));
 fs.writeFileSync(path.join(DATA_OUT, "questions.json"), JSON.stringify(questions));
 if (progress) fs.writeFileSync(path.join(DATA_OUT, "progress.json"), JSON.stringify(progress));
 fs.writeFileSync(
@@ -365,7 +438,7 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(SITE, "pipeline/warnings.json"), JSON.stringify(warnings, null, 2));
 
 // ---- 摘要 ----
-console.log(`✅ 管线完成：${notes.length} 篇笔记 / ${nodes.length} 节点 / ${edges.length} 边 / ${questions.length} 问题（${questions.filter((q) => q.status === "open").length} open）`);
+console.log(`✅ 管线完成：${notes.length} 篇笔记 / ${nodes.length} 节点 / ${edges.length} 边 / ${questions.length} 问题（${questions.filter((q) => q.status === "open").length} open）/ meds 数据集 ${meds ? meds.length : 0}`);
 const byKind = {};
 for (const w of warnings) byKind[w.kind] = (byKind[w.kind] ?? 0) + 1;
 if (Object.keys(byKind).length) {

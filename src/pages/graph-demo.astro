@@ -1,0 +1,115 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import GraphView from "../components/GraphView";
+import GraphNext from "../components/design-lab/GraphNext";
+import stats from "../data/stats.json";
+
+// 星图改进实验页（2026-09-26，应维护者「星图太简陋、比 Obsidian 差、还很卡，先调研给示例」而起）。
+// A 栏是线上 /graph/ 同款组件（本轮已顺手修掉整页刷新下钻），B 栏是提案原型 GraphNext。
+// 实验页随用随删或并入正式实现，均不影响正式页。
+---
+<BaseLayout title="星图改进实验" description="知识星图改进方案：现状与提案对照，sigma.js 手感对齐 Obsidian" space="map" current="">
+  <div class="gd">
+    <header class="gd-head">
+      <h1>知识星图 · 改进实验</h1>
+      <p class="gd-sub">
+        引擎不换——sigma.js（WebGL）就是开源侧对标 Obsidian 的正解，差距在交互手感。下面 A/B 并排可玩。
+        <span class="gd-meta">{stats.notes} 节点 · {stats.edges} 边 · 无头实测 hover 扫动约 120fps，卡感来自交互而非渲染</span>
+      </p>
+    </header>
+
+    <section class="gd-card">
+      <h2>调研结论</h2>
+      <ul class="gd-list">
+        <li>
+          <strong>选型已正确，无需换引擎。</strong>
+          现用组合 sigma.js v3（WebGL 批处理渲染）+ graphology（图模型）+ ForceAtlas2（力导向）正是开源社区做
+          Obsidian 风格图谱的标准栈；多份第三方对比（Memgraph 基准、pkgpulse 对 cytoscape/vis-network）都确认
+          WebGL 的 sigma 在大图交互渲染上明显快于 D3 的 SVG/Canvas 方案。106 节点对它是零头级负载，
+          cosmos.gl 这类 GPU 引擎要到几十万节点才有意义。
+        </li>
+        <li>
+          <strong>「卡」的三个真来源（都已定位）：</strong>
+          ① 点节点原本是 <code>window.location</code> 整页刷新 → 本轮已改为客户端路由无刷新下钻；
+          ② 每次进图 React 岛屿重载 + 从零重新布局（正式版将把布局坐标缓存进 localStorage，二次进入直接呈现稳定构图）；
+          ③ 现在拖拽节点那一刻物理布局直接冻结，手感是「死」的——Obsidian 是拖拽时邻居弹性跟随、松手回弹。
+        </li>
+        <li>
+          <strong>与 Obsidian 的真实差距是一份手感清单：</strong>
+          常驻物理（势能耗尽休眠、拖拽唤醒）、hover 邻接边提亮、非邻接连同标签淡出到背景、颜色读主题变量随主题联动。
+          B 栏就是按这份清单做的可玩原型。
+        </li>
+      </ul>
+    </section>
+
+    <section class="gd-compare">
+      <figure class="gd-cell">
+        <figcaption>
+          <b>A · 现状</b><span>线上 /graph/ 同款</span>
+          <small>拖拽节点 → 布局立刻冻结；hover 只压暗不提亮；点击节点为整页刷新</small>
+        </figcaption>
+        <div class="gd-stage"><GraphView client:only="react" height="460px" /></div>
+      </figure>
+      <figure class="gd-cell">
+        <figcaption>
+          <b>B · 提案 GraphNext</b><span>可玩原型</span>
+          <small>常驻物理（休眠/拖拽唤醒，⏸ 可暂停观察）· 拖拽邻居弹性跟随 · 邻接边提亮 · 双击空白复位 · 右上 fps 实时 · 点击节点无刷新下钻</small>
+        </figcaption>
+        <div class="gd-stage"><GraphNext client:only="react" height="460px" /></div>
+      </figure>
+    </section>
+
+    <section class="gd-card">
+      <h2>若拍板，正式落地这样走</h2>
+      <ol class="gd-steps">
+        <li>GraphNext 的物理与交互层并入 <code>/graph/</code>（数据结构不变，GraphView 原地升级）；</li>
+        <li>布局坐标落 localStorage 缓存，二次进入免重算（保留「重新散开」按钮可重布局）；</li>
+        <li>hover / 拖拽 / 下钻全部按 B 栏行为统一下来；</li>
+        <li>二期候选：笔记页「局部图谱」（当前笔记 ±2 跳邻域，对应 Obsidian local graph）、力度调节面板（中心引力/斥力/边长滑杆）。</li>
+      </ol>
+    </section>
+
+    <section class="gd-card">
+      <h2>参考</h2>
+      <ul class="gd-refs">
+        <li><a href="https://www.sigmajs.org/" target="_blank" rel="noopener noreferrer">sigma.js 官网</a> — WebGL 图渲染，官方 showcase 含 Gephi Lite、BloodHound 等</li>
+        <li><a href="https://graphology.github.io/" target="_blank" rel="noopener noreferrer">graphology</a> — 图数据模型与 ForceAtlas2 布局（本站已在用）</li>
+        <li><a href="https://help.obsidian.md/graph-view" target="_blank" rel="noopener noreferrer">Obsidian · Graph view 官方文档</a> — 对标的交互与力学参数</li>
+        <li><a href="https://cosmos.gl/" target="_blank" rel="noopener noreferrer">cosmos.gl</a> — sigma 的 GPU 加速版，十万节点级才需要</li>
+        <li><a href="https://github.com/jacomyal/sigma.js" target="_blank" rel="noopener noreferrer">jacomyal/sigma.js</a> — 源码仓（reducer 自定义渲染的示例都在 examples/）</li>
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .gd { max-width: 1280px; margin: 0 auto; padding: 1.2rem 1.4rem 3rem; }
+  .gd-head h1 { font-size: 1.25rem; margin: 0.4rem 0 0.3rem; }
+  .gd-sub { margin: 0; color: var(--ink-2); font-size: 0.9rem; }
+  .gd-meta { display: inline-block; margin-left: 0.6em; font-family: var(--font-mono); font-size: 0.76rem; color: var(--ink-2); opacity: 0.85; }
+
+  .gd-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1rem 1.2rem; margin-top: 1.1rem;
+  }
+  .gd-card h2 { font-size: 1rem; margin: 0 0 0.6rem; }
+  .gd-list, .gd-steps { margin: 0; padding-left: 1.25em; color: var(--ink); font-size: 0.88rem; line-height: 1.75; }
+  .gd-list li + li, .gd-steps li + li { margin-top: 0.45em; }
+  .gd-list code, .gd-steps code { font-family: var(--font-mono); font-size: 0.86em; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.05em 0.4em; }
+
+  .gd-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: 1.1rem; }
+  .gd-cell { margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .gd-cell figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; color: var(--ink); }
+  .gd-cell figcaption b { font-size: 0.92rem; }
+  .gd-cell figcaption span { color: var(--ink-2); font-size: 0.78rem; }
+  .gd-cell figcaption small { color: var(--ink-2); font-size: 0.78rem; line-height: 1.55; }
+  .gd-stage {
+    border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    background: var(--bg); height: 460px; position: relative;
+  }
+  .gd-stage > div { height: 460px; }
+
+  .gd-refs { margin: 0; padding-left: 1.25em; font-size: 0.86rem; line-height: 1.9; }
+
+  @media (max-width: 1080px) { .gd-compare { grid-template-columns: 1fr; } }
+</style>

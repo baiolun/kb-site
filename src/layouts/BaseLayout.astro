@@ -40,6 +40,10 @@ const ogTitle = `${title} · ${SITE_NAME}`;
         const set = () => {
           let t;
           try { t = localStorage.getItem("kb-theme"); } catch {}
+          try {
+            const q = new URLSearchParams(location.search).get("theme");
+            if (q === "study" || q === "night") t = q; // 主题深链（分享/截图辅助），优先于本地偏好
+          } catch {}
           document.documentElement.dataset.theme = t === "study" ? "study" : "night";
         };
         set();
@@ -109,11 +113,33 @@ const ogTitle = `${title} · ${SITE_NAME}`;
       paintBadge();
       document.addEventListener("astro:page-load", paintBadge);
 
-      // 主题切换
-      document.getElementById("theme-toggle")?.addEventListener("click", () => {
-        const next = document.documentElement.dataset.theme === "night" ? "study" : "night";
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem("kb-theme", next); } catch {}
+      // 主题切换：支持 View Transitions 的浏览器整体交叉淡化，不做生硬切换；
+      // 其余浏览器（及 reduced-motion 用户）保持即时切换。
+      // ClientRouter 换页后按钮是新 DOM，改用 document 级委托（模块只执行一次，监听不随换页丢失）
+      document.addEventListener("click", (e) => {
+        if (!(e.target instanceof Element) || !e.target.closest("#theme-toggle")) return;
+        const apply = () => {
+          const next = document.documentElement.dataset.theme === "night" ? "study" : "night";
+          document.documentElement.dataset.theme = next;
+          try { localStorage.setItem("kb-theme", next); } catch {}
+        };
+        if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.startViewTransition(apply);
+        } else {
+          apply();
+        }
+      });
+
+      // 沉浸态的存续：swap 会重置 html 属性（swapRootAttributes），主题靠 after-swap 重放，沉浸态同理；
+      // 落到没有沉浸按钮的页面（首页等）则自动退出，否则顶栏收起又没有退出按钮，用户会被困住
+      document.addEventListener("astro:after-swap", () => {
+        if ((window as any).__kbImmersive) document.documentElement.setAttribute("data-immersive", "");
+      });
+      document.addEventListener("astro:page-load", () => {
+        if (document.documentElement.hasAttribute("data-immersive") && !document.getElementById("immersive-btn")) {
+          document.documentElement.removeAttribute("data-immersive");
+          (window as any).__kbImmersive = false;
+        }
       });
     </script>
   </body>

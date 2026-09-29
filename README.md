@@ -38,6 +38,6 @@ Actions 里会同时 checkout 私有仓库 `baiolun/knowledge-vault`（需要 re
 
 ## 约定
 
-- 设计规范见 `E:/ai/ku/.agents/skills/kb-site-design/SKILL.md`（design tokens、动效白名单、中文排版硬指标、AI 审美黑名单）
+- 设计规范见 `.agents/skills/kb-site-design/SKILL.md`（design tokens、动效白名单、中文排版硬指标、AI 审美黑名单）
 - vault 内容变更 → 网站更新走 `vault-web` skill 流程；学习循环走 `kb-ask`
 - 提交信息用中文，一行说清「哪块 + 改了什么」

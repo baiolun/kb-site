@@ -70,7 +70,7 @@
 
 ## 五、代码块表达力
 
-**Shiki 注释标注**（[transformers 文档](https://shiki.style/packages/transformers)）：`transformerNotationDiff/Highlight/Focus/WordHighlight/ErrorLevel`，在代码里写 `// [!code highlight]`、`// [!code ++]`、`// [!code word:xxx]` 即生效。**最大优点：标注只是注释，Obsidian 源文件完全无损**。接入：`markdown.shikiConfig.transformers` 追加（Astro 5 content layer 的 `render()` 是否应用全局 markdown 配置——官方文档未取得直接引文，需先用一篇文章验证；不生效则退回 DOM 侧转换，与 callout 同模式）。transformers 只输出 class，需补少量 CSS（diff 底色、focus 变暗）。
+**Shiki 注释标注**（[transformers 文档](https://shiki.style/packages/transformers)）：`transformerNotationDiff/Highlight/Focus/WordHighlight/ErrorLevel`，在代码里写 `// [!code highlight]`、`// [!code ++]`、`// [!code word:xxx]` 即生效。**最大优点：标注只是注释，Obsidian 源文件完全无损**。**已接入（2026-09-25）**：`astro.config.mjs` 的 `markdown.shikiConfig.transformers` 挂四个 notation transformer，**content layer 的 `render()` 实测吃全局 shikiConfig**（临时注入测试：五类标注均产出 class、无字面泄漏），配套配色 CSS 在 `src/styles/global.css`「Shiki notation 标注配色」节（代码块固定 github-dark 暗底，亮暗站点主题通用）。
 
 **[Expressive Code](https://expressive-code.com/)**：`npx astro add astro-expressive-code` 一条命令接入，提供 frame 标题（```ts title="x.ts"）、`ins=/del=/mark=` 行标记（写在 fence meta，Obsidian 中同样无损）、复制按钮、可折叠段落插件。代价：接管全部代码块渲染管线，输出 DOM 与现有 Shiki 不同，代码块 CSS 需重写一遍——与"DOM 侧渐进"模式相悖。**建议先用 Shiki transformers 拿到 80% 收益，不满足再考虑 EC。**
 
@@ -78,7 +78,7 @@
 
 值得借鉴的：**Steps**（有序列表 + CSS counter 圆点编号，~30 行 CSS，适合操作序列）；**Tabs**（多方案/多语言平行示例，切换比折叠利于对比，~40 行客户端 JS，可复用 callout 转换模式）。**Aside 不必做**——本站 callout 已等价。Badge/LinkCard 锦上添花，缓。不建议直接 import `@astrojs/starlight` 组件（有运行时耦合），照思路自写精简版。
 
-零成本三件套，直接用：**脚注** `[^1]`（Astro 内置 GFM、Obsidian 原生支持——出处、旁注、术语展开的正规位置）；**`<details>/<summary>`**（推导过程、长清单折叠；内部 markdown 前需空行）；**`<kbd>`**（快捷键，两端均渲染内联 HTML）。
+零成本三件套，直接用：**脚注** `[^1]`（Astro 内置 GFM、Obsidian 原生支持——出处、旁注、术语展开的正规位置）；**`<details>/<summary>`**（推导过程、长清单折叠；内部 markdown 前需空行）；**`<kbd>`**（快捷键，两端均渲染内联 HTML）。**三件套已在站点实测渲染正常（2026-09-25）；GFM 脚注区的 sr-only 标题类本站原缺失导致 "Footnotes" 大标题外露，已补工具类。**
 
 ## 七、轻量交互（纯静态，无重前端）
 
@@ -93,7 +93,7 @@
 ## 建议接入顺序
 
 1. **mermaid 进阶图型 + classDef/themeVariables**：零新代码，一次性补齐时序、类型关系、四象限对比的表达能力，覆盖面最大。
-2. **Shiki notation transformers + 补充 CSS**：代码笔记是知识库高频内容，注释语法对 Obsidian 无损，半天可完成；先验证 content layer 是否吃全局 shikiConfig，不吃则走 DOM 侧。
-3. **零成本三件套 + 对比表纪律**：脚注/kbd/details/表格规范全部是语法和习惯问题，当天完成，长期收益稳定。
+2. **Shiki notation transformers + 补充 CSS**：代码笔记是知识库高频内容，注释语法对 Obsidian 无损，半天可完成；先验证 content layer 是否吃全局 shikiConfig，不吃则走 DOM 侧。✅ **已接入并实测生效（2026-09-25）**
+3. **零成本三件套 + 对比表纪律**：脚注/kbd/details/表格规范全部是语法和习惯问题，当天完成，长期收益稳定。✅ **三件套渲染已验证（2026-09-25）**
 
 第 4 步再做**滑块 SVG 演示模板**（首个自定义交互，做成模板后边际成本递减）。EC、表格排序、Starlight Tabs/Steps 观察实际需求再定；Ciechanowski 级交互留给未来某一篇代表作。

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Graph from "graphology";
 import forceAtlas2 from "graphology-layout-forceatlas2";
 import Sigma from "sigma";
+import { navigate } from "astro:transitions/client";
 import data from "../data/graph.json";
 import { domainColor } from "../lib/domains";
 import { noteHref } from "../lib/noteHref";
@@ -18,7 +19,8 @@ const mix = (a: string, b: string, t: number) => {
 const DIM_TARGET = "#14161b"; // 压暗目标：比背景更深一档
 
 // 知识星图：sigma.js + 领域着色 + hover 明度渐变压暗 + 渐进力导向入场 + 节点拖拽 + 点击下钻 + 搜索聚焦
-export default function GraphView() {
+// height 可注入（星图改进实验页嵌入小窗用），默认占满视口
+export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<Sigma | null>(null);
   const graphRef = useRef<Graph | null>(null);
@@ -114,7 +116,8 @@ export default function GraphView() {
         suppressClick = false;
         return;
       }
-      window.location.href = noteHref(node);
+      // 客户端路由下钻（此前 window.location 整页刷新，是星图「卡」的体感来源之一）
+      navigate(noteHref(node));
     });
 
     // ── hover 明度渐变压暗（维护者反馈：不要瞬变）：dim 0→1 逐帧插值，
@@ -196,8 +199,10 @@ export default function GraphView() {
     const gx = graph.getNodeAttribute(id, "x") as number;
     const gy = graph.getNodeAttribute(id, "y") as number;
     const vp = renderer.graphToViewport({ x: gx, y: gy });
+    // sigma v3 移除了 getWidth/getHeight，尺寸一律走 getDimensions()
+    const { width, height } = renderer.getDimensions();
     renderer.getCamera().animate(
-      { x: vp.x / renderer.getWidth(), y: vp.y / renderer.getHeight(), ratio: 0.35 },
+      { x: vp.x / width, y: vp.y / height, ratio: 0.35 },
       { duration: 360 },
     );
   };
@@ -218,7 +223,7 @@ export default function GraphView() {
   };
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "calc(100vh - 60px)" }}>
+    <div style={{ position: "relative", width: "100%", height }}>
       <div ref={ref} style={{ width: "100%", height: "100%" }} />
       {/* 悬浮控制条：搜索 / 缩放 / 复位 */}
       <div className="graph-ctrl">

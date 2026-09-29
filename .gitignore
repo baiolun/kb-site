@@ -4,6 +4,8 @@ dist/
 output/
 playwright-report/
 test-results/
+.playwright-cli/
+.mimosa/
 
 # 生成物（pnpm build 时由 pipeline/parse-vault.mjs 从 vault 重建，禁手改）
 src/content/vault/

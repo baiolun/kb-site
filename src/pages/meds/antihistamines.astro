@@ -1,0 +1,592 @@
+---
+/**
+ * 皮肤瘙痒与抗组胺药 · 交互主题页
+ * 数据源：vault `04-生活常识/用药/_data/抗组胺药.data.md`（经管线编译为 src/data/meds.json，禁手改）
+ *
+ * design plan（kb-site-design 四件套）：
+ * 1. 色板：全部取现有 tokens；新增三个「固定语义色」——药效/红线标识不能绑主题
+ *    accent（night 主题 accent 是绿色，绑上去语义会反转），故两主题共用同一组低饱和语义色。
+ * 2. 字体角色：标题 --font-heading；正文 --font-body；导语 --font-quote（文楷）；
+ *    药名/剂量/参数/价格 --font-mono。
+ * 3. ASCII 布局线框：
+ *    ┌ 面包屑 + 生长徽章 + 更新日期 ┐
+ *    │ H1 + 文楷导语 + 免责声明条  │
+ *    ├ 快速了解层 ────────────────┤
+ *    │ ① 三类痒卡（药效标识）      │
+ *    │ ② 机理通路图（signature）   │
+ *    │ ③ 快速对比表（花费列突出）  │
+ *    │ ④ 用法要点 + 就医红线       │
+ *    ├ 详情层（默认收起）─────────┤
+ *    │ ⑤ 药卡×6（副作用细谈+溯源） │
+ *    │ ⑥ 误区 / ⑦ 深度分析占位    │
+ *    └ 页脚：说明书为准 + 来源清单 ┘
+ * 4. signature 元素：机理通路图「两粒药的同一条路」——地铁图气质的
+ *    药片→肝（CYP 换乘）→H1 受体路径，地氯雷他定走直达线。
+ */
+import { Icon } from "astro-icon/components";
+import { withBase } from "../../lib/base";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import medsAll from "../../data/meds.json";
+
+const meds = medsAll.find((d) => d.dataset === "antihistamines-v1") ?? medsAll[0];
+const { pageNote = {} } = meds;
+const rx = meds.drugs;
+const firstLine = rx.filter((d) => d.gen === "2");
+const legacy = rx.filter((d) => d.gen !== "2");
+
+const statusClass: Record<string, string> = {
+  推荐: "is-ok",
+  可用: "is-mid",
+  不推荐日常自用: "is-danger",
+};
+
+const effectClass: Record<string, string> = {
+  effective: "is-ok",
+  partial: "is-mid",
+};
+
+const cardFields: [string, string][] = [
+  ["剂量", "dose"],
+  ["起效", "onset"],
+  ["半衰期", "halfLife"],
+  ["代谢", "metabolism"],
+  ["食物/送服", "food"],
+  ["相互作用", "interactions"],
+  ["肝功能不全", "hepatic"],
+  ["肾功能不全", "renal"],
+  ["妊娠期", "pregnancy"],
+  ["哺乳期", "lactation"],
+  ["儿童", "children"],
+  ["处方/OTC", "rxStatus"],
+  ["适应症", "indication"],
+];
+---
+
+<BaseLayout title={pageNote.title} description={meds.disclaimer}>
+  <article class="meds">
+    <header class="meds-head">
+      <nav class="meds-crumb" aria-label="面包屑">
+        <a href={withBase("/")}>问野</a>
+        <span aria-hidden="true">/</span>
+        <span>生活常识</span>
+        <span aria-hidden="true">/</span>
+        <span>用药</span>
+      </nav>
+      <div class="meds-title-row">
+        <h1>{pageNote.title}</h1>
+        <span class="meds-badge"><span class="meds-badge-glyph" aria-hidden="true">🌿</span>含苞</span>
+      </div>
+      <p class="meds-sub">{pageNote.subtitle}</p>
+      <p class="meds-intro">{pageNote.intro}</p>
+      <p class="meds-meta">更新 {meds.updated} · 数据源自药品说明书、中国荨麻疹诊疗指南（2022 版）与公开文献</p>
+      <aside class="meds-disclaimer" role="note">
+        <Icon name="lucide:triangle-alert" />
+        <p>{meds.disclaimer}</p>
+      </aside>
+    </header>
+
+    <section class="meds-block" aria-labelledby="itch-h">
+      <h2 id="itch-h">一、先判断：这是哪种痒</h2>
+      <p class="meds-lead">抗组胺药只对组胺介导的痒有效。吃不吃药，取决于痒从哪里来。</p>
+      <div class="meds-itch">
+        {meds.itchTypes.map((t) => (
+          <section class={`meds-itch-card ${effectClass[t.drugEffect] ?? "is-mid"}`}>
+            <header>
+              <h3>{t.name}</h3>
+              <span class="meds-effect">{t.drugEffectLabel}</span>
+            </header>
+            <p class="meds-signal">{t.signal}</p>
+            <p>{t.note}</p>
+          </section>
+        ))}
+      </div>
+    </section>
+
+    <section class="meds-block" aria-labelledby="mech-h">
+      <h2 id="mech-h">二、机理：两粒药的同一条路</h2>
+      <p class="meds-lead">
+        氯雷他定是「前药」——吃进去后要经肝脏换乘，变成地氯雷他定才真正起效。理解这一层，两药的区别都能自己推出来。
+      </p>
+      <figure class="meds-mech">
+        <svg viewBox="0 0 720 220" role="img" aria-label="氯雷他定经肝脏 CYP3A4/2D6 代谢为地氯雷他定后作用于 H1 受体；地氯雷他定直接起效">
+          <g class="meds-route" data-route="lor">
+            <path d="M 96 60 C 190 60 230 110 306 110" />
+            <path d="M 414 110 C 500 110 540 60 622 60" />
+          </g>
+          <g class="meds-route" data-route="des">
+            <path d="M 96 170 C 250 170 470 170 622 170" />
+          </g>
+          <g class="meds-station" transform="translate(360,110)">
+            <circle r="34" />
+            <text y="-58" class="meds-station-name">肝（换乘站）</text>
+            <text y="-42" class="meds-station-sub">CYP3A4/2D6</text>
+          </g>
+          <g class="meds-node" transform="translate(48,60)">
+            <circle r="30" />
+            <text y="-40" class="meds-node-name">氯雷他定</text>
+            <text y="6" class="meds-node-dose">10mg</text>
+          </g>
+          <g class="meds-node" transform="translate(48,170)">
+            <circle r="30" />
+            <text y="-40" class="meds-node-name">地氯雷他定</text>
+            <text y="6" class="meds-node-dose">5mg</text>
+          </g>
+          <g class="meds-node meds-target" transform="translate(668,115)">
+            <circle r="42" />
+            <text y="-52" class="meds-node-name">H1 受体</text>
+            <text y="64" class="meds-node-sub">把组胺挡在门外</text>
+          </g>
+        </svg>
+        <figcaption>
+          <p><strong>氯雷他定线</strong>：要在肝里换乘（CYP3A4/2D6），所以肝功能不全者需减量；地氯雷他定走<strong>直达线</strong>，基本不经 CYP 代谢，几乎没有此类顾虑。</p>
+          <p>剂量 10mg 与 5mg 之差，对应的是<strong>同一个起效分子</strong>的两种给法——临床疗效基本等效。</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="meds-block" aria-labelledby="table-h">
+      <h2 id="table-h">三、快速对比：最关心的四件事</h2>
+      <p class="meds-lead">疗效差异很小，选药真正看：困不困、起效多快、花多少钱、自己的肝肾情况。点击行可跳到该药的详情卡。</p>
+      <div class="meds-table-wrap">
+        <table class="meds-table">
+          <thead>
+            <tr>
+              <th scope="col">药</th>
+              <th scope="col">困不困</th>
+              <th scope="col">起效</th>
+              <th scope="col" class="meds-col-price">每天花费</th>
+              <th scope="col">一句话点评</th>
+            </tr>
+          </thead>
+          <tbody>
+            {firstLine.map((d) => (
+              <tr data-target={d.id} class="meds-row">
+                <th scope="row">
+                  <span class="meds-drug-name">{d.name}</span>
+                  <span class="meds-drug-en">{d.en}</span>
+                </th>
+                <td>{d.sedationLabel}</td>
+                <td class="meds-mono">{d.onset}</td>
+                <td class="meds-col-price meds-mono">
+                  {d.priceText}
+                  <span class="meds-price-note">{d.priceNote}</span>
+                </td>
+                <td>{d.oneLiner}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="meds-table-foot">价格为集采后常见价位区间，随渠道波动，以药店实价为准。</p>
+    </section>
+
+    <section class="meds-block" aria-labelledby="usage-h">
+      <h2 id="usage-h">四、怎么用、什么时候必须就医</h2>
+      <ol class="meds-usage">
+        {meds.usagePoints.map((u) => <li>{u}</li>)}
+      </ol>
+      <aside class="meds-redflags" role="note">
+        <h3><Icon name="lucide:siren" /> 就医红线（出现任何一条，停止自药）</h3>
+        <ul>
+          {meds.redFlags.map((f) => <li>{f}</li>)}
+        </ul>
+      </aside>
+    </section>
+
+    <section class="meds-block" aria-labelledby="cards-h">
+      <h2 id="cards-h">五、药卡详情（点开细读）</h2>
+      <p class="meds-lead">副作用、特殊人群与数据来源都在这里。副作用越值得注意的药，谈得越细。</p>
+      <div class="meds-cards">
+        {rx.map((d) => (
+          <details class="meds-card" id={`card-${d.id}`} data-status={d.status}>
+            <summary>
+              <span class="meds-card-title">
+                <span class="meds-drug-name">{d.name}</span>
+                <span class="meds-drug-en">{d.en} · {d.gen === "1" ? "第一代" : "第二代"}</span>
+              </span>
+              <span class={`meds-status ${statusClass[d.status] ?? "is-mid"}`}>{d.status}</span>
+              <Icon name="lucide:chevron-down" class="meds-chev" />
+            </summary>
+            <p class="meds-card-relation">{d.relation}。<strong>{d.oneLiner}。</strong></p>
+            <dl class="meds-facts">
+              {cardFields.map(([label, key]) => (
+                d[key] ? <div class="meds-fact"><dt>{label}</dt><dd set:html={d[key]}</dd></div> : null
+              ))}
+            </dl>
+            <div class="meds-sidefx">
+              <h4><Icon name="lucide:stethoscope" /> 副作用细谈</h4>
+              <p>{d.sideEffectsShort}。</p>
+              <p>{d.sideEffectsDetail}</p>
+            </div>
+            <div class="meds-sources">
+              <h4>来源</h4>
+              <ul>{d.sources.map((s) => <li>{s}</li>)}</ul>
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="meds-block" aria-labelledby="myth-h">
+      <h2 id="myth-h">六、常见说法，逐一核对</h2>
+      <ul class="meds-myths">
+        {meds.myths.map((m) => (
+          <li>
+            <p class="meds-myth-claim">{m.claim}</p>
+            <p>{m.truth}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="meds-block meds-deepdive" aria-labelledby="deep-h">
+      <h2 id="deep-h">七、深度分析</h2>
+      <p>{meds.deepDive?.note}</p>
+    </section>
+
+    <footer class="meds-foot" id="meds-foot">
+      <p><strong>以说明书为准</strong>：同一成分不同厂牌、不同剂型的用法与分类可能不同，服药前读手上的那盒药。</p>
+      <div class="meds-foot-sources">
+        <h3>主要依据</h3>
+        <ul>
+          {meds.sources.map((s) => <li>{s.label}</li>)}
+        </ul>
+      </div>
+      <p class="meds-foot-data">
+        数据文件：<code>04-生活常识/用药/_data/抗组胺药.data.md</code>（Obsidian 属性面板可编辑，构建时编译）·
+        人读笔记：仓库内《皮肤瘙痒与抗组胺药》
+      </p>
+    </footer>
+  </article>
+</BaseLayout>
+
+<style>
+  /* 语义固定色（两主题共用，理由见文件头 design plan） */
+  :root {
+    --med-danger: #c2452d;
+    --med-ok: #3f8e5f;
+    --med-warn: #b08d3e;
+  }
+  :global([data-theme="night"]) {
+    --med-danger: #e0705c;
+    --med-ok: #57b57e;
+    --med-warn: #cfa653;
+  }
+
+  .meds {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+  .meds-head { max-width: 700px; }
+  .meds-crumb {
+    display: flex; gap: 0.4em; align-items: center;
+    font-size: 0.85rem; color: var(--ink-2); margin-bottom: 1.2rem;
+  }
+  .meds-crumb a { color: var(--link); text-decoration: none; }
+  .meds-crumb a:hover { text-decoration: underline; }
+  .meds-title-row { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; }
+  .meds-title-row h1 {
+    font-size: 1.9rem; margin: 0;
+    font-family: var(--font-heading);
+  }
+  .meds-badge {
+    font-size: 0.8rem; color: var(--ink-2);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 0.1em 0.7em; white-space: nowrap;
+  }
+  .meds-sub {
+    margin: 0.3rem 0 0; color: var(--ink-2);
+    font-size: 0.95rem;
+  }
+  .meds-intro {
+    font-family: var(--font-quote);
+    font-size: 1.1rem; line-height: 1.9;
+    margin: 1.2rem 0 0.6rem;
+  }
+  .meds-meta { font-size: 0.85rem; color: var(--ink-2); margin: 0; }
+  .meds-disclaimer {
+    display: flex; gap: 0.6em; align-items: flex-start;
+    margin-top: 1.2rem; padding: 0.7em 1em;
+    border: 1px solid color-mix(in srgb, var(--med-warn) 55%, var(--line));
+    border-left: 3px solid var(--med-warn);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--med-warn) 8%, var(--surface));
+    font-size: 0.9rem;
+  }
+  .meds-disclaimer svg { flex: none; margin-top: 0.2em; color: var(--med-warn); }
+  .meds-disclaimer p { margin: 0; }
+
+  .meds-block {
+    margin-top: 3.2rem;
+    max-width: 700px;
+  }
+  .meds-block h2 {
+    font-size: 1.35rem; margin: 0 0 0.6rem;
+  }
+  .meds-lead { color: var(--ink-2); margin: 0 0 1.2rem; }
+
+  /* ① 三类痒 */
+  .meds-itch {
+    display: grid; gap: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+  .meds-itch-card {
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface);
+    padding: 0.9rem 1rem;
+    border-top: 3px solid var(--line);
+  }
+  .meds-itch-card.is-ok { border-top-color: var(--med-ok); }
+  .meds-itch-card.is-mid { border-top-color: var(--med-warn); }
+  .meds-itch-card header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 0.5em; flex-wrap: wrap;
+  }
+  .meds-itch-card h3 { font-size: 1rem; margin: 0; }
+  .meds-effect {
+    font-size: 0.8rem; white-space: nowrap;
+    color: var(--med-warn);
+  }
+  .meds-itch-card.is-ok .meds-effect { color: var(--med-ok); }
+  .meds-signal {
+    font-size: 0.85rem; color: var(--ink-2);
+    margin: 0.5rem 0;
+  }
+  .meds-itch-card p:last-child { margin: 0; font-size: 0.92rem; }
+
+  /* ② 机理通路图（signature） */
+  .meds-mech {
+    margin: 0;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .meds-mech svg {
+    display: block; width: 100%; height: auto;
+    padding: 1.4rem 0.6rem 0.4rem;
+    box-sizing: border-box;
+  }
+  .meds-route path {
+    fill: none; stroke: var(--link); stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .meds-route[data-route="lor"] path { stroke: var(--accent); }
+  .meds-station circle {
+    fill: var(--surface); stroke: var(--ink-2); stroke-width: 2;
+  }
+  .meds-station-name, .meds-node-name {
+    fill: var(--ink); font-size: 13px; font-weight: 600;
+    text-anchor: middle; font-family: var(--font-heading);
+  }
+  .meds-station-sub, .meds-node-sub {
+    fill: var(--ink-2); font-size: 11px; text-anchor: middle;
+    font-family: var(--font-mono);
+  }
+  .meds-node circle {
+    fill: var(--bg); stroke: var(--link); stroke-width: 2;
+  }
+  .meds-node-dose {
+    fill: var(--link); font-size: 15px; font-weight: 600;
+    text-anchor: middle; font-family: var(--font-mono);
+  }
+  .meds-target circle { stroke: var(--ink-2); stroke-dasharray: 4 3; }
+  .meds-mech figcaption {
+    padding: 0.9rem 1.1rem 1rem;
+    font-size: 0.9rem; line-height: 1.75;
+  }
+  .meds-mech figcaption p { margin: 0 0 0.4rem; }
+  .meds-mech figcaption p:last-child { margin: 0; }
+
+  /* ③ 对比表 */
+  .meds-table-wrap { overflow-x: auto; }
+  .meds-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.92rem;
+    min-width: 640px;
+  }
+  .meds-table th, .meds-table td {
+    text-align: left; vertical-align: top;
+    padding: 0.65em 0.8em;
+    border-bottom: 1px solid var(--line);
+  }
+  .meds-table thead th {
+    font-family: var(--font-heading); font-size: 0.85rem;
+    color: var(--ink-2); font-weight: 600;
+    border-bottom: 2px solid var(--line);
+    white-space: nowrap;
+  }
+  .meds-table tbody th { font-weight: 400; }
+  .meds-drug-name { font-family: var(--font-heading); font-weight: 600; display: block; }
+  .meds-drug-en {
+    display: block; font-family: var(--font-mono);
+    font-size: 0.75rem; color: var(--ink-2);
+  }
+  .meds-mono { font-family: var(--font-mono); font-size: 0.88em; }
+  .meds-col-price { color: var(--med-ok); font-weight: 600; }
+  .meds-price-note {
+    display: block; font-weight: 400; font-size: 0.78rem;
+    color: var(--ink-2); margin-top: 0.2em;
+  }
+  .meds-row { cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out); }
+  .meds-row:hover { background: var(--surface-hi); }
+  .meds-table-foot {
+    font-size: 0.8rem; color: var(--ink-2); margin: 0.5rem 0 0;
+  }
+
+  /* ④ 用法与红线 */
+  .meds-usage {
+    margin: 0 0 1.4rem; padding-left: 1.4em;
+    line-height: 1.85;
+  }
+  .meds-usage li { margin-bottom: 0.45em; }
+  .meds-usage li::marker { color: var(--ink-2); font-family: var(--font-mono); }
+  .meds-redflags {
+    border: 1px solid color-mix(in srgb, var(--med-danger) 45%, var(--line));
+    border-left: 3px solid var(--med-danger);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--med-danger) 7%, var(--surface));
+    padding: 0.9rem 1.1rem;
+  }
+  .meds-redflags h3 {
+    display: flex; align-items: center; gap: 0.45em;
+    margin: 0 0 0.5rem; font-size: 1rem;
+    color: var(--med-danger);
+  }
+  .meds-redflags ul { margin: 0; padding-left: 1.3em; line-height: 1.85; }
+  .meds-redflags li::marker { color: var(--med-danger); }
+
+  /* ⑤ 药卡 */
+  .meds-cards { display: grid; gap: 0.8rem; }
+  .meds-card {
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface);
+  }
+  .meds-card[data-status="不推荐日常自用"] {
+    border-color: color-mix(in srgb, var(--med-danger) 50%, var(--line));
+  }
+  .meds-card summary {
+    display: flex; align-items: center; gap: 0.8em;
+    padding: 0.85rem 1rem;
+    cursor: pointer; list-style: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .meds-card summary::-webkit-details-marker { display: none; }
+  .meds-card summary:hover { background: var(--surface-hi); }
+  .meds-card-title { flex: 1; min-width: 0; }
+  .meds-status {
+    flex: none; font-size: 0.78rem; white-space: nowrap;
+    padding: 0.12em 0.7em; border-radius: 999px;
+    border: 1px solid currentColor;
+  }
+  .meds-status.is-ok { color: var(--med-ok); }
+  .meds-status.is-mid { color: var(--med-warn); }
+  .meds-status.is-danger { color: var(--med-danger); }
+  .meds-chev { flex: none; color: var(--ink-2); transition: transform var(--dur-fast) var(--ease-out); }
+  .meds-card[open] .meds-chev { transform: rotate(180deg); }
+  .meds-card-relation {
+    margin: 0; padding: 0 1rem;
+    font-size: 0.9rem; color: var(--ink-2);
+  }
+  .meds-facts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0.4rem 1.4rem;
+    margin: 0.9rem 1rem;
+    font-size: 0.88rem;
+  }
+  .meds-fact {
+    display: grid; grid-template-columns: 5.5em 1fr;
+    gap: 0.6em; padding: 0.25em 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .meds-fact dt { color: var(--ink-2); white-space: nowrap; }
+  .meds-fact dd { margin: 0; }
+  .meds-sidefx, .meds-sources {
+    margin: 0.9rem 1rem 1.1rem;
+    font-size: 0.88rem;
+  }
+  .meds-sidefx {
+    border-left: 3px solid var(--med-warn);
+    padding: 0.2rem 0 0.2rem 0.9rem;
+  }
+  .meds-sidefx h4, .meds-sources h4 {
+    display: flex; align-items: center; gap: 0.4em;
+    margin: 0 0 0.35rem; font-size: 0.85rem; color: var(--ink-2);
+  }
+  .meds-sidefx p { margin: 0 0 0.4rem; }
+  .meds-sidefx p:last-child { margin: 0; }
+  .meds-sources ul { margin: 0; padding-left: 1.3em; color: var(--ink-2); }
+
+  /* ⑥ 误区 */
+  .meds-myths {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: 0.9rem;
+  }
+  .meds-myths li {
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface);
+    padding: 0.8rem 1rem;
+  }
+  .meds-myth-claim {
+    font-family: var(--font-heading); font-weight: 600;
+    margin: 0 0 0.3rem;
+  }
+  .meds-myth-claim::before {
+    content: "✕"; color: var(--med-danger);
+    font-family: var(--font-mono); margin-right: 0.5em;
+  }
+  .meds-myths li p:last-child { margin: 0; font-size: 0.92rem; }
+
+  /* ⑦ 深度分析占位 */
+  .meds-deepdive p {
+    color: var(--ink-2); font-size: 0.9rem;
+    border: 1px dashed var(--line); border-radius: 8px;
+    padding: 0.8rem 1rem; margin: 0;
+  }
+
+  .meds-foot {
+    margin-top: 3.5rem; padding-top: 1.4rem;
+    border-top: 2px solid var(--line);
+    font-size: 0.88rem; color: var(--ink-2);
+    max-width: 700px;
+  }
+  .meds-foot p { margin: 0 0 0.8rem; }
+  .meds-foot strong { color: var(--ink); }
+  .meds-foot-sources h3 { font-size: 0.9rem; color: var(--ink); margin: 0 0 0.4rem; }
+  .meds-foot-sources ul { margin: 0 0 0.8rem; padding-left: 1.3em; }
+  .meds-foot-data code {
+    font-size: 0.82em;
+  }
+
+  @media (max-width: 560px) {
+    .meds-title-row h1 { font-size: 1.5rem; }
+    .meds-facts { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  // 对比表行点击 → 展开并滚动到对应药卡（渐进增强；无 JS 时表格阅读不受影响）
+  document.querySelectorAll<HTMLTableRowElement>(".meds-row[data-target]").forEach((row) => {
+    row.addEventListener("click", () => {
+      const card = document.getElementById(`card-${row.dataset.target}`);
+      if (!card) return;
+      if (card instanceof HTMLDetailsElement) card.open = true;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  // ?expand=1：直达展开态；?goto=区块id：展开后瞬时滚动定位（详情层深链/截图辅助）。
+  // 必须显式 instant：CSS scroll-behavior 若为 smooth，自动化截图会在动画中途拍照
+  const params = new URLSearchParams(location.search);
+  if (params.get("expand") === "1") {
+    document.querySelectorAll<HTMLDetailsElement>(".meds-card").forEach((d) => (d.open = true));
+  }
+  const gotoId = params.get("goto");
+  if (gotoId) {
+    document.documentElement.style.scrollBehavior = "auto";
+    document.getElementById(gotoId)?.scrollIntoView({ behavior: "instant", block: "start" });
+  }
+  // ?offset=N：body 整体上移 N px（headless --screenshot 只可靠渲染文档顶部区域，
+  // 用负 margin 代替滚动来截取后段；同为截图辅助）
+  const off = parseInt(params.get("offset") ?? "0", 10);
+  if (off > 0) document.body.style.marginTop = `-${off}px`;
+</script>
