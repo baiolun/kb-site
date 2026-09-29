@@ -16,7 +16,6 @@ const mix = (a: string, b: string, t: number) => {
   const A = toRgb(a), B = toRgb(b);
   return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`;
 };
-const DIM_TARGET = "#14161b"; // 压暗目标：比背景更深一档
 
 // 知识星图：sigma.js + 领域着色 + hover 明度渐变压暗 + 渐进力导向入场 + 节点拖拽 + 点击下钻 + 搜索聚焦
 // height 可注入（星图改进实验页嵌入小窗用），默认占满视口
@@ -38,6 +37,17 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
   useEffect(() => {
     const container = ref.current;
     if (!container) return;
+    // 星图配色走主题 token（定义见 global.css 夜色集与 study+map 子空间，两处保持同步）：
+    // --ink-2 标签 / --line 边 / --graph-dim hover 压暗目标。fallback 仅作 token 缺失兜底。
+    const cssPal = () => {
+      const s = getComputedStyle(container);
+      return {
+        ink2: s.getPropertyValue("--ink-2").trim() || "#9a968e",
+        line: s.getPropertyValue("--line").trim() || "#2d3138",
+        dim: s.getPropertyValue("--graph-dim").trim() || "#14161b",
+      };
+    };
+    let pal = cssPal();
     const graph = new Graph({ multi: false, type: "undirected" });
     const deg: Record<string, number> = {};
     for (const e of data.edges) {
@@ -56,7 +66,7 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
         domain: n.domain,
       });
     }
-    for (const e of data.edges) if (!graph.hasEdge(e.source, e.target)) graph.addEdge(e.source, e.target, { size: 1, color: "#2d3138" });
+    for (const e of data.edges) if (!graph.hasEdge(e.source, e.target)) graph.addEdge(e.source, e.target, { size: 1, color: pal.line });
 
     const renderer = new Sigma(graph, container, {
       allowInvalidContainer: true,
@@ -65,7 +75,7 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       labelFont: '"Noto Sans SC", sans-serif', // sigma 内部拼 ${size}px ${font}，weight 单独走 labelWeight
       labelWeight: '500',
       labelSize: 12,
-      labelColor: { color: "#9a968e" },
+      labelColor: { color: pal.ink2 },
       defaultEdgeType: "line",
       // 缩小视图时自动隐藏小节点标签；提高网格密度让标签相互避让（Obsidian 图谱惯例）
       labelRenderedSizeThreshold: 11, // 只有渲染尺寸足够的节点显示标签（缩放自适应）
@@ -156,8 +166,8 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       return {
         ...attrs,
         ...cut,
-        color: mix(attrs.color as string, DIM_TARGET, d),
-        labelColor: mix("#9a968e", DIM_TARGET, d),
+        color: mix(attrs.color as string, pal.dim, d),
+        labelColor: mix(pal.ink2, pal.dim, d),
       };
     });
     renderer.setSetting("edgeReducer", (edge, attrs) => {
@@ -178,9 +188,19 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       startAnim();
     });
 
+    // 主题切换跟随：token 调整后重取色（GraphNext 验证过的模式；当前两主题子空间恒暗，此为兜底）
+    const themeObs = new MutationObserver(() => {
+      pal = cssPal();
+      graph.forEachEdge((e) => graph.setEdgeAttribute(e, "color", pal.line));
+      renderer.setSetting("labelColor", { color: pal.ink2 });
+      renderer.refresh();
+    });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
     return () => {
       layoutDone = true;
       cancelAnimationFrame(animHandle);
+      themeObs.disconnect();
       renderer.kill();
       rendererRef.current = null;
       graphRef.current = null;
