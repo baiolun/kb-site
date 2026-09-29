@@ -381,10 +381,15 @@ for (const n of notes) {
 }
 
 // vault 图片资产 → public（!![[x.png]] 嵌入引用 /vault-assets/）
+// 资产级排除：vault/assets 测试残留不进产物（EXCLUDE_FILES 只拦 md，前科 test-video-3s.mp4）
+const EXCLUDE_ASSETS = [/^test-/i];
 const vaultAssets = path.join(VAULT, "assets");
 if (fs.existsSync(vaultAssets)) {
   fs.rmSync(path.join(SITE, "public/vault-assets"), { recursive: true, force: true });
-  fs.cpSync(vaultAssets, path.join(SITE, "public/vault-assets"), { recursive: true });
+  fs.cpSync(vaultAssets, path.join(SITE, "public/vault-assets"), {
+    recursive: true,
+    filter: (p) => !EXCLUDE_ASSETS.some((re) => re.test(path.basename(p))),
+  });
 }
 
 // ---- 用药结构化数据（vault-web 1.4「动态数据编译」同模式）：

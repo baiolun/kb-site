@@ -1,5 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
+import stats from "../data/stats.json";
 // 站内全文搜索（Pagefind）：构建后索引 dist/，本组件只负责 UI 与键盘交互。
 // 设计走 kb-site-design tokens；signature = `/` 键呼出 + 领域色点结果行。
 ---
@@ -17,7 +18,7 @@ import { Icon } from "astro-icon/components";
       <button id="search-close" class="search-close" type="button" aria-label="关闭搜索"><Icon name="lucide:x" /></button>
     </div>
     <div id="search-results" class="search-results" aria-live="polite">
-      <div class="search-empty">输入关键词，检索全库 132 篇笔记</div>
+      <div class="search-empty">输入关键词，检索全库 {stats.notes} 篇笔记</div>
     </div>
     <div class="search-hints">
       <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
