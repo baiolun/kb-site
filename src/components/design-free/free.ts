@@ -33,8 +33,9 @@ function route() {
     byId('note-indicator').hidden=!drafts.get(book.id)?.trim();
   }
   many('[data-view]').forEach(p=>p.hidden=p.dataset.view!==view);
+  const navKey=view==='read'?(currentView.split('/')[0]||'desk'):view;
   many<HTMLAnchorElement>('[data-nav]').forEach(a=>{
-    if(a.dataset.nav===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    if(a.dataset.nav===navKey)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
   currentView=key;
   const heading=document.querySelector<HTMLElement>(`[data-view="${view}"] h1`)!;
@@ -62,6 +63,12 @@ function selectThread(index:number) {
   byId('thread-title').textContent=t.question;byId('thread-detail').textContent=t.detail;
   byId('thread-book-title').textContent=data.books.find(b=>b.id===t.book)!.short;
   byId('thread-book').dataset.openBook=t.book;byId('thread-read').dataset.openBook=t.book;
+  const others=data.threads.filter((_,k)=>k!==index);
+  many<HTMLButtonElement>('#thread-links .thread-link-chip').forEach((chip,j)=>{
+    const other=others[j];if(!other)return;
+    chip.dataset.threadPick=String(data.threads.indexOf(other));
+    chip.querySelector('span:last-child')!.textContent=other.question;
+  });
 }
 function filterShelf() {
   const q=byId<HTMLInputElement>('shelf-query').value.trim().toLocaleLowerCase();let count=0;
@@ -90,7 +97,7 @@ function updateProgress() {
   const article=document.querySelector<HTMLElement>('.reader-paper')!;
   const distance=article.offsetTop+article.offsetHeight-window.innerHeight;
   const fraction=Math.max(0,Math.min(1,window.scrollY/Math.max(1,distance)));
-  byId('reading-progress').textContent=`${Math.round(fraction*100)}%`;
+  byId('reading-progress').textContent=`已读 ${Math.round(fraction*100)}%`;
   byId('reading-progress-fill').style.transform=`scaleX(${fraction})`;
 }
 document.addEventListener('click',event=>{
