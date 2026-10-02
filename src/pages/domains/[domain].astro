@@ -22,8 +22,8 @@ export async function getStaticPaths() {
 const { list } = Astro.props;
 const domain = Astro.params.domain;
 const color = domainColor(domain);
-// MoC：总览页优先置顶（Obsidian 惯例：领域总览是该领域的门面）
-const overview = list.find((n) => n.data.title.includes("总览"));
+// 入口结构位：总览/知识地图类笔记是该领域的门面，命中则置顶（无则不硬造入口）
+const overview = list.find((n) => /(总览|知识地图)/.test(n.data.title));
 const rest = list.filter((n) => n !== overview);
 ---
 
@@ -33,12 +33,12 @@ const rest = list.filter((n) => n !== overview);
       <h1 style="font-size:1.35rem;margin:0">
         <span class="domain-dot" style={`--domain-c:${color}`}></span>{domain}
       </h1>
-      <div class="meta-row"><span>{list.length} 篇</span><span>领域色 {color}</span></div>
+      <div class="meta-row"><span>{list.length} 篇</span></div>
     </div>
 
     {overview && (
       <a class="note-card" style={`--domain-c:${color};display:block;margin:1rem 0;padding:1.1rem 1.3rem;border-width:2px`} href={noteHref(overview.id)}>
-        <div class="c-title" style="font-size:1.05rem;display:flex;align-items:center;gap:.4em"><Icon name="lucide:trees" /> {overview.data.title}（领域总览）</div>
+        <div class="c-title" style="font-size:1.05rem;display:flex;align-items:center;gap:.4em"><Icon name="lucide:trees" /> {overview.data.title}</div>
         <div class="c-meta">{overview.data.created ?? ""} · 从这里进入这片领域</div>
       </a>
     )}
