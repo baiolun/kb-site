@@ -61,7 +61,7 @@ function selectThread(index:number) {
   const t=data.threads[index];if(!t)return;
   many('[data-thread]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.thread)===index)));
   byId('thread-title').textContent=t.question;byId('thread-detail').textContent=t.detail;
-  byId('thread-book-title').textContent=data.books.find(b=>b.id===t.book)!.short;
+  byId('thread-book-title').textContent=data.books.find(b=>b.id===t.book)!.title;
   byId('thread-book').dataset.openBook=t.book;byId('thread-read').dataset.openBook=t.book;
   const others=data.threads.filter((_,k)=>k!==index);
   many<HTMLButtonElement>('#thread-links .thread-link-chip').forEach((chip,j)=>{
@@ -75,7 +75,7 @@ function filterShelf() {
   many('[data-book-domain]').forEach(b=>{
     b.hidden=!!((filter&&b.dataset.bookDomain!==filter)||!b.dataset.bookMatch!.toLocaleLowerCase().includes(q));if(!b.hidden)count++;
   });
-  byId('shelf-count').textContent=`${count} 篇样例笔记${filter?` / ${filter}`:''}`;
+  byId('shelf-count').textContent=`${count} 篇笔记${filter?` / ${filter}`:''}`;
   byId('shelf-empty').hidden=count>0;
   many('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
 }
