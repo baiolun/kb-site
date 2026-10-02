@@ -37,7 +37,7 @@ function route(initial = false) {
   });
   document.body.classList.toggle('lab-focus', focusedReading && next === 'note');
   const heading = document.querySelector<HTMLElement>(`[data-view="${next}"] h1`)!;
-  document.title = `${heading.textContent} · 问野布局提案`;
+  document.title = `${heading.textContent} · 问野工作台`;
   if (!initial) heading.focus({ preventScroll: true });
   requestAnimationFrame(() => window.scrollTo({ top: positions.get(next) ?? 0, behavior: 'instant' }));
 }
@@ -81,7 +81,7 @@ function openPreview(index: number) {
   const note = fixtures.notes[index];
   if (!note) return;
   el('preview-title').textContent = note.title;
-  el('preview-domain').textContent = `${note.domain} / ${note.status}（示例状态）`;
+  el('preview-domain').textContent = `${note.domain} / ${note.status}`;
   el('preview-desc').textContent = note.desc;
   openDialog('lab-preview');
 }
@@ -94,7 +94,7 @@ function filterLibrary() {
     row.hidden = !match;
     if (match) visible++;
   });
-  el('library-count').textContent = `${visible} 篇示例笔记${domain ? ` / ${domain}` : ''}`;
+  el('library-count').textContent = `${visible} 篇笔记${domain ? ` / ${domain}` : ''}`;
   el('library-empty').hidden = visible > 0;
 }
 function renderResults(term: string, containerId: string, countId: string) {
@@ -102,7 +102,7 @@ function renderResults(term: string, containerId: string, countId: string) {
   const matches = fixtures.notes.map((note, index) => ({ note, index })).filter(({ note }) => `${note.title} ${note.desc} ${note.domain}`.toLocaleLowerCase().includes(needle));
   const container = el(containerId);
   container.replaceChildren();
-  el(countId).textContent = `${matches.length} 条示例结果${needle ? ` · “${term.trim()}”` : ' · 输入关键词缩小范围'}`;
+  el(countId).textContent = `${matches.length} 条结果${needle ? ` · “${term.trim()}”` : ' · 输入关键词缩小范围'}`;
   for (const { note, index } of matches) {
     const button = document.createElement('button');
     button.className = 'lab-search-result';
@@ -119,7 +119,7 @@ function renderResults(term: string, containerId: string, countId: string) {
   if (!matches.length) {
     const message = document.createElement('p');
     message.className = 'lab-search-empty';
-    message.textContent = '没有匹配的示例。试试“HTTP”或清空关键词。';
+    message.textContent = '没有匹配的内容。试试“HTTP”或清空关键词。';
     const clear = document.createElement('button');
     clear.className = 'lab-button';
     clear.textContent = '清空关键词';
@@ -154,7 +154,7 @@ function selectNode(index: number) {
   if (!nodes[index]) return;
   el('node-title').textContent = nodes[index];
   el('node-description').textContent = index === 0 ? '当前中心笔记。选中相邻节点，在这里看它与中心的关系。' : `这是“${nodes[index]}”的节点详情位置。真实版本显示笔记摘要与链接来源。`;
-  el('node-relation').textContent = index === 0 ? '4 条示例连接' : '与 npm scripts 相连（示例）';
+  el('node-relation').textContent = index === 0 ? '4 条连接' : '与 npm scripts 相连';
   all<HTMLButtonElement>('[data-node]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.node) === index)));
 }
 
