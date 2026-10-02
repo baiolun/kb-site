@@ -1,0 +1,242 @@
+---
+import { getCollection } from "astro:content";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { noteHref } from "../../lib/noteHref";
+import "../../styles/pilot/board.css";
+import "../../styles/pilot/pack-llm.css";
+
+// 真数据：条目/日期来自 vault 集合；概念地图节点与边取自《大模型知识地图》现有内容
+// （场 F 深化重写后，此数据层改由知识地图正典驱动）。
+// 来源读取同 finance.astro：管线透传排在场 G，此前构建时直读 vault 副本 frontmatter。
+const notes = (
+  await getCollection("vault", (e) => e.data.collection === "notes" && e.data.domain === "大模型")
+).sort((a, b) => (b.data.created ?? "").localeCompare(a.data.created ?? ""));
+const byTitle = new Map(notes.map((n) => [n.data.title, n]));
+const VAULT_DIR = process.env.VAULT_DIR ?? join(process.cwd(), "..", "ku", "knowledge-vault");
+const srcOf = (t: string): string => {
+  const n = byTitle.get(t);
+  if (!n) return "";
+  try {
+    const p = String((n.data as Record<string, unknown>).originalPath ?? "").replace(/\\/g, "/");
+    if (!p) return "";
+    const txt = readFileSync(join(VAULT_DIR, p), "utf8");
+    const m = txt.match(/^source:\s*["']?(.+?)["']?\s*$/m);
+    // 展示层剥离 vault 双链语法（[[xx]]→xx），wikilink 语义由阅读页解析
+    return m ? m[1].trim().replace(/\[\[/g, "").replace(/\]\]/g, "") : "";
+  } catch {
+    return "";
+  }
+};
+const href = (t: string) => (byTitle.has(t) ? noteHref(byTitle.get(t)!.id) : "#");
+const dateOf = (t: string) => (byTitle.get(t)?.data.created ?? "").slice(5);
+
+type Item = { t: string; d: string };
+const segments: { step: string; name: string; n: string; items: Item[]; next: Record<string, string> }[] = [
+  {
+    step: "图纸 1", name: "基础架构", n: "3 篇",
+    items: [
+      { t: "注意力机制", d: "模型「看哪里」的机制：Q/K/V 拆解。" },
+      { t: "Transformer架构", d: "完全建立在注意力上的架构，2017 年至今所有主流 LLM 的地基。" },
+      { t: "MoE混合专家", d: "让 Transformer 变「胖但不算得贵」的扩容方案。" },
+    ],
+    next: { pre: "架构立起来了，接下来是它怎么被炼出来 ·", label: "接着走：推理与显存 ↓", href: "#seg-2" },
+  },
+  {
+    step: "图纸 2", name: "推理与显存", n: "4 篇",
+    items: [
+      { t: "KV Cache与推理显存", d: "缓存历史键值，自回归生成不重算。" },
+      { t: "数值精度与数据类型", d: "FP16/BF16/INT8：数字怎么存，决定算得多快多省。" },
+      { t: "大模型量化", d: "FP16→INT8/INT4，显存÷2~4，损失可控。" },
+      { t: "量化格式与档位速查", d: "GPTQ、AWQ：按卡和场景挑档位。" },
+    ],
+    next: { pre: "跑得动之后，是怎么把它调得更聪明 ·", label: "接着走：微调与对齐 ↓", href: "#seg-3" },
+  },
+  {
+    step: "图纸 3", name: "微调与对齐", n: "2 篇",
+    items: [
+      { t: "LoRA微调", d: "冻结原模型，只训低秩旁路矩阵——消费级卡微调大模型的钥匙。" },
+      { t: "RLHF与对齐", d: "人类反馈怎么变成奖励模型，再变成对齐。" },
+    ],
+    next: { pre: "炼完要对答案 ·", label: "接着走：评估 ↓", href: "#seg-4" },
+  },
+  {
+    step: "图纸 4", name: "评估", n: "1 篇",
+    items: [{ t: "LLM评估与基准", d: "静态基准、数据污染与竞技场：怎么给大模型打分。" }],
+    next: { pre: "四张图纸看完 · 回", label: "大模型知识地图", href: "#entry", tail: "把整张图串一遍。" },
+  },
+];
+
+// 概念地图（节点=概念，边=关系：实线=演进，虚线=依赖；note=可跳转的笔记标题，无则为纯概念节点）
+const nodes = [
+  { id: "att", x: 18, y: 22, label: "注意力机制", sub: "看哪里", note: "注意力机制" },
+  { id: "tf", x: 42, y: 50, label: "Transformer", sub: "地基", kind: "root", note: "Transformer架构" },
+  { id: "moe", x: 20, y: 78, label: "MoE混合专家", sub: "扩容", note: "MoE混合专家" },
+  { id: "train", x: 68, y: 24, label: "训练流水线", sub: "预训练→SFT→RLHF", note: "RLHF与对齐" },
+  { id: "scale", x: 68, y: 62, label: "规模定律", sub: "为什么堆卡", note: null },
+  { id: "kv", x: 90, y: 40, label: "KV Cache", sub: "推理显存", note: "KV Cache与推理显存" },
+  { id: "eff", x: 88, y: 78, label: "量化 · LoRA", sub: "效率", note: "大模型量化" },
+  { id: "eval", x: 42, y: 90, label: "评估与基准", sub: "打分与污染", note: "LLM评估与基准" },
+];
+const edges = [
+  { a: "att", b: "tf", kind: "evo" },
+  { a: "moe", b: "tf", kind: "evo" },
+  { a: "tf", b: "train", kind: "dep" },
+  { a: "tf", b: "scale", kind: "dep" },
+  { a: "att", b: "kv", kind: "dep" },
+  { a: "tf", b: "eff", kind: "dep" },
+  { a: "train", b: "eval", kind: "dep" },
+];
+// 箭头：放在每条边 78% 处（HTML 三角，避开 SVG marker 在 non-scaling-stroke 下不渲染的问题；
+// 78% 而非 88% 是为了停在目标节点框外，不被节点盖住）
+const arrows = edges.map((e) => {
+  const a = nodes.find((n) => n.id === e.a)!;
+  const b = nodes.find((n) => n.id === e.b)!;
+  const t = 0.78;
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, deg: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
+});
+const chain = ["基础架构", "训练流水线", "规模定律", "上下文", "推理解码", "微调效率", "评估"];
+const glossary = { note: "量化格式与档位速查", chips: [["INT8", "显存÷2"], ["INT4", "显存÷4"], ["GPTQ", "权重量化"], ["AWQ", "激活感知"]] };
+// 顺序编号：01=知识地图，条目按图纸顺序
+const order = new Map<string, number>();
+{
+  let k = 2;
+  for (const s of segments) for (const it of s.items) order.set(it.t, k++);
+}
+const noOf = (t: string) => String(order.get(t) ?? 0).padStart(2, "0");
+const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)).length;
+---
+
+<BaseLayout title="大模型 · 图纸">
+  <div class="pv-llm" id="entry">
+    <div class="pv-page">
+      <p class="pv-crumb"><a href="/kb-site/">← 回到首页</a></p>
+
+      <div class="pv-mainline">
+        <hgroup>
+          <h2>从「看哪里」的机制出发，长出训练、对齐与压缩的一整棵技术树。</h2>
+        </hgroup>
+        <div class="pv-meta"><b>{notes.length} 篇</b> · {chain.length} 段<br />依据可溯 <b>{sourcedCount}</b> 篇 · 图纸 <b>4</b> 张</div>
+      </div>
+
+      <header class="pv-domainhead"><h1>大模型</h1></header>
+      <p class="pv-lede">每一篇都钉在图纸的某个位置上：先看清地基（注意力与 Transformer），再顺着训练、压缩、对齐，最后落到怎么评估。图上虚线是依赖，实线是演进。</p>
+
+      <section class="pv-entry">
+        <div class="pv-tag">01 · 从这里开始</div>
+        <h2>大模型知识地图</h2>
+        <p>七段技术栈，从三根柱子（注意力、Transformer、MoE）开始。</p>
+        <a class="pv-go" href={href("大模型知识地图")}>打开知识地图 →</a>
+        <div class="pv-chain">
+          {chain.map((c, i) => (
+            <span class="pv-pair">
+              {i > 0 && <i>→</i>}
+              <span class="pv-chip"><b>{i + 1}</b>{c}</span>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section class="pv-seg">
+        <div class="pv-seghead">
+          <span class="pv-step">图纸 0</span>
+          <h3>概念关系图</h3>
+          <span class="pv-lead"></span>
+          <span class="pv-n">8 概念 · 7 条边</span>
+        </div>
+        <div class="pv-map">
+          <svg class="pv-edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {edges.map((e) => {
+              const a = nodes.find((n) => n.id === e.a)!;
+              const b = nodes.find((n) => n.id === e.b)!;
+              return (
+                <line
+                  x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                  stroke="#8fd0e2" stroke-width={e.kind === "evo" ? 0.55 : 0.5}
+                  stroke-dasharray={e.kind === "dep" ? "1.6 1.6" : undefined}
+                  opacity="1" vector-effect="non-scaling-stroke"
+                />
+              );
+            })}
+          </svg>
+          {arrows.map((ar) => (
+            <i class="pv-arrow" style={`left:${ar.x}%;top:${ar.y}%;transform:translate(-50%,-50%) rotate(${ar.deg}deg)`} />
+          ))}
+          {nodes.map((n) =>
+            n.note ? (
+              <a class="pv-node" data-kind={n.kind} style={`left:${n.x}%;top:${n.y}%`} href={href(n.note)}>
+                <strong>{n.label}</strong>
+                {n.sub && <small>{n.sub}</small>}
+              </a>
+            ) : (
+              <span class="pv-node" data-kind="concept" style={`left:${n.x}%;top:${n.y}%`}>
+                <strong>{n.label}</strong>
+                {n.sub && <small>{n.sub}</small>}
+              </span>
+            )
+          )}
+          <div class="pv-legend">
+            <span><i></i>演进</span>
+            <span><i class="dep"></i>依赖</span>
+            <span><i class="concept"></i>纯概念（暂无笔记）</span>
+          </div>
+        </div>
+        <div class="pv-mapindex">
+          <a href={href("注意力机制")}><span>注意力机制</span><span class="pv-rel">演进 → Transformer</span></a>
+          <a href={href("MoE混合专家")}><span>MoE混合专家</span><span class="pv-rel">演进 → Transformer</span></a>
+          <a href={href("Transformer架构")}><span>Transformer</span><span class="pv-rel">依赖 → 训练流水线</span></a>
+          <a href={href("Transformer架构")}><span>Transformer</span><span class="pv-rel">依赖 → 规模定律</span></a>
+          <a href={href("注意力机制")}><span>注意力机制</span><span class="pv-rel">依赖 → KV Cache</span></a>
+          <a href={href("Transformer架构")}><span>Transformer</span><span class="pv-rel">依赖 → 量化 · LoRA</span></a>
+          <a href={href("RLHF与对齐")}><span>训练流水线</span><span class="pv-rel">依赖 → 评估与基准</span></a>
+        </div>
+      </section>
+
+      {segments.map((seg, si) => (
+        <section class="pv-seg" id={`seg-${si + 1}`}>
+          <div class="pv-seghead">
+            <span class="pv-step">{seg.step}</span>
+            <h3>{seg.name}</h3>
+            <span class="pv-lead"></span>
+            <span class="pv-n">{seg.n}</span>
+          </div>
+          <ul class="pv-rows">
+            {seg.items.map((it) => (
+              <li>
+                <span class="pv-no">{noOf(it.t)}</span>
+                <span class="pv-t"><a href={href(it.t)}>{it.t}</a></span>
+                <span class="pv-date">{dateOf(it.t)}</span>
+                <span class="pv-d">{it.d}</span>
+                {srcOf(it.t) && (
+                  <span class="pv-src"><span class="pv-seal">依据已核</span><span class="pv-src-t">{srcOf(it.t)}</span></span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {seg.next && (
+            <p class="pv-nexthint">
+              {seg.next.pre} <a href={seg.next.href}>{seg.next.label}</a>
+              {"tail" in seg.next ? seg.next.tail : ""}
+            </p>
+          )}
+        </section>
+      ))}
+
+      <section class="pv-glossary">
+        <div class="pv-segline">
+          <h3>档位速查 · 图外</h3>
+          <span class="pv-lead"></span>
+          <span class="pv-n">1 篇</span>
+        </div>
+        <p>挑卡与选档时随用随查。</p>
+        <div class="pv-chips">
+          {glossary.chips.map(([w, m]) => (
+            <span>{w}<small>{m}</small></span>
+          ))}
+          <span><a href={href(glossary.note)}>{glossary.note} →</a></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

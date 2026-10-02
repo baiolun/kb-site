@@ -1,0 +1,150 @@
+/* ============================================================
+   领域页试点 · 板书骨架（结构层，pack 无关）
+   气质全部走 --pv-* 变量，由 pack-*.css 提供。
+   层次纪律（维护者定则：不要过于扁平）：
+   - 粉尘/图纸纹理：pack 提供的 body::before 覆层
+   - 卡片抬升：极弥散背景相阴影 + 内顶高光（禁硬黑阴影/彩色发光）
+   - 双框：border + 外圈 offset ring（outline）
+   - 板擦槽：主线下的实体搁笔条
+   - 印章压印：内阴影 + 双线边
+   ============================================================ */
+
+.pv-page{max-width:1180px;margin:0 auto;padding:44px 56px 80px;position:relative}
+
+/* —— 面包屑 —— */
+.pv-crumb{font-size:12px;color:var(--pv-muted);margin-bottom:26px}
+.pv-crumb a{color:var(--pv-muted);text-decoration:none;border-bottom:1px dashed var(--pv-line);padding-bottom:2px;transition:color .18s,border-color .18s}
+.pv-crumb a:hover{color:var(--pv-ink);border-color:var(--pv-accent)}
+.pv-crumb b{color:var(--pv-ink);font-weight:600}
+
+/* —— 主线区：板书大字 + 统计位 + 板擦槽 —— */
+.pv-mainline{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:30px;padding:6px 26px 24px;margin:0 -26px 30px;border:1px solid transparent}
+.pv-mainline::after{ /* 板擦槽：实体搁笔条，给主线一个物理基座 */
+  content:"";position:absolute;left:8px;right:8px;bottom:-12px;height:9px;border-radius:3px;
+  background:var(--pv-tray,var(--pv-panel));
+  border-top:1px solid var(--pv-tray-hi,rgba(255,255,255,.06));
+  box-shadow:0 8px 18px -8px rgba(0,0,0,.65), inset 0 -2px 0 rgba(0,0,0,.35);
+}
+.pv-mainline small{display:block;font-size:12px;color:var(--pv-muted);letter-spacing:.14em;margin-bottom:8px}
+.pv-mainline h2{font:400 34px/1.6 var(--pv-hand);color:var(--pv-accent);text-shadow:0 2px 0 rgba(0,0,0,.28)}
+.pv-mainline .pv-meta{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);text-align:right;line-height:2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pv-mainline .pv-meta b{color:var(--pv-ink);font-weight:600}
+
+/* —— 领域标题 —— */
+.pv-domainhead{display:flex;align-items:baseline;gap:14px;margin:40px 0 10px}
+.pv-domainhead h1{font:600 19px/1.4 var(--pv-display);letter-spacing:.06em;margin:0;color:var(--pv-muted)}
+.pv-lede{color:var(--pv-muted);font-size:14px;max-width:620px;margin-bottom:36px}
+
+/* —— 入口板（抬升卡片 + 双框） —— */
+.pv-entry{position:relative;background:var(--pv-panel);border:1px solid var(--pv-line);border-radius:12px;padding:26px 30px;margin-bottom:14px;
+  box-shadow:0 26px 52px -26px rgba(0,0,0,.62), inset 0 1px 0 var(--pv-panel-hi,rgba(255,255,255,.05));
+  outline:1px solid rgba(0,0,0,.35);outline-offset:5px}
+.pv-entry .pv-tag{font-family:var(--pv-mono);font-size:11px;letter-spacing:.16em;color:var(--pv-accent);margin-bottom:10px}
+.pv-entry h2{font:600 21px/1.6 var(--pv-display);margin:0 0 2px}
+.pv-entry p{font-size:13.5px;color:var(--pv-muted);margin:8px 0 0;max-width:560px}
+.pv-go{display:inline-block;margin-top:14px;color:var(--pv-accent);font-size:13px;text-decoration:none;border-bottom:1px dashed var(--pv-accent);padding:2px 2px 3px;transition:transform .15s cubic-bezier(.22,1,.36,1)}
+.pv-go:active{transform:scale(.97)}
+
+/* —— 链条节点（双层框，不扁平） —— */
+.pv-chain{margin-top:20px;display:flex;align-items:center;flex-wrap:wrap}
+.pv-pair{display:contents}
+.pv-chain .pv-chip{position:relative;font-size:13px;padding:9px 16px;border:1px solid var(--pv-line);border-radius:8px;color:var(--pv-ink);background:var(--pv-bg);box-shadow:3px 3px 0 -1px var(--pv-bg),3px 3px 0 0 var(--pv-line)}
+.pv-chain .pv-chip b{color:var(--pv-accent);font-weight:600;margin-right:8px;font-family:var(--pv-mono);font-variant-numeric:tabular-nums}
+.pv-chain i{font-style:normal;color:var(--pv-accent);margin:0 12px;font-size:15px}
+
+/* —— 主线段落表 —— */
+/* —— 主线段落表：左侧粉笔脊柱把段与段串成一条可视角线 —— */
+.pv-seg{position:relative;display:block;padding-left:30px}
+.pv-seg::before{content:"";position:absolute;left:9px;top:8px;bottom:-6px;border-left:2px dashed var(--pv-spine,var(--pv-line))}
+.pv-seg:last-of-type::before{bottom:auto;height:calc(100% - 52px)}
+.pv-seghead{position:relative;display:flex;align-items:baseline;gap:14px;margin:38px 0 2px}
+.pv-seghead::before{content:"";position:absolute;left:-28px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--pv-bg);border:2px solid var(--pv-accent)}
+.pv-seghead .pv-step{font-family:var(--pv-mono);font-size:14px;color:var(--pv-accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pv-seghead h3{font:600 16px/1.3 var(--pv-display);letter-spacing:.05em;margin:0}
+.pv-seghead .pv-lead{flex:1;border-bottom:1px dotted var(--pv-line);transform:translateY(-4px)}
+.pv-seghead .pv-n{font-family:var(--pv-mono);font-size:11.5px;color:var(--pv-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.pv-rows{list-style:none;margin:0;padding:0}
+.pv-rows li{display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:baseline;padding:14px 10px;border-bottom:1px solid color-mix(in srgb,var(--pv-line) 72%,transparent);border-radius:6px;transition:background .25s}
+.pv-rows li:hover{background:var(--pv-row-hover,rgba(255,255,255,.028))}
+.pv-rows .pv-no{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);font-variant-numeric:tabular-nums}
+.pv-rows .pv-t{font-size:15px;font-weight:550}
+.pv-rows .pv-t a{color:var(--pv-ink);text-decoration:none;background:linear-gradient(var(--pv-accent),var(--pv-accent)) no-repeat left bottom / 0 1px;transition:background-size .28s cubic-bezier(.22,1,.36,1)}
+.pv-rows .pv-t a:hover{background-size:100% 1px} /* 下划线从左生长：hover 的来路 */
+.pv-rows .pv-t em{font-style:normal;font-size:11px;color:var(--pv-accent);border:1px solid var(--pv-line);border-radius:4px;padding:1px 7px;margin-left:10px;letter-spacing:.08em;vertical-align:2px}
+.pv-rows .pv-d{grid-column:2;font-size:12px;color:var(--pv-muted)}
+.pv-rows .pv-date{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);font-variant-numeric:tabular-nums}
+.pv-rows .pv-src{grid-column:2/-1;font-size:12px;color:var(--pv-muted);max-width:880px;line-height:1.85}
+.pv-rows .pv-src .pv-seal{margin-right:9px}
+.pv-src-t{text-wrap:pretty;orphans:2;widows:2}
+.pv-rows .pv-src b{color:var(--pv-accent);font-weight:500}
+.pv-nexthint{font-size:12px;color:var(--pv-muted);padding:10px 10px 0}
+.pv-nexthint a,.pv-nexthint button{color:var(--pv-accent);text-decoration:none;border-bottom:1px dashed var(--pv-accent);padding:0 0 1px;background:none;border-top:0;border-left:0;border-right:0;font:inherit;font-size:12px;cursor:pointer;transition:transform .15s}
+.pv-nexthint a:active{transform:scale(.97)}
+.pv-nexthint i{font-style:normal;color:var(--pv-accent)}
+
+/* —— 印章（压印层次：双线 + 内阴影 + 微旋） —— */
+.pv-seal{flex:none;font:600 11px/1 var(--pv-seal-font,"Kaiti SC","KaiTi","STKaiti",serif);color:var(--pv-seal);border:1.5px solid var(--pv-seal);box-shadow:inset 0 0 0 1.5px var(--pv-bg),inset 0 1px 2px rgba(0,0,0,.3);border-radius:5px;padding:4px 7px;letter-spacing:.14em;transform:rotate(-4deg);opacity:.94}
+
+/* —— 小图注块（板书角落） —— */
+.pv-spark{display:flex;align-items:center;gap:16px;margin-top:16px;border:1px dashed var(--pv-line);border-radius:10px;padding:13px 18px;background:var(--pv-panel);box-shadow:0 14px 30px -20px rgba(0,0,0,.55)}
+.pv-spark .pv-cap{font-family:var(--pv-mono);font-size:11.5px;color:var(--pv-muted);line-height:1.9;font-variant-numeric:tabular-nums;margin:0}
+.pv-spark .pv-cap b{color:var(--pv-accent);font-weight:600}
+
+/* —— 速查槽（钉在板边的便签，物理层次） —— */
+.pv-glossary{position:relative;margin:44px 2px 6px;padding:22px 26px;background:var(--pv-note,var(--pv-panel));border-radius:8px;transform:rotate(-.4deg);
+  box-shadow:0 20px 36px -20px rgba(0,0,0,.6), inset 0 1px 0 var(--pv-panel-hi,rgba(255,255,255,.06))}
+.pv-glossary::before{ /* 图钉 */
+  content:"";position:absolute;top:-7px;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;
+  background:var(--pv-accent);box-shadow:inset 0 -2px 3px rgba(0,0,0,.45),0 3px 5px rgba(0,0,0,.5)}
+.pv-glossary .pv-segline{display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.pv-glossary h3{font:600 15px/1.4 var(--pv-display);margin:0}
+.pv-glossary .pv-lead{flex:1;border-bottom:1px dotted var(--pv-line);transform:translateY(-4px)}
+.pv-glossary .pv-n{font-family:var(--pv-mono);font-size:11.5px;color:var(--pv-muted)}
+.pv-glossary>p{font-size:12px;color:var(--pv-muted);margin:0 0 12px}
+.pv-chips{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.pv-chips span{font-size:12.5px;color:var(--pv-muted)}
+.pv-chips span small{margin-left:6px;font-size:11px}
+.pv-chips span a{color:var(--pv-accent);text-decoration:none;font-size:12.5px;font-weight:550;border:1px solid var(--pv-accent);border-radius:18px;padding:6px 14px}
+
+/* —— 概念图纸（大模型 pack 的结构级原语；骨架层只管布局） —— */
+.pv-map{position:relative;height:400px;margin-top:20px;border:1px solid var(--pv-line);border-radius:12px;background:var(--pv-map-bg,var(--pv-panel));box-shadow:inset 0 2px 14px rgba(0,0,0,.35),0 22px 44px -26px rgba(0,0,0,.6)}
+.pv-map svg.pv-edges{position:absolute;inset:0;width:100%;height:100%}
+.pv-node{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;gap:5px;padding:10px 14px;border-radius:9px;background:var(--pv-bg);border:1px solid var(--pv-accent);color:var(--pv-ink);font-size:12.5px;white-space:nowrap;box-shadow:0 10px 22px -12px rgba(0,0,0,.65),inset 0 1px 0 var(--pv-panel-hi,rgba(255,255,255,.05));text-decoration:none;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.pv-node:hover{transform:translate(-50%,-50%) translateY(-2px)}
+.pv-node:active{transform:translate(-50%,-50%) scale(.97)}
+.pv-node strong{font-weight:600}
+.pv-node small{color:var(--pv-muted);font-size:11px}
+.pv-node[data-kind="concept"]{border-style:dashed;border-color:var(--pv-line);color:var(--pv-muted);cursor:default}
+.pv-node[data-kind="concept"]:hover{transform:translate(-50%,-50%)}
+/* 边箭头（HTML 三角，位置与角度由构建时算好内联） */
+.pv-arrow{position:absolute;width:0;height:0;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;border-left:8px solid #8fd0e2;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
+.pv-node[data-kind="root"]{padding:13px 18px;font-size:13.5px;border-width:2px}
+.pv-legend{position:absolute;right:14px;bottom:12px;display:flex;gap:16px;font-size:11px;color:var(--pv-muted);background:var(--pv-bg);border:1px solid var(--pv-line);border-radius:6px;padding:5px 10px}
+.pv-legend i{font-style:normal;display:inline-block;width:22px;height:0;border-top:2px solid #8fd0e2;vertical-align:middle;margin-right:6px}
+.pv-legend i.dep{border-top-style:dashed}
+.pv-legend i.concept{width:11px;height:11px;border:1.5px dashed var(--pv-line);border-radius:3px;background:none}
+
+/* —— 概念条目行（地图下方的图例目录） —— */
+.pv-mapindex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin-top:18px}
+.pv-mapindex a{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-bottom:1px dashed var(--pv-line);color:var(--pv-ink);text-decoration:none;border-radius:6px;transition:background .25s}
+.pv-mapindex a:hover{background:var(--pv-row-hover,rgba(255,255,255,.028))}
+.pv-mapindex .pv-rel{margin-left:auto;font-size:11px;color:var(--pv-accent);white-space:nowrap}
+
+/* ============================================================
+   三处基本动效（reduced-motion 下全部直接到位）
+   ① 主操作反馈：按压 scale（.pv-go/.pv-node/链接）
+   ② 状态切换来路：hover 下划线从左生长 / 行背景淡入（上文 transition）
+   ③ 首次出场：主线→入口→段落→速查 错峰上浮落定
+   ============================================================ */
+@media (prefers-reduced-motion: no-preference){
+  @keyframes pv-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .pv-mainline{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) backwards}
+  .pv-domainhead,.pv-lede{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) .08s backwards}
+  .pv-entry{animation:pv-rise .55s cubic-bezier(.22,1,.36,1) .16s backwards}
+  .pv-seg{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) backwards}
+  .pv-seg:nth-of-type(1){animation-delay:.24s}.pv-seg:nth-of-type(2){animation-delay:.32s}
+  .pv-seg:nth-of-type(3){animation-delay:.4s}.pv-seg:nth-of-type(4){animation-delay:.48s}
+  .pv-glossary{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) .56s backwards}
+  .pv-map{animation:pv-rise .55s cubic-bezier(.22,1,.36,1) .2s backwards}
+}

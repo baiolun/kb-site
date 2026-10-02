@@ -1,0 +1,37 @@
+/* ============================================================
+   pack · 大模型「图纸」
+   石板蓝 + 荧光青 + 等宽标签；图纸网格作真实画布（蓝图隐喻，
+   非装饰网格——模板用网格承托认知地图，规则 #32 留档）。
+   与金融 pack 同一骨架（board.css），气质层全部换掉。
+   ============================================================ */
+
+.pv-llm{
+  --pv-bg:#171c26; --pv-ink:#dfe5ee; --pv-accent:#5fb2c9; --pv-muted:#8b95a6;
+  --pv-line:#2c3442; --pv-panel:#1d2431; --pv-panel-hi:rgba(223,229,238,.05);
+  --pv-row-hover:rgba(223,229,238,.03);
+  --pv-tray:#202836; --pv-tray-hi:rgba(223,229,238,.07);
+  --pv-seal:#dd8a70; /* 印章=全站语义色（已核），不随 pack 变 */
+  --pv-note:#1d2431;
+  --pv-map-bg:#151a23;
+  --pv-mono:"Sarasa Mono SC","Sarasa Gothic SC","JetBrains Mono","IBM Plex Mono",Consolas,monospace;
+  --pv-display:"Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --pv-hand:"Noto Serif SC","Source Han Serif SC",Georgia,serif; /* 图纸不用手写体：主线走衬线 */
+  --pv-seal-font:"Kaiti SC","KaiTi","STKaiti",serif;
+  background:var(--pv-bg);color:var(--pv-ink);
+  /* 图纸网格：极淡的作图画布（承托概念地图的真实网格，#32 留档） */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23242c3a' stroke-width='1'/%3E%3C/svg%3E");
+}
+.pv-llm .pv-mainline h2{letter-spacing:.01em}
+.pv-llm .pv-chain span{border-style:dashed}
+/* 招牌时刻：概念图画在晒图格纸上（网格承托地图，#32 例外成立的证据就在画面上） */
+.pv-llm .pv-map{
+  background-color:var(--pv-map-bg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23222b3a' stroke-width='1'/%3E%3C/svg%3E");
+}
+.pv-llm .pv-node{background:#1b2230}
+/* 图纸包不用便签拟物：速查是规格卡 */
+.pv-llm .pv-glossary{transform:none;border:1px solid var(--pv-line)}
+.pv-llm .pv-glossary::before{display:none}
+.pv-llm .pv-chips span{font-family:var(--pv-mono)}
+.pv-llm .pv-chips span small{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.pv-seg{display:block}

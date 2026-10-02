@@ -1,0 +1,176 @@
+---
+import { getCollection } from "astro:content";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { noteHref } from "../../lib/noteHref";
+import "../../styles/pilot/board.css";
+import "../../styles/pilot/pack-finance.css";
+
+// 真数据：条目、日期来自 vault 集合；来源（F12 透传形态演示）构建时直读 vault 正本
+// frontmatter——生成副本会在管线里剥掉 source。路径逻辑与 parse-vault 一致
+// （../ku/knowledge-vault，VAULT_DIR 环境变量可覆盖）；真透传排在铺开场（场 G）。
+const notes = (
+  await getCollection("vault", (e) => e.data.collection === "notes" && e.data.domain === "金融基础")
+).sort((a, b) => (b.data.created ?? "").localeCompare(a.data.created ?? ""));
+const byTitle = new Map(notes.map((n) => [n.data.title, n]));
+const VAULT_DIR = process.env.VAULT_DIR ?? join(process.cwd(), "..", "ku", "knowledge-vault");
+const srcOf = (t: string): string => {
+  const n = byTitle.get(t);
+  if (!n) return "";
+  try {
+    const p = String((n.data as Record<string, unknown>).originalPath ?? "").replace(/\\/g, "/");
+    if (!p) return "";
+    const txt = readFileSync(join(VAULT_DIR, p), "utf8");
+    const m = txt.match(/^source:\s*["']?(.+?)["']?\s*$/m);
+    // 展示层剥离 vault 双链语法（[[xx]]→xx），wikilink 语义由阅读页解析
+    return m ? m[1].trim().replace(/\[\[/g, "").replace(/\]\]/g, "") : "";
+  } catch {
+    return "";
+  }
+};
+const href = (t: string) => (byTitle.has(t) ? noteHref(byTitle.get(t)!.id) : "#");
+const dateOf = (t: string) => (byTitle.get(t)?.data.created ?? "").slice(5);
+
+// 领域结构（原型数据层：主线段落与概念的归属；场 F/G 沉淀进 vault 后由数据驱动）
+type Item = { t: string; d: string; rel?: string };
+const DEEP = new Set(["金融时间价值", "金融风险与收益"]);
+const segments: { step: string; name: string; n: string; items: Item[]; next: Record<string, string>; spark?: { cap: string; pts: string } }[] = [
+  {
+    step: "主线 1-3", name: "时间的价格", n: "2 篇 · 深化 1",
+    items: [
+      { t: "金融时间价值", d: "利率是时间的价格：复利、折现，与跨期比较的判据。" },
+      { t: "利率与通货膨胀", d: "名义与实际利率之间，隔着一整个通胀。", rel: "走向 · 建立在《金融时间价值》之上" },
+    ],
+    next: { pre: "这一段走完，主线亮到 4 资产=未来现金流 ·", label: "接着走：资产与现金流 ↓", href: "#seg-4" },
+    spark: {
+      cap: "板书角落 · 复利的形状：¥100 本金 · 年化 10% · 五年 → ¥161（100×1.1⁵）——「时间有价值」不是比喻，是一条曲线。",
+      pts: "4,31 29,29.5 54,27 79,23.4 104,18.6 126,11",
+    },
+  },
+  {
+    step: "主线 4", name: "资产与现金流", n: "5 篇",
+    items: [
+      { t: "金融资产与现金流", d: "资产的定价起点：一切价值来自未来的现金流。" },
+      { t: "股票是什么", d: "持有一股 = 持有一份企业的剩余索取权。" },
+      { t: "债券是什么", d: "一张写明还款计划的借条：票面、期限、收益率。" },
+      { t: "金融工具入门", d: "股票、债券、基金：风险与流动性的一张对照表。" },
+      { t: "股票价格与估值", d: "价格是交易出来的共识，估值是它的展开式。" },
+    ],
+    next: { pre: "资产会兑现，也可能不兑现——于是进入下一段 ·", label: "接着走：风险要价 ↓", href: "#seg-5" },
+    spark: {
+      cap: "板书角落 · 折现的形状：一年后的 ¥110 · 年化 10% → 今天只值 ¥100（110÷1.1）——折现就是复利倒着走。",
+      pts: "4,8 40,13 80,21 126,28",
+    },
+  },
+  {
+    step: "主线 5-6", name: "风险要价与分散化", n: "1 篇 · 深化 1",
+    items: [{ t: "金融风险与收益", d: "为什么不同的风险要价不同：从风险厌恶到分散化。" }],
+    next: { pre: "主线六段到此闭合 · 回", label: "金融基础总览", href: "#entry", tail: "把整条链串讲一遍，检验自己。" },
+  },
+];
+const glossary = { note: "股票市场黑话与术语", chips: [["牛市", "涨势"], ["熊市", "跌势"], ["市盈率", "估值倍数"], ["标的", "合约对象"]] };
+const chain = ["时间有价值", "利率=时间的价格", "复利与折现", "资产=未来现金流", "风险要价", "分散化"];
+// 顺序编号：01=总览，条目按主线段落顺序，末位=速查
+const order = new Map<string, number>();
+{
+  let k = 2;
+  for (const s of segments) for (const it of s.items) order.set(it.t, k++);
+  order.set(glossary.note, k);
+}
+const noOf = (t: string) => String(order.get(t) ?? 0).padStart(2, "0");
+const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)).length;
+---
+
+<BaseLayout title="金融基础 · 板书">
+  <div class="pv-finance" id="entry">
+    <div class="pv-page">
+      <p class="pv-crumb"><a href="/kb-site/">← 回到首页</a></p>
+
+      <div class="pv-mainline">
+        <hgroup>
+          <h2>一笔钱的价值，取决于它在什么时候、以多大的确定性到手。</h2>
+        </hgroup>
+        <div class="pv-meta"><b>{notes.length} 篇</b> · 6 段<br />依据可溯 <b>{sourcedCount}</b> 篇</div>
+      </div>
+
+      <header class="pv-domainhead"><h1>金融基础</h1></header>
+      <p class="pv-lede">主线还没走完：每一篇都挂在它的某一段上——先弄懂时间怎么改变钱的价值，再看不确定怎么被定价，最后落回具体的工具。走完一段，主线就亮一段。</p>
+
+      <section class="pv-entry">
+        <div class="pv-tag">01 · 从这里开始</div>
+        <h2>金融基础总览</h2>
+        <p>每一篇站在主线的哪一段。</p>
+        <a class="pv-go" href={href("金融基础总览")}>打开总览 →</a>
+        <div class="pv-chain">
+          {chain.map((c, i) => (
+            <span class="pv-pair">
+              {i > 0 && <i>→</i>}
+              <span class="pv-chip"><b>{i + 1}</b>{c}</span>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {segments.map((seg, si) => (
+        <section class="pv-seg" id={`seg-${si + 2}`}>
+          <div class="pv-seghead">
+            <span class="pv-step">{seg.step}</span>
+            <h3>{seg.name}</h3>
+            <span class="pv-lead"></span>
+            <span class="pv-n">{seg.n}</span>
+          </div>
+          <ul class="pv-rows">
+            {seg.items.map((it) => (
+              <li>
+                <span class="pv-no">{noOf(it.t)}</span>
+                <span class="pv-t">
+                  <a href={href(it.t)}>{it.t}</a>
+                  {DEEP.has(it.t) && <em title="已按深度定则重写为推导链式文章">深化</em>}
+                </span>
+                <span class="pv-date">{dateOf(it.t)}</span>
+                <span class="pv-d">{it.d}</span>
+                {srcOf(it.t) && (
+                  <span class="pv-src"><span class="pv-seal">依据已核</span><span class="pv-src-t">{srcOf(it.t)}</span></span>
+                )}
+                {"rel" in it && it.rel && <span class="pv-src">{it.rel}</span>}
+              </li>
+            ))}
+          </ul>
+          {seg.spark && (
+            <div class="pv-spark">
+              <svg width="130" height="36" viewBox="0 0 130 36" aria-hidden="true">
+                <line x1="0" y1="33" x2="130" y2="33" stroke="#3a423c" stroke-width="1" stroke-dasharray="2 3" />
+                <polygon points={`${seg.spark.pts} 126,33 4,33`} fill="rgba(217,164,65,.07)" />
+                <polyline points={seg.spark.pts} fill="none" stroke="#d9a441" stroke-width="1.6" />
+                <circle cx={seg.spark.pts.split(" ").pop()!.split(",")[0]} cy={seg.spark.pts.split(" ").pop()!.split(",")[1]} r="2.4" fill="#d9a441" />
+              </svg>
+              <p class="pv-cap">{seg.spark.cap}</p>
+            </div>
+          )}
+          {seg.next && (
+            <p class="pv-nexthint">
+              {seg.next.pre} <a href={seg.next.href}>{seg.next.label}</a>
+              {"tail" in seg.next ? seg.next.tail : ""}
+            </p>
+          )}
+        </section>
+      ))}
+
+      <section class="pv-glossary">
+        <div class="pv-segline">
+          <h3>行话速查 · 链外</h3>
+          <span class="pv-lead"></span>
+          <span class="pv-n">1 篇</span>
+        </div>
+        <p>不占主线，随用随查——遇到读不懂的词，先来这里对一次暗号。</p>
+        <div class="pv-chips">
+          {glossary.chips.map(([w, m]) => (
+            <span>{w}<small>{m}</small></span>
+          ))}
+          <span><a href={href(glossary.note)}>{glossary.note} →</a></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
