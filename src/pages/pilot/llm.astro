@@ -73,7 +73,7 @@ const nodes = [
   { id: "att", x: 18, y: 22, label: "注意力机制", sub: "看哪里", note: "注意力机制" },
   { id: "tf", x: 42, y: 50, label: "Transformer", sub: "地基", kind: "root", note: "Transformer架构" },
   { id: "moe", x: 20, y: 78, label: "MoE混合专家", sub: "扩容", note: "MoE混合专家" },
-  { id: "train", x: 68, y: 24, label: "训练流水线", sub: "预训练→SFT→RLHF", note: "RLHF与对齐" },
+  { id: "train", x: 68, y: 24, label: "训练流水线", sub: "预训练→SFT→RLHF→RLVR", note: "大模型知识地图" },
   { id: "scale", x: 68, y: 62, label: "规模定律", sub: "为什么堆卡", note: null },
   { id: "kv", x: 90, y: 40, label: "KV Cache", sub: "推理显存", note: "KV Cache与推理显存" },
   { id: "eff", x: 88, y: 78, label: "量化 · LoRA", sub: "效率", note: "大模型量化" },
@@ -189,7 +189,7 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
           <a href={href("Transformer架构")}><span>Transformer</span><span class="pv-rel">依赖 → 规模定律</span></a>
           <a href={href("注意力机制")}><span>注意力机制</span><span class="pv-rel">依赖 → KV Cache</span></a>
           <a href={href("Transformer架构")}><span>Transformer</span><span class="pv-rel">依赖 → 量化 · LoRA</span></a>
-          <a href={href("RLHF与对齐")}><span>训练流水线</span><span class="pv-rel">依赖 → 评估与基准</span></a>
+          <a href={href("大模型知识地图")}><span>训练流水线</span><span class="pv-rel">依赖 → 评估与基准</span></a>
         </div>
       </section>
 
