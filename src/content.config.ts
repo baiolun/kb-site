@@ -24,6 +24,9 @@ const vault = defineCollection({
     aliases: z.array(z.string()).default([]),
     created: z.string().optional(),
     status: z.string().optional(),
+    // F12 来源透传（G2）：vault frontmatter 的来源描述与可核验 URL，直传不加工
+    source: z.string().optional(),
+    source_url: z.string().optional(),
     collection: z.enum(["notes", "annotations"]).default("notes"),
     toc: z.array(z.object({ t: z.string(), id: z.string() })).default([]),
   }),

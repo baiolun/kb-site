@@ -184,6 +184,9 @@ for (const abs of files) {
     aliases: (data.aliases ?? []).filter((a) => typeof a === "string"),
     status: data.status,
     created,
+    // F12 来源透传（G2）：直传不加工；undefined 在 front 落盘前被统一剔除
+    source: typeof data.source === "string" ? data.source : undefined,
+    source_url: typeof data.source_url === "string" ? data.source_url : undefined,
     // 「网站/批注」目录当前不在 INCLUDE_DIRS，恒走 notes；将来把目录加回上站范围时批注自动归入 annotations 集合
     collection: rel.startsWith("网站/批注/") ? "annotations" : "notes",
     body,
@@ -401,6 +404,7 @@ for (const n of notes) {
     title: n.title, domain: n.domain, originalPath: n.rel,
     tags: n.tags, aliases: n.aliases, created: n.created,
     status: n.status, collection: n.collection,
+    source: n.source, source_url: n.source_url,
     // toc 条目带 slug 化锚点 id（github-slugger，与 Astro 渲染的 h2 id 同实现），t 保留原文用于显示。
     // 提取须跳过 ``` 围栏内的伪标题（如模板示例中的 ## 行）——Astro 渲染时它们不是标题（体检 TOC 失配残留根因）
     toc: (() => {
@@ -466,6 +470,36 @@ const meds = compileMeds();
 fs.writeFileSync(path.join(DATA_OUT, "graph.json"), JSON.stringify({ nodes, edges }));
 fs.writeFileSync(path.join(DATA_OUT, "backlinks.json"), JSON.stringify(backlinks));
 fs.writeFileSync(path.join(DATA_OUT, "previews.json"), JSON.stringify(previews));
+
+// ---- 相邻问题聚合（G2 研究桌「线索」数据源）：各笔记 ## 相邻问题 段的 wikilink ----
+// 红链（库内无同名笔记）= 未点亮的追问（resolved:false），绿链 = 已点亮可直达。
+// 段提取跳过 ``` 围栏；同名歧义按 01-知识笔记 优先（与 titleToNote 同一口径）。
+{
+  const titleToNote = new Map();
+  for (const n of notes) {
+    const prev = titleToNote.get(n.title);
+    if (!prev || (n.id.startsWith("01-知识笔记/") && !prev.id.startsWith("01-知识笔记/"))) titleToNote.set(n.title, n);
+  }
+  const adjacent = [];
+  const seen = new Set();
+  for (const n of notes) {
+    const sec = n.body.match(/^## 相邻问题\s*\n([\s\S]*?)(?=\n## |\s*$)/m);
+    if (!sec) continue;
+    let inFence = false;
+    const secBody = sec[1].split("\n").filter((l) => { if (/^\s*```/.test(l)) { inFence = !inFence; return false; } return !inFence; }).join("\n");
+    for (const m of secBody.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)) {
+      const t = m[1].trim();
+      if (!t) continue;
+      const target = titleToNote.get(t);
+      const key = `${n.id}::${t}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      adjacent.push({ from: n.title, fromId: n.id, domain: n.domain, question: t, resolved: !!target, targetId: target?.id ?? null });
+    }
+  }
+  fs.writeFileSync(path.join(DATA_OUT, "adjacent.json"), JSON.stringify(adjacent));
+}
+
 if (meds) fs.writeFileSync(path.join(DATA_OUT, "meds.json"), JSON.stringify(meds, null, 2));
 fs.writeFileSync(path.join(DATA_OUT, "questions.json"), JSON.stringify(questions));
 if (progress) fs.writeFileSync(path.join(DATA_OUT, "progress.json"), JSON.stringify(progress));

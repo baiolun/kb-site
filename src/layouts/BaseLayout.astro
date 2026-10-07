@@ -55,7 +55,7 @@ const ogTitle = `${title} · ${SITE_NAME}`;
   <body>
     <a class="skip-link" href="#main">跳至内容</a>
     <header class="topbar">
-      <a class="brand" href={withBase("/")}><Icon name="lucide:sprout" /> {SITE_NAME}</a>
+      <a class="brand" href={withBase("/")} aria-label={SITE_NAME}><span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>{SITE_NAME}</strong><span class="brand-caption">给好奇心一个地方</span></a>
       <span class="kungfu" id="kungfu-badge" title="今日学习时长（本机活动估计，闲置 60 秒暂停）"><Icon name="lucide:timer" /><span id="kungfu-time">—</span></span>
       <nav aria-label="主导航">
         {nav.map((n) => (
