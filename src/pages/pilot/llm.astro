@@ -114,13 +114,10 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
       <p class="pv-crumb"><a href="/kb-site/">← 回到首页</a><a class="pv-peer" href="/kb-site/pilot/finance/">金融基础 · 板书 →</a></p>
 
       <div class="pv-mainline">
-        <hgroup>
-          <h2>从「看哪里」的机制出发，长出训练、对齐与压缩的一整棵技术树。</h2>
-        </hgroup>
+        <h1>大模型</h1>
         <div class="pv-meta"><b>{notes.length} 篇</b> · {chain.length} 段<br />依据可溯 <b>{sourcedCount}</b> 篇 · 图纸 <b>4</b> 张</div>
       </div>
 
-      <header class="pv-domainhead"><h1>大模型</h1></header>
       <p class="pv-lede">每一篇都钉在图纸的某个位置上：先看清地基（注意力与 Transformer），再顺着训练、压缩、对齐，最后落到怎么评估。图上虚线是依赖，实线是演进。</p>
 
       <section class="pv-entry">
@@ -209,7 +206,7 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
                 <span class="pv-date">{dateOf(it.t)}</span>
                 <span class="pv-d">{it.d}</span>
                 {srcOf(it.t) && (
-                  <span class="pv-src"><span class="pv-seal">依据已核</span><span class="pv-src-t">{srcOf(it.t)}</span></span>
+                  <span class="pv-src"><span class="pv-src-t">{srcOf(it.t)}</span></span>
                 )}
               </li>
             ))}
