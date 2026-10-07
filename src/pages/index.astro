@@ -13,7 +13,7 @@ import '../components/desk/free.css';
     <header class="studio-header">
       <a class="studio-brand" href="#desk" aria-label="问野研究桌"><span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>问野</strong><span class="brand-caption">给好奇心一个地方</span></a>
       <nav aria-label="主要空间"><a href="#desk" data-nav="desk">桌面</a><a href="#shelf" data-nav="shelf">书架</a><a href="#threads" data-nav="threads">线索<span class="nav-dot"></span></a></nav>
-      <div class="studio-header-tools"><button class="round-button" data-action="search" aria-label="搜索笔记"><Icon name="lucide:search"/></button></div>
+      <div class="studio-header-tools"><button class="round-button" data-action="search" aria-label="搜索笔记"><Icon name="lucide:search"/></button><a class="round-button" href={withBase('/graph/')} aria-label="知识星图"><Icon name="lucide:network"/></a><a class="round-button" href={withBase('/learn/')} aria-label="学习状态"><Icon name="lucide:alarm-clock"/></a></div>
     </header>
     <main id="free-main" tabindex="-1">
       <section class="free-view desk-view" data-view="desk" aria-labelledby="desk-title">
