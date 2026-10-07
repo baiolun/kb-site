@@ -12,7 +12,6 @@ import { tagColor, tagHref } from "../../lib/tagColor";
 import NoteTree from "../../components/NoteTree.astro";
 import backlinks from "../../data/backlinks.json";
 import previewsRaw from "../../data/previews.json";
-import domainsJson from "../../data/graph.json";
 import "katex/dist/katex.min.css";
 
 export async function getStaticPaths() {
@@ -84,12 +83,12 @@ const official = officialLinks(d.title, d.aliases);
 
     <aside class="note-meta">
       {toc.length > 0 && (
-        <>
+        <Fragment>
           <h3>本页结构</h3>
           <ul class="toc-list">
             {toc.map((h) => <li><a href={`#${h.id}`}>{h.t}</a></li>)}
           </ul>
-        </>
+        </Fragment>
       )}
       <h3>反链（{linksIn.length}）</h3>
       <ul>
@@ -140,11 +139,12 @@ const official = officialLinks(d.title, d.aliases);
     }
 
     async function setupRender() {
-      const nb = document.querySelector(".note-body");
+      const nb = document.querySelector<HTMLElement>(".note-body");
       if (!nb) return;
 
-      // 公式：$...$ / $$...$$ / \(..\) / \[..\] → KaTeX
-      if (/\\\(|\\\[|\$\$|\$[^\s$]/.test(nb.textContent ?? "")) {
+      // 公式：$$...$$ / \(..\) / \[..\] → KaTeX。
+      // 不启用单 $ 分隔符：正文/表格里的金额（"$3 万 / $2 万"）会被配对成一段公式渲染成乱码
+      if (/\\\(|\\\[|\$\$/.test(nb.textContent ?? "")) {
         try {
           const [{ default: renderMathInElement }] = await Promise.all([
             import("katex/contrib/auto-render"),
@@ -154,7 +154,6 @@ const official = officialLinks(d.title, d.aliases);
               { left: "$$", right: "$$", display: true },
               { left: "\\[", right: "\\]", display: true },
               { left: "\\(", right: "\\)", display: false },
-              { left: "$", right: "$", display: false },
             ],
             throwOnError: false,
           });
@@ -193,6 +192,12 @@ const official = officialLinks(d.title, d.aliases);
     // esc：previews 摘要/批注/GLM 讲解都是动态数据，一律转义后再进 innerHTML（体检 AI-001）
     const esc = (s: unknown) =>
       String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    // YAML 双引号转义（导出批注 md 的 frontmatter 用）；本地时间戳（toISOString 是 UTC，与本地差 8 小时）
+    const yq = (s: unknown) => String(s ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const localStamp = () => {
+      const d = new Date(), p = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
 
     const ctx = () => {
       const body = document.getElementById("note-body");
@@ -209,7 +214,7 @@ const official = officialLinks(d.title, d.aliases);
         const m = (first.textContent ?? "").match(/^\s*\[!(\w+)\][+-]?[ \t]*(.*)/);
         if (!m) return;
         const type = m[1].toLowerCase();
-        const title = m[2].trim() || CALLOUT_DEFAULT[type] || type;
+        const title = m[2].trim() || CALLOUT_DEFAULT[type as keyof typeof CALLOUT_DEFAULT] || type;
         first.textContent = (first.textContent ?? "").slice(m[0].length);
         const div = document.createElement("div");
         div.className = `callout callout-${type}`;
@@ -375,7 +380,7 @@ const official = officialLinks(d.title, d.aliases);
             if (node.nodeName === "H2") { anchor = (node as HTMLElement).textContent ?? ""; break; }
             node = node.parentElement;
           }
-          return { note: c.noteId, noteTitle: c.noteTitle, anchor, excerpt: text.slice(0, 120), question: q, created: new Date().toISOString().slice(0, 16).replace("T", " "), status: "open" };
+          return { note: c.noteId, noteTitle: c.noteTitle, anchor, excerpt: text.slice(0, 120), question: q, created: localStamp(), status: "open" };
         }
       });
     }
@@ -411,7 +416,7 @@ const official = officialLinks(d.title, d.aliases);
       renderList();
       document.getElementById("export-annotations")?.addEventListener("click", () => {
         const mine = loadAll();
-        const md = mine.map((a) => `---\nnote: "[[${a.noteTitle}]]"\nanchor: "${a.anchor}"\ncreated: ${a.created}\nstatus: ${a.status}\n---\n\n> ${a.excerpt}…\n\n**我的疑问**：${a.question}\n`).join("\n");
+        const md = mine.map((a) => `---\nnote: "[[${yq(a.noteTitle)}]]"\nanchor: "${yq(a.anchor)}"\ncreated: ${a.created}\nstatus: ${a.status}\n---\n\n> ${a.excerpt}…\n\n**我的疑问**：${a.question}\n`).join("\n");
         navigator.clipboard.writeText(md).then(() => {
           const btn = document.getElementById("export-annotations") as HTMLButtonElement | null;
           if (btn) btn.textContent = "✅ 已复制到剪贴板，粘贴存入 vault/网站/批注/";

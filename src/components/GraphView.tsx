@@ -106,7 +106,8 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       suppressClick = false;
       graph.setNodeAttribute(node, "highlighted", true);
     });
-    renderer.on("mousemovebody", (e) => {
+    // mousemovebody/mouseup 运行时受支持，但 sigma 3.x 的 TS 事件类型表未收录，事件名处需 as any
+    renderer.on("mousemovebody" as any, (e: any) => {
       if (!draggedNode) return;
       const pos = renderer.viewportToGraph(e);
       graph.setNodeAttribute(draggedNode, "x", pos.x);
@@ -120,7 +121,7 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       if (draggedNode) graph.removeNodeAttribute(draggedNode, "highlighted");
       draggedNode = null;
     };
-    renderer.on("mouseup", endDrag);
+    renderer.on("mouseup" as any, endDrag);
     renderer.on("clickNode", ({ node }) => {
       if (suppressClick) {
         suppressClick = false;
@@ -175,7 +176,7 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       const [a, b] = graph.extremities(edge);
       const d = Math.max(dim.get(a) ?? 0, dim.get(b) ?? 0);
       if (d <= 0.01) return attrs;
-      return { ...attrs, color: mix(attrs.color as string, DIM_TARGET, d) };
+      return { ...attrs, color: mix(attrs.color as string, pal.dim, d) };
     });
     renderer.on("enterNode", ({ node }) => {
       hovered = node;

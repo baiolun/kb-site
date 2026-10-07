@@ -5,7 +5,7 @@ import { withBase, BASE } from "../lib/base";
 import SearchUI from "../components/SearchUI.astro";
 import { SITE_NAME, SITE_TAGLINE } from "../lib/site";
 import "../styles/global.css";
-interface Props { title: string; description?: string; space?: "page" | "map"; current?: "home" | "graph" | "learn" | "archive" | "notes"; }
+interface Props { title: string; description?: string; space?: "page" | "map"; current?: "home" | "graph" | "learn" | "archive" | "notes" | ""; }
 const { title, description, space = "page", current = "" } = Astro.props;
 const nav = [
   { href: withBase("/"), key: "home", label: "首页" },
@@ -82,12 +82,15 @@ const ogTitle = `${title} · ${SITE_NAME}`;
       const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m`);
       if (!w.__kungfuStarted) {
         w.__kungfuStarted = true;
+        // localStorage 被禁（如拦截全部 Cookie）时 getItem 会抛：不兜住会打断整个模块脚本，
+        // 主题切换/沉浸态的监听就再也注册不上（同文件其余读写均有 try/catch，此处补齐）
+        const readSecs = (k: string) => { try { return parseInt(localStorage.getItem(k) ?? "0", 10) || 0; } catch { return 0; } };
         let idle = false, timer: number | undefined;
         let dayKey = localDayKey();
-        let seconds = parseInt(localStorage.getItem(dayKey) ?? "0", 10) || 0;
+        let seconds = readSecs(dayKey);
         setInterval(() => {
           const nowKey = localDayKey();
-          if (nowKey !== dayKey) { dayKey = nowKey; seconds = parseInt(localStorage.getItem(dayKey) ?? "0", 10) || 0; }
+          if (nowKey !== dayKey) { dayKey = nowKey; seconds = readSecs(dayKey); }
           if (idle) return;
           seconds += 1;
           try { localStorage.setItem(dayKey, String(seconds)); } catch {}

@@ -100,16 +100,17 @@ import stats from "../data/stats.json";
 </style>
 
 <script>
+  import { BASE } from "../lib/base";
+  import { domainColor } from "../lib/domains";
   // ClientRouter 下本模块整个会话只执行一次，而 topbar 每次导航都会换成新 DOM ——
   // 元素引用与事件绑定在 astro:page-load 里重做，旧绑定经 AbortController 一并作废
   let overlay!: HTMLElement, input!: HTMLInputElement, results!: HTMLElement;
 
-  type Page = { data: { url?: string; meta?: Record<string, string>; filters?: Record<string, string[]> }; excerpt: string };
+  // pagefind 的 data() 返回扁平结构：url/meta/filters/excerpt 都在第一层
+  type Page = { url?: string; meta?: Record<string, string>; filters?: Record<string, string[]>; excerpt: string };
   let pagefind: { search: (q: string) => Promise<{ results: { data: () => Promise<Page> }[] }> } | null = null;
   let active = -1;
   let hits: { url: string }[] = [];
-
-  const BASE = (import.meta as any).env.BASE_URL.replace(/\/$/, "");
 
   // Vite 会给动态 import 包 preload helper 导致运行时失败；用 Function 绕过打包转换
   const dynamicImport = new Function("u", "return import(u)") as (u: string) => Promise<any>;
@@ -120,12 +121,6 @@ import stats from "../data/stats.json";
     } catch { pagefind = null; }
     return pagefind;
   }
-
-  const DOMAIN_COLORS: Record<string, string> = {
-    "GPU与图形技术": "#c0392b", "金融基础": "#2980b9", "Web开发": "#27ae60",
-    "装机与硬件": "#e67e22", "芯片半导体": "#8e44ad", "网络原理": "#16a085",
-    "接口协议": "#b7950b", "开发工具链": "#5d6d7e", "光学工程": "#d4ac0d", "软件与驱动": "#7d6608",
-  };
 
   function setActive(i: number) {
     const items = results.querySelectorAll<HTMLElement>(".search-hit");
@@ -153,7 +148,7 @@ import stats from "../data/stats.json";
     results.innerHTML = top.map((d, i) => {
       const title = d.meta?.title ?? "未命名";
       const domain = d.filters?.domain?.[0] ?? "";
-      const dot = DOMAIN_COLORS[domain] ?? "var(--ink-2)";
+      const dot = domainColor(domain);
       const crumb = d.meta?.crumb ?? "";
       return `<a class="search-hit" href="${hits[i].url}" data-i="${i}">
         <div class="hit-head">

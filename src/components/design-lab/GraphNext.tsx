@@ -140,7 +140,8 @@ export default function GraphNext({ height = "100%" }: { height?: string }) {
       wake();
       graph.setNodeAttribute(node, "highlighted", true);
     });
-    renderer.on("mousemovebody", (e) => {
+    // mousemovebody/mouseup 运行时受支持，但 sigma 3.x 的 TS 事件类型表未收录，事件名处需 as any
+    renderer.on("mousemovebody" as any, (e: any) => {
       if (!pinned) return;
       pinPos = renderer.viewportToGraph(e);
       suppressClick = true;
@@ -152,7 +153,7 @@ export default function GraphNext({ height = "100%" }: { height?: string }) {
       pinned = null;
       pinPos = null;
     };
-    renderer.on("mouseup", endDrag);
+    renderer.on("mouseup" as any, endDrag);
     renderer.on("clickNode", ({ node }) => {
       if (suppressClick) {
         suppressClick = false;

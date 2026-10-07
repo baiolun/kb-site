@@ -8,7 +8,7 @@ import { z } from "astro:content";
 // graph.json/backlinks/正文内链全部使用 vault 原始路径，两套 id 不一致时含大写
 // 字母的笔记（Transformer架构、DLSS技术、Claude Code 系列等）内链全部 404。
 // 这里保持 id = 相对 vault 根的原始路径（去扩展名、正斜杠），全站以管线 id 为准。
-const vaultGenerateId = ({ entry, base }: { entry: string; base: string }) => {
+const vaultGenerateId = ({ entry, base }: { entry: string; base: URL }) => {
   const file = fileURLToPath(new URL(encodeURI(entry), base));
   return path.relative(fileURLToPath(base), file).replaceAll("\\", "/").replace(/\.md$/, "");
 };

@@ -1,0 +1,132 @@
+{
+  "schema": "zc-batch/1",
+  "id": "批次-20261006-015011",
+  "project": "kb-site",
+  "createdAt": 1791222613562,
+  "preview": "http://127.0.0.1:8878",
+  "zcCli": "E:/ai/zcode工作台/tools/zc.mjs",
+  "items": [
+    {
+      "ord": 1,
+      "id": "muvjp0rd-1",
+      "n": 1,
+      "kind": "element",
+      "status": "已发出",
+      "url": "/",
+      "type": "样式",
+      "name": "跳至内容",
+      "comment": "e2e 真实链路：这条批注验证源码候选",
+      "position": "",
+      "selector": "a.skip-link",
+      "chain": "",
+      "xpath": "",
+      "rect": null,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "accessibleName": "跳至内容",
+      "text": "跳至内容",
+      "outerHTML": "",
+      "styles": {
+        "color": "rgb(74, 186, 106)"
+      },
+      "edits": null,
+      "hints": {
+        "candidates": [
+          {
+            "file": "src/layouts/BaseLayout.astro",
+            "line": 56,
+            "score": 11,
+            "matchedBy": [
+              "skip-link",
+              "跳至内容"
+            ],
+            "excerpt": "<a class=\"skip-link\" href=\"#main\">跳至内容</a>"
+          },
+          {
+            "file": "src/styles/global.css",
+            "line": 378,
+            "score": 8,
+            "matchedBy": [
+              "skip-link",
+              "跳至内容"
+            ],
+            "excerpt": ".skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #fff; padding: 0.4em 1em; border-radius: 0 0 6px 0"
+          }
+        ],
+        "tokens": []
+      },
+      "screenshot": "assets/批次-20261006-015011-01.jpg",
+      "shotNote": ""
+    },
+    {
+      "ord": 2,
+      "id": "muvjp0ri-2",
+      "n": 2,
+      "kind": "edit",
+      "status": "已发出",
+      "url": "/",
+      "type": "样式",
+      "name": "跳至内容（直改）",
+      "comment": "真实链路直改：文字色试成 accent 绿",
+      "position": "",
+      "selector": "a.skip-link",
+      "chain": "",
+      "xpath": "",
+      "rect": null,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "accessibleName": "跳至内容",
+      "text": "跳至内容",
+      "outerHTML": "",
+      "styles": {
+        "color": "rgb(74, 186, 106)"
+      },
+      "edits": [
+        {
+          "prop": "color",
+          "from": "rgb(226, 226, 226)",
+          "to": "#4aba6a"
+        }
+      ],
+      "hints": {
+        "candidates": [
+          {
+            "file": "src/layouts/BaseLayout.astro",
+            "line": 56,
+            "score": 11,
+            "matchedBy": [
+              "skip-link",
+              "跳至内容"
+            ],
+            "excerpt": "<a class=\"skip-link\" href=\"#main\">跳至内容</a>"
+          },
+          {
+            "file": "src/styles/global.css",
+            "line": 378,
+            "score": 8,
+            "matchedBy": [
+              "skip-link",
+              "跳至内容"
+            ],
+            "excerpt": ".skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #fff; padding: 0.4em 1em; border-radius: 0 0 6px 0"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "--accent",
+            "value": "#4aba6a",
+            "file": "src/styles/global.css",
+            "line": 19,
+            "matchedFrom": "color"
+          }
+        ]
+      },
+      "screenshot": "assets/批次-20261006-015011-02.jpg",
+      "shotNote": ""
+    }
+  ]
+}

@@ -31,10 +31,25 @@ const EXCLUDE_FILES = [
 ];
 // 与 astro.config.mjs base 保持一致（GitHub Pages 项目子路径）
 const BASE = "/kb-site";
-const NL = String.fromCharCode(10); // heredoc 写不了反斜杠，用 ASCII 拼正则
-
 const warnings = [];
 const warn = (kind, file, detail) => warnings.push({ kind, file, detail });
+
+// ``` 围栏状态机：改写/提取只作用于围栏外的行。围栏内是给读者看的示例代码，
+// 动了会把演示文本污染进产物（前科：问题日志模板里的 [[对应笔记名]] 被改写成 HTML span）
+const editOutsideFences = (body, fn) => {
+  let inFence = false;
+  return body.split("\n").map((l) => {
+    if (/^\s*```/.test(l)) inFence = !inFence;
+    return inFence ? l : fn(l);
+  }).join("\n");
+};
+const stripFences = (body) => {
+  let inFence = false;
+  return body.split("\n").filter((l) => {
+    if (/^\s*```/.test(l)) { inFence = !inFence; return false; }
+    return !inFence;
+  }).join("\n");
+};
 
 const Frontmatter = z
   .object({
@@ -63,6 +78,9 @@ function normalizeTags(fm) {
   if (Array.isArray(fm.tags)) return fm.tags.map(String);
   return String(fm.tags).split(/[,，\s]+/).filter(Boolean);
 }
+
+// 笔记链接统一出口：/ 是路径分隔符不能整体百分号编码（%2F 会被 astro preview/dev 拒绝），必须逐段编码
+const noteHref = (n) => `${BASE}/notes/${n.id.split("/").map(encodeURIComponent).join("/")}/`;
 
 // ---- dataview 构建时重放 ----
 // 支持：LIST + FROM #a [OR #b ...] [+ WHERE !contains(tags, "x") (AND ...)] [+ SORT created ASC|DESC]
@@ -100,14 +118,18 @@ function replayDataview(blockRaw, notesByTag) {
     }
   }
   hits.sort((a, b) => (a.created ?? "").localeCompare(b.created ?? "") * (sortDesc ? -1 : 1));
-  // 逐段编码：id 含 /，整体 encodeURIComponent 会产生 %2F（astro preview 500）
-  return hits.map((n) => `- [${n.title}](${BASE}/notes/${n.id.split("/").map(encodeURIComponent).join("/")}/)`).join("\n");
+  return hits.map((n) => `- [${n.title}](${noteHref(n)})`).join("\n");
 }
 
 const files = INCLUDE_DIRS.flatMap((d) => {
   const abs = path.join(VAULT, d);
   return fs.existsSync(abs) ? listMarkdown(abs) : [];
 });
+if (!files.length) {
+  // VAULT_DIR 指错/目录改名时静默产出空站比失败更糟：清空产物后构建出 0 篇笔记的“成功”
+  console.error(`❌ 未找到任何笔记：检查 VAULT_DIR（${VAULT}）与 INCLUDE_DIRS`);
+  process.exit(1);
+}
 
 const notes = [];
 
@@ -139,13 +161,22 @@ for (const abs of files) {
   const domain = segs[0] === "01-知识笔记" ? (segs[1] ?? segs[0]) : segs[0];
   const id = rel.replace(/\.md$/, "");
   const title = segs.at(-1).replace(/\.md$/, "");
-  const created = data.created ? new Date(data.created).toISOString().slice(0, 10) : undefined;
+  // created 非法（如手写成不成日期的字符串）时 new Date().toISOString() 会抛 RangeError 炸掉整条管线：
+  // 失效安全做法是计警告并按无日期处理（下游展示与排序均有空值兜底）
+  const createdDt = data.created ? new Date(data.created) : null;
+  const created = createdDt && !Number.isNaN(createdDt.getTime()) ? createdDt.toISOString().slice(0, 10) : undefined;
+  if (data.created && !created) warn("created-invalid", rel, `无法解析的日期：${data.created}`);
 
   // dataview 块此遍仅占位标记，第二遍（全库索引齐后）统一重放
   let body = parsed.content;
-  // 正文首个 H1 与笔记标题重复时剔除（页面已有标题栏，避免同题两次）
-  const h1Re = new RegExp("^# +(.+?) *$", "m");
-  body = body.replace(h1Re, (m, h) => (h.split(" ").join("").trim() === title.split(" ").join("") ? "" : m));
+  // 正文首个 H1 与笔记标题重复时剔除（页面已有标题栏，避免同题两次）；围栏内的伪标题不动
+  let h1Stripped = false;
+  body = editOutsideFences(body, (line) => {
+    if (h1Stripped) return line;
+    const m = line.match(/^# +(.+?) *$/);
+    if (m && m[1].split(" ").join("").trim() === title.split(" ").join("")) { h1Stripped = true; return ""; }
+    return line;
+  });
 
   notes.push({
     id, title, domain, rel,
@@ -153,6 +184,7 @@ for (const abs of files) {
     aliases: (data.aliases ?? []).filter((a) => typeof a === "string"),
     status: data.status,
     created,
+    // 「网站/批注」目录当前不在 INCLUDE_DIRS，恒走 notes；将来把目录加回上站范围时批注自动归入 annotations 集合
     collection: rel.startsWith("网站/批注/") ? "annotations" : "notes",
     body,
   });
@@ -194,12 +226,11 @@ const resolveLink = (target) => {
   }
   return null;
 };
-// 逐段编码：/ 是路径分隔符不能进百分号编码（%2F 会被 astro preview/dev 拒绝）
-const noteHref = (n) => `${BASE}/notes/${n.id.split("/").map(encodeURIComponent).join("/")}/`;
 
-// wikilink → 标准 markdown（先处理 ![[嵌入]] 再处理 [[链接]]，否则会被吃掉）
-const linkWikiLinks = (body, selfId) =>
-  body
+// wikilink → 标准 markdown（先处理 ![[嵌入]] 再处理 [[链接]]，否则会被吃掉）。
+// 只处理 ``` 围栏外的行：围栏里是给读者看的语法示例，不是真链接
+const linkWikiLinks = (body, selfId, tocAnchors) =>
+  editOutsideFences(body, (line) => line
     // ![[图片]] → 相对 vault 的 public 资产路径（管线拷贝 assets/ 到 public/vault-assets/）
     .replace(/!\[\[([^\]]+\.(?:png|jpe?g|gif|webp|svg))\]\]/gi, (m, p) => {
       const assetRel = p.trim().replace(/^(assets\/)?/i, "");
@@ -211,17 +242,24 @@ const linkWikiLinks = (body, selfId) =>
       const label = t.split("|").at(-1).split("#")[0].trim();
       return hit ? `📎 [${label}](${noteHref(hit)})` : `📎 <span class="wikilink-broken">${label}</span>`;
     })
-    // [[target|display]] / [[target#sec]] / [[target]]
+    // [[target|display]] / [[target#sec]] / [[#本页节|display]] / [[target]]
     .replace(/\[\[([^\]]+)\]\]/g, (m, t) => {
+      // 自页锚点 [[#节]]：按旧逻辑 display 取 # 前段得空串，会把整段链接渲染成空白
+      // （前科：技能索引表 64 个空 span）；锚点 id 必须走 toc 的 slugger 映射，
+      // 原样 encodeURIComponent 与页面渲染出的标题 id 对不上
+      if (t.trim().startsWith("#")) {
+        const sec = t.split("|")[0].split("#").slice(1).join("#").trim();
+        const label = (t.includes("|") ? t.split("|")[1] : sec).trim();
+        const anchor = tocAnchors.get(sec);
+        return anchor ? `[${label}](#${anchor})` : `<span class="wikilink-broken">${label}</span>`;
+      }
       const display = (t.includes("|") ? t.split("|")[1] : t.split("#")[0]).trim().split("/").at(-1);
       const hit = resolveLink(t);
       if (!hit) return `<span class="wikilink-broken">${display}</span>`;
       const anchor = t.includes("#") ? `#${encodeURIComponent(t.split("#")[1].trim())}` : "";
       if (hit.id === selfId) return `<strong>${display}</strong>`;
       return `[${display}](${noteHref(hit)}${anchor})`;
-    });
-
-const embedAssets = true;
+    }));
 
 // decodeURIComponent 容错：源文件里的链接可能是未编码中文也可能是 %XX，坏编码按原样返回
 const decodeSafe = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
@@ -230,7 +268,7 @@ const decodeSafe = (s) => { try { return decodeURIComponent(s); } catch { return
 // 不改写就是公网死链（管线此前只处理 wikilink）。http(s)/站内/锚点链接原样放行；
 // 解析不到上站笔记时降级为 wikilink-broken 灰字（Obsidian「待写笔记」惯例）
 const linkPlainLinks = (body, selfId) =>
-  body.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (m, label, url) => {
+  editOutsideFences(body, (line) => line.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (m, label, url) => {
     let target = null;
     let anchor = "";
     if (!/^https?:/i.test(url) && /\.md$/i.test(url.split("#")[0].trim())) {
@@ -248,7 +286,7 @@ const linkPlainLinks = (body, selfId) =>
     if (!hit) return `<span class="wikilink-broken">${(label || tail).trim()}</span>`;
     if (hit.id === selfId) return `<strong>${label}</strong>`;
     return `[${label}](${noteHref(hit)}${anchor})`;
-  });
+  }));
 
 // ---- 双链预览数据（popover 用）：标题 + 首个非标题非空段落 ----
 const previews = {};
@@ -270,8 +308,10 @@ const nodes = notes.map((n) => ({
 const edges = [];
 const broken = [];
 for (const n of notes) {
-  for (const m of n.body.matchAll(/\[\[([^\]]+)\]\]/g)) {
+  // 围栏内是语法示例不是真链接；[[#自页锚点]] 不产生图谱边也不计断链
+  for (const m of stripFences(n.body).matchAll(/\[\[([^\]]+)\]\]/g)) {
     const t = m[1];
+    if (t.trim().startsWith("#")) continue;
     const target = resolveLink(t);
     if (target) edges.push({ source: n.id, target: target.id });
     else broken.push({ from: n.id, link: t });
@@ -296,12 +336,12 @@ if (fs.existsSync(qlogPath)) {
   // 先屏蔽 ``` 围栏内的格式模板，避免 "## Qxxx" 示例被当成真实条目（曾产生脏数据 Q013）
   let inFence = false;
   const body = raw
-    .split(NL)
+    .split("\n")
     .map((l) => {
       if (l.trimStart().startsWith("```")) inFence = !inFence;
       return inFence ? "" : l;
     })
-    .join(NL);
+    .join("\n");
   const sections = body.split(/^## /m).slice(1);
   // 同名笔记歧义（如科普脚本与知识笔记各有一篇 DLSS技术）：优先映射 01-知识笔记 下的正本
   const titleToNote = new Map();
@@ -377,7 +417,9 @@ for (const n of notes) {
     })(),
   };
   for (const k of Object.keys(front)) if (front[k] === undefined || k === "toc" && !front.toc.length) delete front[k];
-  fs.writeFileSync(out, matter.stringify(linkPlainLinks(linkWikiLinks(n.body, n.id), n.id), front), "utf8");
+  // 自页锚点 [[#节]] 用 toc 的 slug 映射解析（与 Astro 渲染出的标题 id 同一 slugger 结果）
+  const tocAnchors = new Map((front.toc ?? []).map((h) => [h.t, h.id]));
+  fs.writeFileSync(out, matter.stringify(linkPlainLinks(linkWikiLinks(n.body, n.id, tocAnchors), n.id), front), "utf8");
 }
 
 // vault 图片资产 → public（!![[x.png]] 嵌入引用 /vault-assets/）

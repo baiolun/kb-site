@@ -86,7 +86,7 @@ const quickLinks = [
       <section class="card-primary" aria-labelledby="resume-h">
         <h2 id="resume-h" class="sec-title"><Icon name="lucide:map-pin" /> 接着上次</h2>
         {(cs.topic || cs.phase) ? (
-          <>
+          <Fragment>
             <div class="resume-topic">{cs.phase}{cs.topic ? ` → ${cs.topic}` : ""}{cs.subTopic ? ` → ${cs.subTopic}` : ""}</div>
             {cs.activeProject && <div class="resume-meta">进行中项目：{cs.activeProject}</div>}
             {last && (
@@ -98,15 +98,15 @@ const quickLinks = [
               <a class="btn-accent" href={withBase("/graph/")}>打开知识星图 →</a>
               {last && <span class="hint">记录于 {last.date}，非实时阅读位置</span>}
             </div>
-          </>
+          </Fragment>
         ) : (
-          <>
+          <Fragment>
             <div class="resume-topic">还没有学习记录</div>
             <div class="resume-actions">
               <a class="btn-accent" href={withBase("/archive/")}>从归档挑一篇开始读 →</a>
               <span class="hint">或在下方选一个主题</span>
             </div>
-          </>
+          </Fragment>
         )}
       </section>
 
@@ -161,6 +161,7 @@ const quickLinks = [
 
 <script>
   // 功夫值面板：astro:page-load 在首次加载与每次站内返回后触发，面板始终重新渲染
+  import { BASE } from "../lib/base";
   function renderKungfu() {
     const panel = document.getElementById("kungfu-panel");
     const bars = document.getElementById("kungfu-bars");
@@ -193,7 +194,7 @@ const quickLinks = [
       .join("");
     empty.style.display = has ? "none" : "";
     empty.innerHTML = storageOk
-      ? `今天还没积累功夫。挑一篇笔记开始读，顶栏会自动计时。 <a href="${(import.meta as any).env.BASE_URL.replace(/\/$/, "")}/archive/">去归档逛逛 →</a>`
+      ? `今天还没积累功夫。挑一篇笔记开始读，顶栏会自动计时。 <a href="${BASE}/archive/">去归档逛逛 →</a>`
       : "浏览器本地存储不可用，时长仅本次会话有效（不影响阅读）。";
   }
   renderKungfu();

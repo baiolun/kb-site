@@ -12,7 +12,7 @@ const { kind = 'gpu', compact = false } = Astro.props;
     <circle cx="220" cy="44" r="5" class="art-point"/><circle cx="103" cy="210" r="5" class="art-point"/><circle cx="345" cy="210" r="5" class="art-point"/>
     <path d="M285 60C350 35 405 73 386 114" class="art-dashed"/><path d="M380 103L386 116L397 108" class="art-line"/>
     {[0,1,2,3].map(y=>[0,1,2,3].map(x=><rect x={350+x*12} y={129+y*12} width="8" height="8" rx="1" class:list={['art-pixel',{'art-pixel-bright':x+y>2&&x+y<5}]} />))}
-    {!compact && <><text x="31" y="73" class="art-caption">从一个三角形</text><path d="M105 80L143 95" class="art-dashed"/><text x="265" y="279" class="art-caption">到一屏像素</text><circle cx="40" cy="289" r="3" class="art-point"/><text x="52" y="293" class="art-small">概念图解 · 非真实渲染结果</text></>}
+    {!compact && <Fragment><text x="31" y="73" class="art-caption">从一个三角形</text><path d="M105 80L143 95" class="art-dashed"/><text x="265" y="279" class="art-caption">到一屏像素</text><circle cx="40" cy="289" r="3" class="art-point"/><text x="52" y="293" class="art-small">概念图解 · 非真实渲染结果</text></Fragment>}
   </svg>}
   {kind === 'network' && <svg viewBox="0 0 440 310" fill="none">
     <rect x="42" y="77" width="126" height="151" rx="13" class="art-device"/><path d="M42 108H168M63 92H67M78 92H82" class="art-line"/><rect x="65" y="130" width="80" height="12" rx="3" class="art-soft"/><path d="M65 166H138M65 182H124M65 198H113" class="art-grid"/>

@@ -4,10 +4,13 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 
-// 项目已独立至 E:/ai/kb-site：路径可用环境变量覆盖，默认按相对位置解析
-const VAULT_ANNOT = process.env.VAULT_DIR
-  ? path.join(process.env.VAULT_DIR, "网站/批注")
-  : "E:/ai/ku/knowledge-vault/网站/批注";
+// vault 根与 parse-vault.mjs 同源：默认相对本脚本定位同级 ku 工作区，VAULT_DIR 可覆盖。
+// 不得硬编码盘符路径——项目迁移后旧路径（E:/ai/ku）不存在，下方 mkdirSync(recursive)
+// 会静默建出错误目录树，批注从此写进与真实 vault 无关的地方（2026-10-01 修复）
+const VAULT_ANNOT = path.join(
+  process.env.VAULT_DIR ?? path.join(import.meta.dirname, "..", "..", "ku", "knowledge-vault"),
+  "网站/批注",
+);
 const VAULT_CONTENT = path.join(import.meta.dirname ?? ".", "..", "src/content/vault"); // 管线生成物：用于组装讲解上下文
 const INDEX_FILE = path.join(VAULT_ANNOT, "annotations.json");
 const PORT = 4322;
@@ -30,6 +33,13 @@ console.log(`GLM 配置：key ${GLM.key ? `已加载（${GLM.key.length} 字符�
 fs.mkdirSync(VAULT_ANNOT, { recursive: true });
 
 const safeName = (s) => (s ?? "").replace(/[\\/:*?"<>|]/g, "").replace(/^\.+/, "").slice(0, 80) || "未命名";
+// YAML 双引号标量转义：noteTitle/anchor 来自网页端任意文本，含 " 或 \ 会产生坏 frontmatter
+const yamlStr = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+// 本地时间戳（toISOString 是 UTC，落盘时间曾与本地差 8 小时）
+const localStamp = () => {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 // 体检 SEC-001/002 加固：浏览器允许任意网页向 localhost 发跨站请求（text/plain 简单请求
 // 不经 preflight，ACAO 白名单拦不住"发送"），因此必须在业务逻辑前校验 Origin 与 Content-Type。
 const OK_ORIGINS = new Set(["http://localhost:4321", "http://127.0.0.1:4321"]);
@@ -91,15 +101,15 @@ const server = http.createServer((req, res) => {
       try { body = JSON.parse(raw); } catch { return json(res, 400, { error: "bad json" }, req); }
       const { note, noteTitle, anchor, excerpt, question } = body;
       if (!note || !question) return json(res, 400, { error: "note 与 question 必填" }, req);
-      const created = new Date().toISOString().slice(0, 16).replace("T", " ");
+      const created = localStamp();
       const file = path.join(VAULT_ANNOT, `${safeName(noteTitle ?? note)}.md`);
 
       // md 文件：不存在则建头，存在则追加线程节
       if (!fs.existsSync(file)) {
         fs.writeFileSync(file, [
           "---",
-          `note: "([[${noteTitle ?? note}]])"`,
-          `anchor: "${anchor ?? ""}"`,
+          `note: "([[${yamlStr(noteTitle ?? note)}]])"`,
+          `anchor: "${yamlStr(anchor ?? "")}"`,
           `created: ${created.slice(0, 10)}`,
           "status: open",
           "---",
@@ -185,7 +195,7 @@ const server = http.createServer((req, res) => {
         // 讲解回写批注 md + 索引状态转 explained
         const file = path.join(VAULT_ANNOT, `${safeName(noteTitle ?? note)}.md`);
         if (fs.existsSync(file)) {
-          fs.appendFileSync(file, [``, `### 讲解 | ${new Date().toISOString().slice(0, 16).replace("T", " ")} · GLM`, ``, explanation, ``].join("\n"), "utf8");
+          fs.appendFileSync(file, [``, `### 讲解 | ${localStamp()} · GLM`, ``, explanation, ``].join("\n"), "utf8");
         }
         const idx = readIndex();
         for (const a of idx) if (a.note === note && a.question === question && a.status === "open") a.status = "explained";

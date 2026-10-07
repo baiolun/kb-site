@@ -29,10 +29,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import medsAll from "../../data/meds.json";
 
 const meds = medsAll.find((d) => d.dataset === "antihistamines-v1") ?? medsAll[0];
-const { pageNote = {} } = meds;
+const pageNote = (meds as { pageNote?: { title?: string; subtitle?: string; intro?: string } }).pageNote ?? {};
 const rx = meds.drugs;
 const firstLine = rx.filter((d) => d.gen === "2");
-const legacy = rx.filter((d) => d.gen !== "2");
 
 const statusClass: Record<string, string> = {
   推荐: "is-ok",
@@ -45,7 +44,8 @@ const effectClass: Record<string, string> = {
   partial: "is-mid",
 };
 
-const cardFields: [string, string][] = [
+type Drug = (typeof rx)[number];
+const cardFields: [string, keyof Drug][] = [
   ["剂量", "dose"],
   ["起效", "onset"],
   ["半衰期", "halfLife"],
@@ -62,7 +62,7 @@ const cardFields: [string, string][] = [
 ];
 ---
 
-<BaseLayout title={pageNote.title} description={meds.disclaimer}>
+<BaseLayout title={pageNote.title ?? "皮肤瘙痒与抗组胺药"} description={meds.disclaimer}>
   <article class="meds">
     <header class="meds-head">
       <nav class="meds-crumb" aria-label="面包屑">
@@ -209,9 +209,10 @@ const cardFields: [string, string][] = [
             </summary>
             <p class="meds-card-relation">{d.relation}。<strong>{d.oneLiner}。</strong></p>
             <dl class="meds-facts">
-              {cardFields.map(([label, key]) => (
-                d[key] ? <div class="meds-fact"><dt>{label}</dt><dd set:html={d[key]}</dd></div> : null
-              ))}
+              {cardFields.map(([label, key]) => {
+                const v = d[key];
+                return v ? <div class="meds-fact"><dt>{label}</dt><dd set:html={String(v)} /></div> : null;
+              })}
             </dl>
             <div class="meds-sidefx">
               <h4><Icon name="lucide:stethoscope" /> 副作用细谈</h4>
@@ -565,28 +566,33 @@ const cardFields: [string, string][] = [
 </style>
 
 <script>
+  // ClientRouter 下本模块整个会话只执行一次：行点击走 document 级委托（换页自动跟随新 DOM），
+  // 深链参数挂 astro:page-load（首次加载也会触发）——直接顶层绑定的话，同会话二次进入本页增强全部失效
   // 对比表行点击 → 展开并滚动到对应药卡（渐进增强；无 JS 时表格阅读不受影响）
-  document.querySelectorAll<HTMLTableRowElement>(".meds-row[data-target]").forEach((row) => {
-    row.addEventListener("click", () => {
-      const card = document.getElementById(`card-${row.dataset.target}`);
-      if (!card) return;
-      if (card instanceof HTMLDetailsElement) card.open = true;
-      card.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+  document.addEventListener("click", (e) => {
+    const row = e.target instanceof Element ? e.target.closest<HTMLTableRowElement>(".meds-row[data-target]") : null;
+    if (!row) return;
+    const card = document.getElementById(`card-${row.dataset.target}`);
+    if (!card) return;
+    if (card instanceof HTMLDetailsElement) card.open = true;
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  // ?expand=1：直达展开态；?goto=区块id：展开后瞬时滚动定位（详情层深链/截图辅助）。
-  // 必须显式 instant：CSS scroll-behavior 若为 smooth，自动化截图会在动画中途拍照
-  const params = new URLSearchParams(location.search);
-  if (params.get("expand") === "1") {
-    document.querySelectorAll<HTMLDetailsElement>(".meds-card").forEach((d) => (d.open = true));
-  }
-  const gotoId = params.get("goto");
-  if (gotoId) {
-    document.documentElement.style.scrollBehavior = "auto";
-    document.getElementById(gotoId)?.scrollIntoView({ behavior: "instant", block: "start" });
-  }
-  // ?offset=N：body 整体上移 N px（headless --screenshot 只可靠渲染文档顶部区域，
-  // 用负 margin 代替滚动来截取后段；同为截图辅助）
-  const off = parseInt(params.get("offset") ?? "0", 10);
-  if (off > 0) document.body.style.marginTop = `-${off}px`;
+  // ?expand=1：直达展开态；?goto=区块id：展开后滚动定位（详情层深链/截图辅助）；
+  // ?offset=N：body 整体上移 N px（headless --screenshot 只可靠渲染文档顶部区域）。三者均幂等
+  document.addEventListener("astro:page-load", () => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("expand") === "1") {
+      document.querySelectorAll<HTMLDetailsElement>(".meds-card").forEach((d) => (d.open = true));
+    }
+    const gotoId = params.get("goto");
+    if (gotoId) {
+      // 显式 instant：CSS scroll-behavior 若为 smooth，自动化截图会在动画中途拍照；
+      // 用完即还原——html 元素跨换页存活，inline 的 auto 不能残留成全站失去平滑滚动
+      document.documentElement.style.scrollBehavior = "auto";
+      document.getElementById(gotoId)?.scrollIntoView({ behavior: "instant", block: "start" });
+      document.documentElement.style.scrollBehavior = "";
+    }
+    const off = parseInt(params.get("offset") ?? "0", 10);
+    if (off > 0) document.body.style.marginTop = `-${off}px`;
+  });
 </script>

@@ -6,8 +6,9 @@
   "scripts": {
     "pipeline": "node pipeline/parse-vault.mjs",
     "annotate": "node pipeline/annotate-server.mjs",
+    "check": "astro check",
     "dev": "node pipeline/parse-vault.mjs && astro dev",
-    "build": "node pipeline/parse-vault.mjs && astro build && pagefind --site dist",
+    "build": "node pipeline/parse-vault.mjs && astro check && astro build && pagefind --site dist",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -31,6 +32,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.10",
     "@astrojs/sitemap": "^3.7.4",
     "@shikijs/transformers": "3.23.0",
     "@types/react": "^18.3.0",

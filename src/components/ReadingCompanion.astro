@@ -48,14 +48,18 @@ const { noteId, title } = Astro.props;
 
   // ---- 换页清理 ----
   // ClientRouter 下本内联脚本随每次导航重跑：上一页的监听/计时器经 AbortController 整体作废。
-  // 不清理的话 scroll/keydown 监听会越积越多，60s 计时 interval 还会持续把时长写进旧笔记的 key
+  // interval 必须在这里一并清掉：跳到非笔记页时没有下一次脚本运行来清它，
+  // 否则它持续把时长写进旧笔记的 key（单篇阅读时长虚高）
   const w = window;
   if (w.__rcAC) w.__rcAC.abort();
   if (w.__rcTimer) clearInterval(w.__rcTimer);
   const ac = new AbortController();
   w.__rcAC = ac;
   const on = (t, ev, fn, opt) => t.addEventListener(ev, fn, { signal: ac.signal, ...(opt ?? {}) });
-  document.addEventListener("astro:before-swap", () => ac.abort(), { once: true, signal: ac.signal });
+  document.addEventListener("astro:before-swap", () => {
+    ac.abort();
+    clearInterval(w.__rcTimer);
+  }, { once: true, signal: ac.signal });
 
   // ---- 工具 ----
   const dayKeyOf = (d = new Date()) =>
