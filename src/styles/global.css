@@ -24,25 +24,17 @@
   --shadow-3: 0 4px 12px rgba(0, 0, 0, 0.40), 0 28px 72px rgba(0, 0, 0, 0.46);
   --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.055);
   --surface-hi: color-mix(in srgb, var(--surface) 86%, white);
-  --font-heading: "Noto Sans SC", sans-serif;
-  --font-body: "Noto Serif SC", serif;
-  --font-quote: "LXGW WenKai Screen", "Noto Serif SC", serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  /* 字体栈对齐「工程光学·研读工作台」的体系（2026-10-07）：UI 无衬线走系统优先
+     （Segoe UI 打拉丁、MiSans/雅黑兜底），正文衬线 + 等宽 Cascadia 本机优先零加载 */
+  --font-heading: "Segoe UI", "Noto Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --font-quote: "LXGW WenKai Screen", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-mono: "Cascadia Code", "Geist Mono", "JetBrains Mono", Consolas, "Courier New", monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 150ms; --dur-med: 200ms;
   --graph-dim: #14161b; /* 星图 hover 压暗目标：比 --bg 深一档 */
-  /* 领域色（瑞士网格借色）night 下提亮 35% 保证暗底可辨 */
-  --domain-GPU与图形技术: color-mix(in oklab, #a63d2f, white 35%);
-  --domain-金融基础: color-mix(in oklab, #2c5e8a, white 38%);
-  --domain-Web开发: color-mix(in oklab, #6b8f5e, white 32%);
-  --domain-装机与硬件: color-mix(in oklab, #d97b4f, white 20%);
-  --domain-芯片半导体: color-mix(in oklab, #8e4a3e, white 38%);
-  --domain-网络原理: color-mix(in oklab, #3e8e8e, white 32%);
-  --domain-接口协议: color-mix(in oklab, #b08d3e, white 28%);
-  --domain-开发工具链: color-mix(in oklab, #5e6d8a, white 42%);
-  --domain-光学工程: color-mix(in oklab, #c9a227, white 22%);
-  --domain-软件与驱动: color-mix(in oklab, #7a7a3e, white 34%);
-  --domain-大模型: color-mix(in oklab, #7b5ea6, white 38%);
+  /* 领域色的唯一真源是 src/lib/domains.ts（经 --domain-c 内联注入）；
+     此处只保留 fallback 变量，不再按领域名列一份（曾与 lib 漂移成三套色板） */
   --domain-default: color-mix(in oklab, #8a857b, white 30%);
   /* callout 语义色 */
   --co-tip: #4aba6a; --co-note: #58a6ff; --co-warning: #e2b341; --co-danger: #e2705f;
@@ -56,10 +48,7 @@
   --shadow-3: 0 4px 12px rgba(96, 74, 48, 0.12), 0 28px 72px rgba(96, 74, 48, 0.18);
   --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --surface-hi: #ffffff;
-  --domain-GPU与图形技术: #a63d2f; --domain-金融基础: #2c5e8a; --domain-Web开发: #6b8f5e;
-  --domain-装机与硬件: #d97b4f; --domain-芯片半导体: #8e4a3e; --domain-网络原理: #3e8e8e;
-  --domain-接口协议: #b08d3e; --domain-开发工具链: #5e6d8a; --domain-光学工程: #c9a227;
-  --domain-软件与驱动: #7a7a3e; --domain-大模型: #7b5ea6; --domain-default: #8a857b;
+  --domain-default: #8a857b;
   --co-tip: #2e7d43; --co-note: #2c5e8a; --co-warning: #9a6d1a; --co-danger: #b34a3e;
 }
 /* 亮色书房下的星图子空间（night 主题下全站即暗，无需再切） */
@@ -298,17 +287,6 @@ a.tag:hover { border-color: var(--tag-c, var(--accent)); text-decoration: none; 
 .wiki-popover .p-title { font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.3em; }
 .wiki-popover .p-meta { font-size: 0.75rem; color: var(--ink-2); margin-top: 0.5em; }
 
-/* 问题日志时间线 */
-.q-timeline { max-width: 760px; margin: 1.5rem auto; padding: 0 1.2rem; position: relative; }
-.q-item { position: relative; padding: 0 0 1.4rem 1.6rem; border-left: 2px solid var(--line); }
-.q-item::before { content: ""; position: absolute; left: -6px; top: 0.45em; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
-.q-item.open::before { background: var(--accent); }
-.q-item .q-head { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
-.q-item .q-id { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-2); }
-.q-status { display: inline-flex; align-items: center; gap: 0.3em; font-size: 0.72rem; padding: 0.05em 0.55em; border-radius: 999px; border: 1px solid var(--line); }
-.q-status svg { width: 0.85em; height: 0.85em; }
-.q-status.open { color: var(--accent); border-color: var(--accent); }
-
 /* 首页 section 标题与图标 */
 .sec-title { display: flex; align-items: baseline; gap: 0.4em; }
 .sec-title > svg { width: 1em; height: 1em; align-self: center; flex-shrink: 0; color: var(--accent); }
@@ -363,7 +341,6 @@ a.tag:hover { border-color: var(--tag-c, var(--accent)); text-decoration: none; 
 @media (max-width: 760px) { .home-grid { grid-template-columns: 1fr; } }
 .card-primary, .card-side { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
 .card-primary h2, .card-side h2 { font-size: 1rem; margin: 0 0 0.7rem; }
-.card-side h2 .more { float: right; font-size: 0.8rem; font-weight: 400; }
 .resume-topic { font-family: var(--font-heading); font-weight: 700; font-size: 1.02rem; }
 .resume-meta { font-size: 0.85rem; color: var(--ink-2); margin-top: 0.25em; }
 .resume-last { font-size: 0.85rem; color: var(--ink-2); margin-top: 0.6em; padding: 0.55em 0.9em; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 6px 6px 0; }
@@ -387,11 +364,6 @@ section.home-sec > h2 small { font-size: 0.76rem; color: var(--ink-2); font-weig
 .domain-lines a:hover { background: var(--surface); text-decoration: none; }
 .d-name { font-family: var(--font-heading); font-size: 0.92rem; }
 .d-count { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-2); margin-left: auto; }
-.collections-line { font-size: 0.85rem; color: var(--ink-2); margin-top: 0.8em; }
-.recent-lines { list-style: none; margin: 0; padding: 0; font-size: 0.92rem; }
-.recent-lines li { display: flex; gap: 0.8em; align-items: baseline; padding: 0.35em 0; border-bottom: 1px solid var(--line); }
-.recent-lines .mono { flex-shrink: 0; }
-.recent-lines li:last-child { border-bottom: none; }
 
 /* 卡片网格（归档页/领域页/笔记页同领域仍在用；首页已改用列表形态） */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; }
