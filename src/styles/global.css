@@ -7,8 +7,8 @@
 @import "@fontsource/noto-serif-sc/700.css";
 @import "@fontsource/geist-mono/400.css";
 @import "@fontsource/geist-mono/500.css";
-/* 文楷：引文/callout 的手写声部（规范指定 screen-web 版；unicode-range 切片按需加载） */
-@import "lxgw-wenkai-screen-webfont/lxgwwenkaiscreen.css";
+/* 文楷（引文/callout 手写声部）不再全局引入：face 注册下沉到唯一消费页 notes/meds，
+   省共享 CSS 体积与解析（face 不下载字体文件，unicode-range 切片按需） */
 
 /* ── 主题 tokens ─────────────────────────────────────────────
    night（默认，维护者反馈亮色刺眼）：与知识星图统一的冷灰蓝黑，

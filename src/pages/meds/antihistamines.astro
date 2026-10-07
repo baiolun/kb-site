@@ -27,6 +27,7 @@ import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import medsAll from "../../data/meds.json";
+import "lxgw-wenkai-screen-webfont/lxgwwenkaiscreen.css";
 
 const meds = medsAll.find((d) => d.dataset === "antihistamines-v1") ?? medsAll[0];
 const pageNote = (meds as { pageNote?: { title?: string; subtitle?: string; intro?: string } }).pageNote ?? {};
