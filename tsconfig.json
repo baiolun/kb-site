@@ -1,14 +1,9 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "src/**/*"],
-  // free.ts / lab.ts：astro-check 会把「页面 <script> import + 直接 include」双份计入编译程序，
-  // 误报整文件重复声明（ts2393/2451）；两个文件本身无类型问题，排除出检查程序
-  "exclude": [
-    "dist",
-    "node_modules",
-    "src/components/design-free/free.ts",
-    "src/components/design-lab/lab.ts"
-  ],
+  // free.ts：astro-check 会把「页面 <script> import + 直接 include」双份计入编译程序，
+  // 误报整文件重复声明（ts2393/2451）；文件本身无类型问题，排除出检查程序
+  "exclude": ["dist", "node_modules", "src/components/desk/free.ts"],
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "react"
