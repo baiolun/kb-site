@@ -25,7 +25,7 @@
  */
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import DeskLayout from "../../layouts/DeskLayout.astro";
 import medsAll from "../../data/meds.json";
 import "lxgw-wenkai-screen-webfont/lxgwwenkaiscreen.css";
 
@@ -63,7 +63,7 @@ const cardFields: [string, keyof Drug][] = [
 ];
 ---
 
-<BaseLayout title={pageNote.title ?? "皮肤瘙痒与抗组胺药"} description={meds.disclaimer}>
+<DeskLayout title={pageNote.title ?? "皮肤瘙痒与抗组胺药"} description={meds.disclaimer}>
   <article class="meds">
     <header class="meds-head">
       <nav class="meds-crumb" aria-label="面包屑">
@@ -260,7 +260,7 @@ const cardFields: [string, keyof Drug][] = [
       </p>
     </footer>
   </article>
-</BaseLayout>
+</DeskLayout>
 
 <style>
   /* 语义固定色（两主题共用，理由见文件头 design plan） */

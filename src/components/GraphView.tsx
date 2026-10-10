@@ -37,7 +37,7 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
   useEffect(() => {
     const container = ref.current;
     if (!container) return;
-    // 星图配色走主题 token（定义见 global.css 夜色集与 study+map 子空间，两处保持同步）：
+    // 星图配色走所在舞台的局部暗色 token（graph.astro 的 .map-stage 注入）：
     // --ink-2 标签 / --line 边 / --graph-dim hover 压暗目标。fallback 仅作 token 缺失兜底。
     const cssPal = () => {
       const s = getComputedStyle(container);
@@ -189,19 +189,9 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
       startAnim();
     });
 
-    // 主题切换跟随：token 调整后重取色（GraphNext 验证过的模式；当前两主题子空间恒暗，此为兜底）
-    const themeObs = new MutationObserver(() => {
-      pal = cssPal();
-      graph.forEachEdge((e) => graph.setEdgeAttribute(e, "color", pal.line));
-      renderer.setSetting("labelColor", { color: pal.ink2 });
-      renderer.refresh();
-    });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
     return () => {
       layoutDone = true;
       cancelAnimationFrame(animHandle);
-      themeObs.disconnect();
       renderer.kill();
       rendererRef.current = null;
       graphRef.current = null;

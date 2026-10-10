@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import DeskLayout from "../../layouts/DeskLayout.astro";
+import { withBase } from "../../lib/base";
 import { domainColor } from "../../lib/domains";
 import { noteHref } from "../../lib/noteHref";
 import { tagColor } from "../../lib/tagColor";
@@ -25,24 +26,27 @@ export async function getStaticPaths() {
 const { list } = Astro.props;
 const tag = Astro.params.tag;
 const color = tagColor(tag);
+const home = withBase("/");
 ---
 
-<BaseLayout title={`#${tag}`}>
-  <div style="max-width:900px;margin:1.5rem auto;padding:0 1.2rem">
-    <div style={`border-top:4px solid ${color};padding-top:.8rem`}>
-      <h1 style="font-size:1.35rem;margin:0;display:flex;align-items:center;gap:.4em">
-        <span style="color:var(--ink-2)">#</span>{tag}
-      </h1>
-      <div class="meta-row"><span>{list.length} 篇笔记使用此标签</span></div>
-    </div>
+<DeskLayout title={`#${tag}`}>
+  <div class="page-shell" data-pagefind-body>
+    <nav class="crumb" aria-label="面包屑"><a href={home}>桌面</a><span class="c-sep">›</span><span aria-current="page">#{tag}</span></nav>
+    <header class="domain-head">
+      <span class="domain-cover domain-chip" aria-hidden="true" style={`background:${color}22`}><b style={`color:${color}`}>#</b></span>
+      <div>
+        <h1>{tag}</h1>
+        <p>{list.length} 篇笔记使用此标签</p>
+      </div>
+    </header>
 
-    <div class="card-grid" style="margin:1.4rem 0">
+    <div class="paper-list">
       {list.map((n) => (
-        <a class="note-card" style={`--domain-c:${domainColor(n.data.domain)}`} href={noteHref(n.id)}>
-          <div class="c-title">{n.data.title}</div>
-          <div class="c-meta">{n.data.created ?? ""}{n.data.domain ? " · " + n.data.domain : ""}</div>
+        <a class="paper-row" style={`--row-c:${domainColor(n.data.domain)}`} href={noteHref(n.id)}>
+          <h3>{n.data.title}</h3>
+          <p>{n.data.created ?? ""}{n.data.domain ? " · " + n.data.domain : ""}</p>
         </a>
       ))}
     </div>
   </div>
-</BaseLayout>
+</DeskLayout>

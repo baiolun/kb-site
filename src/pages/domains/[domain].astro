@@ -1,7 +1,8 @@
 ---
 import { getCollection } from "astro:content";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import DeskLayout from "../../layouts/DeskLayout.astro";
 import { Icon } from "astro-icon/components";
+import { withBase } from "../../lib/base";
 import { domainColor } from "../../lib/domains";
 import { noteHref } from "../../lib/noteHref";
 
@@ -22,34 +23,42 @@ export async function getStaticPaths() {
 const { list } = Astro.props;
 const domain = Astro.params.domain;
 const color = domainColor(domain);
+const home = withBase("/");
 // 入口结构位：总览/知识地图类笔记是该领域的门面，命中则置顶（无则不硬造入口）
 const overview = list.find((n) => /(总览|知识地图)/.test(n.data.title));
 const rest = list.filter((n) => n !== overview);
 ---
 
-<BaseLayout title={domain}>
-  <div style="max-width:900px;margin:1.5rem auto;padding:0 1.2rem">
-    <div style={`border-top:4px solid ${color};padding-top:.8rem`} data-pagefind-body>
-      <h1 style="font-size:1.35rem;margin:0">
-        <span class="domain-dot" style={`--domain-c:${color}`}></span>{domain}
-      </h1>
-      <div class="meta-row"><span>{list.length} 篇</span></div>
-    </div>
+<DeskLayout title={domain}>
+  <div class="page-shell" data-pagefind-body>
+    <nav class="crumb" aria-label="面包屑"><a href={home}>桌面</a><span class="c-sep">›</span><a href={`${home}#shelf`}>书架</a><span class="c-sep">›</span><span aria-current="page">{domain}</span></nav>
+    <header class="domain-head">
+      <span class="domain-cover domain-chip" aria-hidden="true" style={`background:${color}1a`}><b style={`color:${color}`}>{domain.slice(0, 1)}</b></span>
+      <div>
+        <h1>{domain}</h1>
+        <p>{list.length} 篇笔记 · 书架上的这一册</p>
+      </div>
+    </header>
 
     {overview && (
-      <a class="note-card" style={`--domain-c:${color};display:block;margin:1rem 0;padding:1.1rem 1.3rem;border-width:2px`} href={noteHref(overview.id)}>
-        <div class="c-title" style="font-size:1.05rem;display:flex;align-items:center;gap:.4em"><Icon name="lucide:trees" /> {overview.data.title}</div>
-        <div class="c-meta">{overview.data.created ?? ""} · 从这里进入这片领域</div>
+      <a class="paper-row overview-row" style={`--row-c:${color}`} href={noteHref(overview.id)}>
+        <h3><Icon name="lucide:trees" /> {overview.data.title}</h3>
+        <p>{overview.data.created ?? ""} · 从这里进入这片领域</p>
       </a>
     )}
 
-    <div class="card-grid">
+    <div class="paper-list">
       {rest.map((n) => (
-        <a class="note-card" style={`--domain-c:${color}`} href={noteHref(n.id)}>
-          <div class="c-title">{n.data.title}</div>
-          <div class="c-meta">{n.data.created ?? ""}</div>
+        <a class="paper-row" style={`--row-c:${color}`} href={noteHref(n.id)}>
+          <h3>{n.data.title}</h3>
+          <p>{n.data.created ?? ""}</p>
         </a>
       ))}
     </div>
   </div>
-</BaseLayout>
+</DeskLayout>
+
+<style>
+  .overview-row{margin-bottom:14px;border-width:1.5px}
+  .overview-row h3 svg{color:var(--row-c)}
+</style>

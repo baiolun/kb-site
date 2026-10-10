@@ -1,0 +1,56 @@
+---
+// DeskLayout —— 全站唯一壳（B 壳上位 U1）：研究桌顶栏 + 自由主区 + 搜索弹层 + SEO/Pagefind/ClientRouter。
+// 首页（研究桌三视图）与其余所有页面共用本壳：顶栏品牌位=回桌面，工具位=搜索/星图/学习状态；
+// 页内层级动线走 .crumb（页面自带）。主题唯一=纸面（desk-ui.css），旧双主题已退役。
+import { ClientRouter } from "astro:transitions";
+import { Icon } from "astro-icon/components";
+import { withBase, BASE } from "../lib/base";
+import DeskSearch from "../components/DeskSearch.astro";
+import { SITE_NAME, SITE_TAGLINE } from "../lib/site";
+import "../styles/desk-ui.css";
+
+interface Props { title: string; description?: string; }
+const { title, description } = Astro.props;
+const siteUrl = Astro.site ?? new URL(BASE + "/", Astro.url.origin);
+const canonical = new URL(Astro.url.pathname.replace(/index\.html$/, ""), siteUrl).href;
+const desc = description ?? SITE_TAGLINE;
+const ogTitle = `${title} · ${SITE_NAME}`;
+---
+<html lang="zh-CN" data-base={BASE}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{ogTitle}</title>
+    <meta name="description" content={desc} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="free-skip" href="#free-main">跳到内容</a>
+    <header class="studio-header">
+      <a class="studio-brand" href={withBase("/")} aria-label="问野研究桌"><span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>问野</strong><span class="brand-caption">给好奇心一个地方</span></a>
+      <slot name="desk-nav" />
+      <div class="studio-header-tools">
+        <button class="round-button" data-action="search" aria-label="搜索笔记"><Icon name="lucide:search" /></button>
+        <a class="round-button" href={withBase("/graph/")} aria-label="知识星图"><Icon name="lucide:network" /></a>
+        <a class="round-button" href={withBase("/learn/")} aria-label="学习状态"><Icon name="lucide:alarm-clock" /></a>
+      </div>
+    </header>
+    <main id="free-main" tabindex="-1">
+      <slot />
+    </main>
+    <DeskSearch />
+    <noscript><p class="free-noscript">开启 JavaScript 可用 Ctrl K 搜索全库；当前页面内容仍可阅读。</p></noscript>
+    <script>
+      import "../scripts/desk-shell";
+    </script>
+  </body>
+</html>

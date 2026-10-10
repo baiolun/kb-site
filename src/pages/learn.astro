@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import DeskLayout from "../layouts/DeskLayout.astro";
 import { withBase } from "../lib/base";
 import { noteHref } from "../lib/noteHref";
 import { Icon } from "astro-icon/components";
@@ -21,19 +21,24 @@ const weaknesses: any[] = progress.weaknesses ?? [];
 
 const toHref = (p?: string) => (p ? noteHref(p.replace(/\.md$/, "")) : undefined);
 const stageLabel = (r: any) => `第 ${r.stage ?? 1} 轮 · 间隔 ${r.intervalDays ?? 1} 天`;
+const home = withBase("/");
 ---
 
-<BaseLayout title="学习状态" current="learn">
-  <div class="learn-shell">
-    <h1 class="home-title">学习状态</h1>
-    <p class="home-sub">
-      {reviews.length} 个知识点在复习排程里 · {due.length} 个到期
-      <span class="dot-sep">·</span> 只做展示不推送；想被考，在对话里说「考我」
-    </p>
+<DeskLayout title="学习状态">
+  <div class="page-shell">
+    <nav class="crumb" aria-label="面包屑"><a href={home}>桌面</a><span class="c-sep">›</span><span aria-current="page">学习状态</span></nav>
+    <header class="domain-head">
+      <span class="domain-cover domain-chip" aria-hidden="true" style="background:var(--yellow)"><b style="color:var(--ink)">学</b></span>
+      <div>
+        <h1>学习状态</h1>
+        <p>{reviews.length} 个知识点在复习排程里 · {due.length} 个到期 · 只做展示不推送，想被考就在对话里说「考我」</p>
+      </div>
+      <span class="kungfu-pill" id="kungfu-time" title="今日学习时长"><Icon name="lucide:timer" /> —</span>
+    </header>
 
-    <div class="home-grid">
-      <section class="card-primary" aria-labelledby="due-h">
-        <h2 id="due-h" class="sec-title"><Icon name="lucide:alarm-clock" /> 到期复习{due.length > 0 ? `（${due.length}）` : ""}</h2>
+    <div class="learn-grid">
+      <section class="paper-card" aria-labelledby="due-h">
+        <h2 id="due-h" class="card-title"><Icon name="lucide:alarm-clock" /> 到期复习{due.length > 0 ? `（${due.length}）` : ""}</h2>
         {due.length > 0 ? (
           <ul class="q-lines">
             {due.map((r) => (
@@ -51,8 +56,8 @@ const stageLabel = (r: any) => `第 ${r.stage ?? 1} 轮 · 间隔 ${r.intervalDa
         )}
       </section>
 
-      <section class="card-side" aria-labelledby="up-h">
-        <h2 id="up-h" class="sec-title"><Icon name="lucide:calendar-clock" /> 接下来几天</h2>
+      <section class="paper-card" aria-labelledby="up-h">
+        <h2 id="up-h" class="card-title"><Icon name="lucide:calendar-clock" /> 接下来几天</h2>
         {upcoming.length > 0 ? (
           <ul class="q-lines">
             {upcoming.map((r) => (
@@ -68,14 +73,14 @@ const stageLabel = (r: any) => `第 ${r.stage ?? 1} 轮 · 间隔 ${r.intervalDa
       </section>
     </div>
 
-    <section class="home-sec" aria-labelledby="weak-h">
-      <h2 id="weak-h" class="sec-title"><Icon name="lucide:shield-alert" /> 薄弱点 <small>答错回 1 天档时记录</small></h2>
+    <section class="paper-card weak-card" aria-labelledby="weak-h">
+      <h2 id="weak-h" class="card-title"><Icon name="lucide:shield-alert" /> 薄弱点 <small>答错回 1 天档时记录</small></h2>
       {weaknesses.length > 0 ? (
-        <ul class="domain-lines">
+        <ul class="weak-list">
           {weaknesses.map((w) => (
             <li>
-              <span class="d-name">{w.topic}{w.subTopics?.length ? `（${w.subTopics.join("、")}）` : ""}</span>
-              <span class="d-count">{w.note}</span>
+              <span class="w-name">{w.topic}{w.subTopics?.length ? `（${w.subTopics.join("、")}）` : ""}</span>
+              <span class="w-note">{w.note}</span>
             </li>
           ))}
         </ul>
@@ -84,8 +89,28 @@ const stageLabel = (r: any) => `第 ${r.stage ?? 1} 轮 · 间隔 ${r.intervalDa
       )}
     </section>
   </div>
-</BaseLayout>
+</DeskLayout>
 
 <style>
-  .learn-shell { max-width: 68rem; margin: 0 auto; padding: 2.2rem 1.4rem 4rem; }
+  .learn-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .paper-card { background: var(--paper); border-radius: var(--radius); box-shadow: 0 5px 20px var(--shadow); padding: 26px 28px; }
+  .card-title { display: flex; align-items: center; gap: 0.45em; font-size: 15px; margin-bottom: 14px; }
+  .card-title svg { width: 16px; height: 16px; color: var(--blue); }
+  .card-title small { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .q-lines { list-style: none; margin: 0; padding: 0; }
+  .q-lines li { padding: 0.5em 0; border-bottom: 1px solid var(--line); }
+  .q-lines li:last-child { border-bottom: none; }
+  .q-text { color: var(--ink); font-size: 14px; display: block; }
+  .q-text:hover { color: var(--blue); }
+  .q-src { font-size: 11px; color: var(--muted); margin-top: 0.2em; }
+  .mono { font-family: var(--mono); font-size: 11px; }
+  .empty { font-size: 13px; color: var(--muted); }
+  .weak-card { margin-top: 24px; }
+  .weak-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.15rem 1.2rem; }
+  .weak-list li { display: flex; align-items: baseline; gap: 0.45em; padding: 0.28em 0.3em; border-radius: 6px; }
+  .w-name { font-size: 13px; }
+  .w-note { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: auto; }
+  .kungfu-pill { display: inline-flex; align-items: center; gap: 0.32em; font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.35em 0.8em; margin-left: auto; align-self: flex-start; }
+  .kungfu-pill svg { width: 13px; height: 13px; }
+  @media (max-width: 800px) { .learn-grid { grid-template-columns: 1fr; } .kungfu-pill { display: none; } }
 </style>

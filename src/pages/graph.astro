@@ -1,15 +1,79 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import DeskLayout from "../layouts/DeskLayout.astro";
 import GraphView from "../components/GraphView";
 import stats from "../data/stats.json";
+
+// 知识星图：暗色星图是既定设计（交接坑 7）——暗色 token 只作用于 .map-stage 舞台，
+// 壳顶栏保持纸面，图谱画布保持夜空；两者在 U1 试装的组合（维护者上手后再定去留）。
 ---
 
-<BaseLayout title="知识星图" space="map" current="graph">
-  <div style="display:flex;align-items:baseline;gap:1rem;padding:0.8rem 1.2rem 0;">
-    <h1 style="font-size:1.1rem;margin:0">✨ 知识星图</h1>
-    <span style="font-family:var(--font-mono);font-size:0.8rem;color:var(--ink-2)">
-      {stats.notes} 节点 · {stats.edges} 边 · 悬停聚焦邻接 · 点击节点下钻进笔记
-    </span>
+<DeskLayout title="知识星图">
+  <div class="map-stage">
+    <div class="map-topline">
+      <h1>✨ 知识星图</h1>
+      <span>{stats.notes} 节点 · {stats.edges} 边 · 悬停聚焦邻接 · 点击节点下钻进笔记</span>
+    </div>
+    <GraphView client:only="react" height="calc(100dvh - 130px)" />
   </div>
-  <GraphView client:only="react" />
-</BaseLayout>
+</DeskLayout>
+
+<style>
+  /* 星图舞台：暗色 token 局部注入（GraphView 从容器取 --ink-2/--line/--graph-dim） */
+  .map-stage {
+    --bg: #16181d; --surface: #1e2028; --ink: #e2e2e2; --ink-2: #9a968e;
+    --accent: #4aba6a; --link: #58a6ff; --line: #2d3138; --graph-dim: #14161b;
+    background: #16181d;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 86px);
+  }
+  .map-topline {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.8rem 4.5% 0.4rem;
+  }
+  .map-topline h1 { font-size: 1.05rem; margin: 0; color: #e2e2e2; }
+  .map-topline span { font-family: var(--mono); font-size: 0.72rem; color: #9a968e; }
+</style>
+
+<style is:global>
+  /* 图谱悬浮控制条（GraphView.tsx 的 DOM，原 global.css 迁移至此；暗色由 .map-stage 变量供色） */
+  .graph-ctrl {
+    position: absolute; top: 12px; right: 16px; z-index: 10;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .graph-ctrl > button {
+    width: 34px; height: 34px; border-radius: 9px; cursor: pointer;
+    background: var(--surface); color: var(--ink-2); border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 1rem; line-height: 1;
+    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  }
+  .graph-ctrl > button:hover { color: var(--accent); border-color: var(--accent); }
+  .gc-search { position: relative; }
+  .gc-search input {
+    width: 200px; height: 34px; padding: 0 12px;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 9px;
+    font: 500 0.85rem var(--font-body); outline: none;
+    transition: border-color var(--dur-fast) var(--ease);
+  }
+  .gc-search input:focus { border-color: var(--accent); }
+  .gc-search input::placeholder { color: var(--ink-2); opacity: 0.65; }
+  .gc-results {
+    position: absolute; top: 40px; right: 0; width: 260px; max-height: 300px; overflow-y: auto;
+    list-style: none; margin: 4px 0 0; padding: 4px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 36px color-mix(in srgb, #000 30%, transparent);
+  }
+  .gc-results button {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: none; border: 0; border-radius: 8px; cursor: pointer;
+    color: var(--ink); font: 500 0.84rem var(--font-body);
+    padding: 7px 9px;
+    transition: background var(--dur-fast) var(--ease);
+  }
+  .gc-results button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .gc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  @media (max-width: 640px) { .gc-search input { width: 130px; } }
+</style>

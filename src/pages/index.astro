@@ -1,11 +1,12 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { withBase, BASE } from '../lib/base';
+import { withBase } from '../lib/base';
 import { getCollection } from 'astro:content';
+import DeskLayout from '../layouts/DeskLayout.astro';
 import { domainColor } from '../lib/domains';
 import { noteHref } from '../lib/noteHref';
 import adjacentData from '../data/adjacent.json';
-import '../components/desk/free.css';
+import '../components/desk/desk.css';
 
 const notes = await getCollection('vault', (e) => e.data.collection === 'notes');
 
@@ -62,41 +63,28 @@ const threads: Adjacent[] = allAdjacent
   }));
 const domains = shelfBooks.map((b) => b.title);
 ---
-<!doctype html>
-<html lang="zh-CN" data-base={BASE}>
-  <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><link rel="icon" href={withBase('/favicon.svg')}/><title>问野 · 研究桌</title></head>
-  <body data-pagefind-ignore>
-    <a class="free-skip" href="#free-main">跳到内容</a>
-    <header class="studio-header">
-      <a class="studio-brand" href="#desk" aria-label="问野研究桌"><span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>问野</strong><span class="brand-caption">给好奇心一个地方</span></a>
-      <nav aria-label="主要空间"><a href="#desk" data-nav="desk">桌面</a><a href="#shelf" data-nav="shelf">书架</a><a href="#threads" data-nav="threads">线索<span class="nav-dot"></span></a></nav>
-      <div class="studio-header-tools"><button class="round-button" data-action="search" aria-label="搜索笔记"><Icon name="lucide:search"/></button><a class="round-button" href={withBase('/graph/')} aria-label="知识星图"><Icon name="lucide:network"/></a><a class="round-button" href={withBase('/learn/')} aria-label="学习状态"><Icon name="lucide:alarm-clock"/></a></div>
-    </header>
-    <main id="free-main" tabindex="-1">
-      <section class="free-view desk-view" data-view="desk" aria-labelledby="desk-title">
-        <div class="desk-heading"><div><h1 id="desk-title" tabindex="-1">今天，从一个问题开始。</h1><p>读一点，连起来，再问远一点。</p></div><button class="desk-search" data-action="search"><Icon name="lucide:search"/><span>找一篇笔记，或一个想法</span><kbd>Ctrl K</kbd></button></div>
-        <div class="desk-top">
-          {current && (
-          <article class="open-paper">
-            <div class="paper-copy"><div class="paper-caption"><span></span>最近更新的这一页</div><h2>{current.title}</h2><p>{current.domain} · {current.date}</p><a class="ink-button" href={current.href}>打开这篇<Icon name="lucide:arrow-right"/></a></div>
-            <div class="paper-visual"><div class="domain-cover" style={`background:${current.color}1a`}><b style={`color:${current.color}`}>{current.domain.slice(0,1)}</b><span>{current.domain}</span></div></div>
-            <div class="paper-edge" aria-hidden="true"></div>
-          </article>
-          )}
-          <aside class="scratchpad"><div class="scratchpad-head"><Icon name="lucide:pen-line"/><h2>还没想通的事</h2></div><p>从各篇笔记的相邻问题里来。</p><div class="scratch-questions">{threads.slice(0,3).map((t,i)=><a href="#threads" data-thread-pick={i}><span class="unfinished-dot"></span><span>{t.question}</span><Icon name="lucide:arrow-right"/></a>)}</div><a href="#threads" class="scratch-link">沿着这些线索走<Icon name="lucide:arrow-right"/></a></aside>
-        </div>
-        <section class="recent-shelf"><div class="section-bar"><div><h2>最近翻过</h2><span>有些知识，第二次见面才熟悉。</span></div><a href="#shelf">去书架看看<Icon name="lucide:arrow-right"/></a></div><div class="book-strip">{recent.map((n)=><a class="book-tile" href={n.href}><div class="book-cover domain-cover" style={`background:${n.color}1a`}><b style={`color:${n.color}`}>{n.domain.slice(0,1)}</b></div><div class="book-tile-title"><h3>{n.title}</h3><Icon name="lucide:arrow-right"/></div><p>{n.domain} · {n.date}</p></a>)}</div></section>
-        <div class="desk-bottom"><span>不是为了装满书架，是为了多看懂一点。</span></div>
-      </section>
+<DeskLayout title="问野 · 研究桌">
+  <nav slot="desk-nav" aria-label="主要空间"><a href="#desk" data-nav="desk">桌面</a><a href="#shelf" data-nav="shelf">书架</a><a href="#threads" data-nav="threads">线索<span class="nav-dot"></span></a></nav>
+  <section class="free-view desk-view" data-view="desk" aria-labelledby="desk-title">
+    <div class="desk-heading"><div><h1 id="desk-title" tabindex="-1">今天，从一个问题开始。</h1><p>读一点，连起来，再问远一点。</p></div><button class="desk-search" data-action="search"><Icon name="lucide:search"/><span>找一篇笔记，或一个想法</span><kbd>Ctrl K</kbd></button></div>
+    <div class="desk-top">
+      {current && (
+      <article class="open-paper">
+        <div class="paper-copy"><div class="paper-caption"><span></span>最近更新的这一页</div><h2>{current.title}</h2><p>{current.domain} · {current.date}</p><a class="ink-button" href={current.href}>打开这篇<Icon name="lucide:arrow-right"/></a></div>
+        <div class="paper-visual"><div class="domain-cover" style={`background:${current.color}1a`}><b style={`color:${current.color}`}>{current.domain.slice(0,1)}</b><span>{current.domain}</span></div></div>
+        <div class="paper-edge" aria-hidden="true"></div>
+      </article>
+      )}
+      <aside class="scratchpad"><div class="scratchpad-head"><Icon name="lucide:pen-line"/><h2>还没想通的事</h2></div><p>从各篇笔记的相邻问题里来。</p><div class="scratch-questions">{threads.slice(0,3).map((t,i)=><a href="#threads" data-thread-pick={i}><span class="unfinished-dot"></span><span>{t.question}</span><Icon name="lucide:arrow-right"/></a>)}</div><a href="#threads" class="scratch-link">沿着这些线索走<Icon name="lucide:arrow-right"/></a></aside>
+    </div>
+    <section class="recent-shelf"><div class="section-bar"><div><h2>最近翻过</h2><span>有些知识，第二次见面才熟悉。</span></div><a href="#shelf">去书架看看<Icon name="lucide:arrow-right"/></a></div><div class="book-strip">{recent.map((n)=><a class="book-tile" href={n.href}><div class="book-cover domain-cover" style={`background:${n.color}1a`}><b style={`color:${n.color}`}>{n.domain.slice(0,1)}</b></div><div class="book-tile-title"><h3>{n.title}</h3><Icon name="lucide:arrow-right"/></div><p>{n.domain} · {n.date}</p></a>)}</div></section>
+    <div class="desk-bottom"><span>不是为了装满书架，是为了多看懂一点。</span></div>
+  </section>
 
-      <section class="free-view shelf-view" data-view="shelf" hidden aria-labelledby="shelf-title"><div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">把看过的，放在手边。</h1><p>按领域册翻：先认出领域，再进去挑篇目。</p></div><div class="shelf-controls"><div class="shelf-filters" role="group" aria-label="领域筛选">{['全部',...domains].map((d,i)=><button data-filter={i===0?'':d} aria-pressed={i===0?'true':'false'}>{d}</button>)}</div><label class="shelf-search"><Icon name="lucide:search"/><input id="shelf-query" type="search" aria-label="在书架内查找" placeholder="在书架内查找"/></label></div><p class="shelf-count" id="shelf-count" role="status">{shelfBooks.length} 个领域</p><div class="shelf-books">{shelfBooks.map((b)=><a class="shelf-book" href={b.href} data-book-domain={b.domain} data-book-match={`${b.title}`}><span class="shelf-book-art domain-cover" style={`background:${b.color}1a`}><b style={`color:${b.color}`}>{b.title.slice(0,1)}</b></span><span class="shelf-book-info"><span>{b.count} 篇笔记</span><h2>{b.title}</h2><p>最近更新 {b.latest || '—'}</p><span class="text-button">进这个领域<Icon name="lucide:arrow-right"/></span></span></a>)}</div><div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，或把筛选条件放宽一点。</p><button class="ink-button" data-action="clear-shelf">清空筛选</button></div></section>
+  <section class="free-view shelf-view" data-view="shelf" hidden aria-labelledby="shelf-title"><div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">把看过的，放在手边。</h1><p>按领域册翻：先认出领域，再进去挑篇目。</p></div><div class="shelf-controls"><div class="shelf-filters" role="group" aria-label="领域筛选">{['全部',...domains].map((d,i)=><button data-filter={i===0?'':d} aria-pressed={i===0?'true':'false'}>{d}</button>)}</div><label class="shelf-search"><Icon name="lucide:search"/><input id="shelf-query" type="search" aria-label="在书架内查找" placeholder="在书架内查找"/></label></div><p class="shelf-count" id="shelf-count" role="status">{shelfBooks.length} 个领域</p><div class="shelf-books">{shelfBooks.map((b)=><a class="shelf-book" href={b.href} data-book-domain={b.domain} data-book-match={`${b.title}`}><span class="shelf-book-art domain-cover" style={`background:${b.color}1a`}><b style={`color:${b.color}`}>{b.title.slice(0,1)}</b></span><span class="shelf-book-info"><span>{b.count} 篇笔记</span><h2>{b.title}</h2><p>最近更新 {b.latest || '—'}</p><span class="text-button">进这个领域<Icon name="lucide:arrow-right"/></span></span></a>)}</div><div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，或把筛选条件放宽一点。</p><button class="ink-button" data-action="clear-shelf">清空筛选</button></div></section>
 
-      <section class="free-view threads-view" data-view="threads" hidden aria-labelledby="threads-title"><div class="threads-heading"><div><h1 id="threads-title" tabindex="-1">让好奇心，接着往下走。</h1><p>问题不是待办事项。它们是下一次理解的入口。</p></div></div><div class="thread-workspace"><div class="thread-rail" role="group" aria-label="选择问题">{threads.map((t,i)=><button data-thread={i} aria-pressed={i===0?'true':'false'}><span>{t.domain}</span><strong>{t.question}</strong><Icon name="lucide:arrow-right"/></button>)}</div><article class="thread-board"><div class="board-top"><span class="small-ring"></span>正在展开的线索</div><h2 id="thread-title">{threads[0]?.question}</h2><p id="thread-detail"></p><div class="thread-connection"><div class="connection-origin"><Icon name="lucide:circle-help"/><span>这个问题</span></div><span class="connection-line"></span><a class="connection-book" id="thread-source" href={threads[0]?.fromHref}><Icon name="lucide:book-open"/><span>来自「<span id="thread-from">{threads[0]?.from}</span>」</span><Icon name="lucide:arrow-right"/></a></div><div class="next-question"><Icon name="lucide:corner-down-right"/><div><h3>下一步，不急着换一个问题。</h3><p>先回到来源，把那一段用自己的话讲一遍；讲不顺的地方，就留成一条新的线索。</p></div></div><a class="ink-button" id="thread-read" href={threads[0]?.targetHref ?? threads[0]?.fromHref}>{threads[0]?.resolved ? '打开点亮的笔记' : '回到来源笔记'}<Icon name="lucide:arrow-right"/></a><div class="thread-links"><span class="thread-links-label">相邻的线索</span><div class="thread-links-row" id="thread-links">{threads.slice(1).map((t,i)=><button class="thread-link-chip" data-thread-pick={i+1}><span class="unfinished-dot"></span><span>{t.question}</span></button>)}</div></div></article></div></section>
-    </main>
+  <section class="free-view threads-view" data-view="threads" hidden aria-labelledby="threads-title"><div class="threads-heading"><div><h1 id="threads-title" tabindex="-1">让好奇心，接着往下走。</h1><p>问题不是待办事项。它们是下一次理解的入口。</p></div></div><div class="thread-workspace"><div class="thread-rail" role="group" aria-label="选择问题">{threads.map((t,i)=><button data-thread={i} aria-pressed={i===0?'true':'false'}><span>{t.domain}</span><strong>{t.question}</strong><Icon name="lucide:arrow-right"/></button>)}</div><article class="thread-board"><div class="board-top"><span class="small-ring"></span>正在展开的线索</div><h2 id="thread-title">{threads[0]?.question}</h2><p id="thread-detail"></p><div class="thread-connection"><div class="connection-origin"><Icon name="lucide:circle-help"/><span>这个问题</span></div><span class="connection-line"></span><a class="connection-book" id="thread-source" href={threads[0]?.fromHref}><Icon name="lucide:book-open"/><span>来自「<span id="thread-from">{threads[0]?.from}</span>」</span><Icon name="lucide:arrow-right"/></a></div><div class="next-question"><Icon name="lucide:corner-down-right"/><div><h3>下一步，不急着换一个问题。</h3><p>先回到来源，把那一段用自己的话讲一遍；讲不顺的地方，就留成一条新的线索。</p></div></div><a class="ink-button" id="thread-read" href={threads[0]?.targetHref ?? threads[0]?.fromHref}>{threads[0]?.resolved ? '打开点亮的笔记' : '回到来源笔记'}<Icon name="lucide:arrow-right"/></a><div class="thread-links"><span class="thread-links-label">相邻的线索</span><div class="thread-links-row" id="thread-links">{threads.slice(1).map((t,i)=><button class="thread-link-chip" data-thread-pick={i+1}><span class="unfinished-dot"></span><span>{t.question}</span></button>)}</div></div></article></div></section>
 
-    <dialog id="free-search" class="free-dialog search-dialog" aria-labelledby="search-title"><div class="dialog-top"><h2 id="search-title">找一个想继续的地方。</h2><button class="round-button" data-close aria-label="关闭搜索"><Icon name="lucide:x"/></button></div><label class="search-input"><Icon name="lucide:search"/><input id="search-query" type="search" placeholder="搜全库笔记…" aria-label="搜索笔记" autofocus/></label><p class="search-count" id="search-count" role="status"></p><div id="search-results"></div></dialog>
-    <noscript><p class="free-noscript">开启 JavaScript 可切换三个视图。当前桌面仍可查看。</p></noscript>
-    <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks,recent,current,threads}).replace(/</g,'\\u003c')}/>
-    <script>import '../components/desk/free';</script>
-  </body>
-</html>
+  <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks,recent,current,threads}).replace(/</g,'\\u003c')}/>
+  <script>import '../components/desk/free';</script>
+</DeskLayout>

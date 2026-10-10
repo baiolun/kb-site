@@ -1,0 +1,184 @@
+// desk-shell —— 全站唯一壳级交互（B 壳上位 U1）：搜索动线（free-dialog + Pagefind，Ctrl K）、
+// 学习时长累计、沉浸态跨页存续。模块每会话执行一次；元素级监听一律走 document 委托，
+// ClientRouter 换页替换 DOM 后仍然有效（free.ts 的三视图逻辑同法，见 components/desk/free.ts）。
+type PagefindPage = { url?: string; meta?: Record<string, string>; excerpt: string };
+type Pagefind = { search: (q: string) => Promise<{ results: { data: () => Promise<PagefindPage> }[] }> };
+
+const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
+let pagefind: Pagefind | null = null;
+// dynamicImport 绕 Vite 打包转换（pagefind.js 是构建期产物，不在源码图里）
+const dynamicImport = new Function("u", "return import(u)") as (u: string) => Promise<any>;
+
+async function loadPagefind(): Promise<Pagefind | null> {
+  if (pagefind) return pagefind;
+  try {
+    pagefind = await dynamicImport(`${document.documentElement.dataset.base ?? ""}/pagefind/pagefind.js`);
+  } catch {
+    pagefind = null;
+  }
+  return pagefind;
+}
+
+export async function search() {
+  const input = byId<HTMLInputElement>("search-query");
+  const host = byId("search-results");
+  const count = byId("search-count");
+  if (!input || !host || !count) return;
+  const q = input.value.trim();
+  if (!q) {
+    host.replaceChildren();
+    count.textContent = "";
+    return;
+  }
+  const pf = await loadPagefind();
+  if (!pf) {
+    count.textContent = "搜索索引还没就绪，稍后再试。";
+    return;
+  }
+  const res = await pf.search(q);
+  const hits = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
+  count.textContent = `${res.results.length} 篇匹配`;
+  host.replaceChildren();
+  for (const h of hits) {
+    const a = document.createElement("a");
+    a.className = "search-hit";
+    a.href = h.url ?? "#";
+    const mark = document.createElement("span");
+    mark.textContent = (h.meta?.title ?? "?").slice(0, 1);
+    const body = document.createElement("span");
+    const title = document.createElement("strong");
+    title.textContent = h.meta?.title ?? h.url ?? "";
+    const excerpt = document.createElement("small");
+    excerpt.innerHTML = h.excerpt;
+    body.append(title, excerpt);
+    a.append(mark, body);
+    host.append(a);
+  }
+  if (!hits.length) {
+    const p = document.createElement("p");
+    p.className = "search-empty";
+    p.textContent = "没有找到。换个更短的词试试。";
+    host.append(p);
+  }
+}
+
+export function openDialog(id: string) {
+  document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
+  (document.getElementById(id) as HTMLDialogElement | null)?.showModal();
+}
+
+function wireDialogs() {
+  // 焦点困住：Tab 循环限制在当前打开的弹层内（动态取 DOM，换页后依旧成立）
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const d = document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (!d) return;
+    const items = Array.from(d.querySelectorAll<HTMLElement>("button:not([disabled]),input,textarea,a[href]")).filter((e) => e.getClientRects().length);
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  // 点外关闭：与原研究桌一致——坐标落在弹层矩形外才算点背板，弹层内边距不算
+  document.addEventListener("click", (event) => {
+    const d = document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (!d || !(event.target instanceof Element) || event.target.closest("dialog") !== d) return;
+    if (event.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) d.close();
+  });
+}
+
+function wireShortcuts() {
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const hit = event.target.closest<HTMLElement>("button,a");
+    if (!hit) return;
+    if (hit.classList.contains("free-skip")) { event.preventDefault(); byId("free-main")?.focus(); return; }
+    if (hit.hasAttribute("data-close")) { hit.closest<HTMLDialogElement>("dialog")?.close(); return; }
+    if (hit.dataset.action === "search") { search(); openDialog("free-search"); byId<HTMLInputElement>("search-query")?.focus(); }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (event.key === "Escape") {
+      const d = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (d) { event.preventDefault(); d.close(); }
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      openDialog("free-search");
+      byId<HTMLInputElement>("search-query")?.focus();
+      search();
+    }
+    if (event.key === "Enter" && event.target === byId("search-query")) { event.preventDefault(); search(); }
+  });
+  document.addEventListener("input", (event) => {
+    if ((event.target as HTMLElement)?.id === "search-query") search();
+  });
+}
+
+// ── 学习时长（R7）：本机活动估计，闲置 60s 暂停，按本地日累计；徽标元素存在才显示（学习状态页） ──
+function wireKungfu() {
+  const w = window as any;
+  const localDayKey = () => {
+    const d = new Date();
+    return `kungfu-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m`);
+  if (!w.__kungfuStarted) {
+    w.__kungfuStarted = true;
+    // localStorage 被禁（如拦截全部 Cookie）时 getItem 会抛：不兜住会打断整个模块脚本
+    const readSecs = (k: string) => { try { return parseInt(localStorage.getItem(k) ?? "0", 10) || 0; } catch { return 0; } };
+    let idle = false;
+    let timer: number | undefined;
+    let dayKey = localDayKey();
+    let seconds = readSecs(dayKey);
+    setInterval(() => {
+      const nowKey = localDayKey();
+      if (nowKey !== dayKey) { dayKey = nowKey; seconds = readSecs(dayKey); }
+      if (idle) return;
+      seconds += 1;
+      try { localStorage.setItem(dayKey, String(seconds)); } catch {}
+      const badge = document.getElementById("kungfu-time");
+      if (badge) badge.textContent = fmt(seconds);
+    }, 1000);
+    const reset = () => { idle = false; clearTimeout(timer); timer = window.setTimeout(() => (idle = true), 60_000); };
+    ["mousemove", "keydown", "scroll", "click"].forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    reset();
+  }
+  const paintBadge = () => {
+    const badge = document.getElementById("kungfu-time");
+    if (!badge) return;
+    let secs = 0;
+    let ok = true;
+    try {
+      secs = parseInt(localStorage.getItem(localDayKey()) ?? "0", 10) || 0;
+    } catch { ok = false; }
+    badge.textContent = ok ? fmt(secs) : "本次会话";
+    badge.title = ok ? "今日学习时长（本机活动估计，闲置 60 秒暂停，不含其他设备）" : "浏览器本地存储不可用，时长仅本次会话有效";
+  };
+  paintBadge();
+  document.addEventListener("astro:page-load", paintBadge);
+}
+
+// 沉浸态存续（阅读页）：swap 会重置 html 属性，靠 after-swap 重放；落到没有沉浸按钮的页面自动退出
+function wireImmersive() {
+  document.addEventListener("astro:after-swap", () => {
+    if ((window as any).__kbImmersive) document.documentElement.setAttribute("data-immersive", "");
+  });
+  document.addEventListener("astro:page-load", () => {
+    if (document.documentElement.hasAttribute("data-immersive") && !document.getElementById("immersive-btn")) {
+      document.documentElement.removeAttribute("data-immersive");
+      (window as any).__kbImmersive = false;
+    }
+  });
+}
+
+if (!(window as any).__deskShell) {
+  (window as any).__deskShell = true;
+  wireDialogs();
+  wireShortcuts();
+  wireKungfu();
+  wireImmersive();
+}

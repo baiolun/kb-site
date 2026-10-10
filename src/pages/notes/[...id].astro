@@ -2,7 +2,8 @@
 import { withBase } from "../../lib/base";
 import ReadingCompanion from "../../components/ReadingCompanion.astro";
 import { getCollection, render } from "astro:content";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import DeskLayout from "../../layouts/DeskLayout.astro";
+import "../../styles/reading.css";
 import { Icon } from "astro-icon/components";
 import { domainColor } from "../../lib/domains";
 import { noteHref } from "../../lib/noteHref";
@@ -41,7 +42,7 @@ const domainC = domainColor(d.domain);
 const official = officialLinks(d.title, d.aliases);
 ---
 
-<BaseLayout title={d.title}>
+<DeskLayout title={d.title}>
   <div class="note-shell">
     <aside>
       <h3>知识库</h3>
@@ -122,10 +123,10 @@ const official = officialLinks(d.title, d.aliases);
       if (!mmdSources.length) return;
       const seq = ++mmdSeq;
       const { default: mermaid } = await import("mermaid");
-      const dark = document.documentElement.dataset.theme !== "study";
-      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      // 站点唯一主题=纸面（U1 起）：图固定 neutral 色，随纸面不随暗色（旧双主题分支退役）
+      mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
       for (let i = 0; i < mmdSources.length; i++) {
-        if (seq !== mmdSeq) return; // 主题连点时放弃过期渲染
+        if (seq !== mmdSeq) return; // 换页连点时放弃过期渲染
         try {
           const { svg } = await mermaid.render(`mmd-${Date.now()}-${i}`, mmdSources[i]);
           const fig = document.createElement("div");
@@ -168,11 +169,6 @@ const official = officialLinks(d.title, d.aliases);
       await renderMermaids();
     }
 
-    // 主题切换 → 重渲染当前页 mermaid：html 元素跨换页存活，观察者整个会话只注册一次
-    new MutationObserver(renderMermaids).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
     document.addEventListener("astro:page-load", setupRender);
   </script>
 
@@ -425,10 +421,10 @@ const official = officialLinks(d.title, d.aliases);
       });
     }
 
-    document.addEventListener("astro:page-load", () => {
+      document.addEventListener("astro:page-load", () => {
       convertCallouts();
       wirePopovers();
       setupAnnotations();
     });
   </script>
-</BaseLayout>
+</DeskLayout>
