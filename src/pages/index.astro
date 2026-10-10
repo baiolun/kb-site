@@ -10,7 +10,7 @@ import '../components/desk/desk.css';
 
 const notes = await getCollection('vault', (e) => e.data.collection === 'notes');
 
-// ── 书架 = 真实领域册（沿用旧首页的领域推导：目录型集合不入册） ──
+// ── 书架 = 全部领域册（U4 归档并入：知识领域册 + 目录型集合册同一书架；桌面仍只推知识领域） ──
 const COLLECTION_DOMAINS = new Set(['考研', '项目解析', '网站']);
 const isCollectionDomain = (d: string) => /^\d{2}-/.test(d) || COLLECTION_DOMAINS.has(d);
 const byDomain = new Map<string, typeof notes>();
@@ -21,17 +21,18 @@ for (const n of notes) {
 }
 type ShelfBook = { id: string; title: string; domain: string; count: number; latest: string; color: string; href: string };
 const shelfBooks: ShelfBook[] = [...byDomain.entries()]
-  .filter(([d]) => !isCollectionDomain(d))
   .map(([domain, list]) => ({
     id: `domain-${domain}`,
-    title: domain,
+    // 集合册显示名剥掉目录序号前缀（07-学习路径→学习路径）；封面首字跟随显示名
+    title: domain.replace(/^\d{2}-/, ''),
     domain,
     count: list.length,
     latest: list.map((n) => n.data.created ?? '').sort().at(-1) ?? '',
     color: domainColor(domain),
     href: withBase(`/domains/${encodeURIComponent(domain)}/`),
   }))
-  .sort((a, b) => b.count - a.count);
+  // 知识领域册在前，集合册殿后；各自按篇数降序
+  .sort((a, b) => Number(isCollectionDomain(a.domain)) - Number(isCollectionDomain(b.domain)) || b.count - a.count);
 
 // ── 桌面：正在摊开的一页 = 最近更新的笔记；最近翻过 = 其后 5 篇 ──
 type NoteCard = { title: string; domain: string; date: string; href: string; color: string };
