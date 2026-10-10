@@ -5,7 +5,7 @@
 /* ── 阅读纸 chrome：进入阅读时全页变纸面，顶栏落一条细线 ── */
 body:has(.reading-view:not([hidden])){background:var(--paper)}
 body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);border-bottom:1px solid var(--line)}
-.reading-view{padding-top:12px;max-width:1190px;margin:0 auto;padding-bottom:130px}
+.reading-view{padding-top:12px;padding-bottom:130px}
 .reader-topline{display:flex;align-items:center;gap:18px;font-size:11px;color:var(--muted);padding:0 5% 20px;border-bottom:1px solid var(--line)}
 .reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--muted);font-size:11px}
 .reader-back svg{width:15px;height:15px}
@@ -28,6 +28,10 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);bor
 .dock-progress>i{display:block;width:43px;height:3px;background:var(--line);overflow:hidden}
 .dock-progress b{display:block;width:100%;height:100%;background:var(--blue);transform:scaleX(0);transform-origin:left}
 .reading-dock button>i{width:5px;height:5px;background:var(--orange);border-radius:50%}
+.reading-dock .dock-link{display:flex;align-items:center;gap:7px;min-height:36px;font-size:12px;color:var(--ink)}
+.reading-dock .dock-link:hover{color:var(--blue)}
+.reading-dock .dock-link svg{width:15px;height:15px}
+.reading-dock .dock-static{font:11px var(--mono);color:var(--muted)}
 
 /* ── 三栏骨架（树 / 正文 / TOC+反链）：迁移自 global.css，token 已映射 ── */
 .note-shell{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:2.5rem;align-items:start;max-width:1760px;margin:1rem auto;padding:0 1.5rem}
@@ -56,6 +60,10 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);bor
 .note-col>h1{font-size:1.75rem;line-height:1.5;letter-spacing:-.5px;margin:.2em 0 .4em;font-weight:var(--w-strong)}
 @media(min-width:1500px){.note-col{max-width:760px}}
 .note-body{overflow-wrap:break-word;font-size:var(--read-size);line-height:1.95}
+/* vault 源文件自带 # 一级标题（=frontmatter title）：页头已排版标题，正文首个 H1 抑制防重复 */
+.note-body>h1:first-child{display:none}
+/* 双主题时代的装饰辉光随主题退役（纸面不需要） */
+.rc-glow{display:none}
 .note-body>*:first-child{margin-top:0}
 .note-body img{max-width:100%;height:auto;border-radius:6px}
 .note-body h2{font-size:1.28em;margin:2em 0 .7em;padding-bottom:.3em;border-bottom:1px solid var(--line);font-weight:var(--w-strong)}
@@ -133,7 +141,9 @@ a.tag:hover{border-color:var(--tag-c,var(--blue));text-decoration:none}
 
 /* 动态节点容器（原 notes 页全局块迁移至此） */
 .note-body .mermaid-figure{margin:1.2rem 0;text-align:center;overflow-x:auto}
-.note-body .mermaid-figure svg{max-width:100%;height:auto}
+/* 壳层图标规则 svg{18px} 不进正文：mermaid/KaTeX 的内容 SVG 按自身尺寸渲染 */
+.note-body svg{width:auto;height:auto;max-width:100%;vertical-align:baseline}
+.note-body .mermaid-figure svg{max-width:100%;height:auto;display:block;margin:0 auto}
 .note-body .katex-display{overflow-x:auto;overflow-y:hidden;padding:.2rem 0}
 
 /* 阅读纸出场 */
