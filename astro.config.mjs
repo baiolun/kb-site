@@ -18,6 +18,12 @@ export default defineConfig({
   site,
   base,
   output: "static",
+  // 领域页转正（U2）：pilot 试点路由退役，显式重定向到 domains 正典路由（不静默改 URL）。
+  // 注意：static 模式下 Astro 不给重定向目标自动加 base（meta refresh 原样输出），须手动带上。
+  redirects: {
+    "/pilot/finance": `${base}/domains/金融基础/`,
+    "/pilot/llm": `${base}/domains/大模型/`,
+  },
   // 工作台服务登记表按 127.0.0.1:4321 探活：钉死端口与 host（不钉 host 会绑 ::1 探不到）
   server: { port: 4321, host: "127.0.0.1" },
   integrations: [react(), icon(), sitemap()],

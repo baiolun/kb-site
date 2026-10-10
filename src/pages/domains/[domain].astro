@@ -1,10 +1,13 @@
 ---
 import { getCollection } from "astro:content";
 import DeskLayout from "../../layouts/DeskLayout.astro";
-import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
 import { domainColor } from "../../lib/domains";
 import { noteHref } from "../../lib/noteHref";
+import FinanceBoard from "../../components/packs/FinanceBoard.astro";
+import LlmBoard from "../../components/packs/LlmBoard.astro";
+import "../../styles/pilot/board.css";
+import "../../styles/pilot/pack-plain.css";
 
 export async function getStaticPaths() {
   const notes = await getCollection("vault", (e) => e.data.collection === "notes");
@@ -24,41 +27,65 @@ const { list } = Astro.props;
 const domain = Astro.params.domain;
 const color = domainColor(domain);
 const home = withBase("/");
-// 入口结构位：总览/知识地图类笔记是该领域的门面，命中则置顶（无则不硬造入口）
+
+// pack 分发：结构级 pack（pilot 转正，自包含整页）优先；其余领域走默认纸面 pack（骨架同、气质中性）
+const PACKED: Record<string, any> = { "金融基础": FinanceBoard, "大模型": LlmBoard };
+const Packed = PACKED[domain];
+
+// 默认 pack 数据：总览置顶 + 全量条目（01 起编号，与板书页同语言）；来源走 F12 透传字段
 const overview = list.find((n) => /(总览|知识地图)/.test(n.data.title));
 const rest = list.filter((n) => n !== overview);
+const order = new Map<string, number>();
+{
+  let k = overview ? 2 : 1;
+  for (const n of rest) order.set(n.id, k++);
+}
+const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
 ---
 
-<DeskLayout title={domain}>
-  <div class="page-shell" data-pagefind-body>
-    <nav class="crumb" aria-label="面包屑"><a href={home}>桌面</a><span class="c-sep">›</span><a href={`${home}#shelf`}>书架</a><span class="c-sep">›</span><span aria-current="page">{domain}</span></nav>
-    <header class="domain-head">
-      <span class="domain-cover domain-chip" aria-hidden="true" style={`background:${color}1a`}><b style={`color:${color}`}>{domain.slice(0, 1)}</b></span>
-      <div>
-        <h1>{domain}</h1>
-        <p>{list.length} 篇笔记 · 书架上的这一册</p>
+{Packed ? (
+  <Packed />
+) : (
+  <DeskLayout title={domain}>
+    <div class="pv-plain" style={`--pv-domain:${color}`} data-pagefind-body>
+      <div class="pv-page">
+        <p class="pv-crumb"><a href={home}>← 研究桌</a><a class="pv-peer" href={`${home}#shelf`}>书架 →</a></p>
+
+        <div class="pv-mainline">
+          <h1>{domain}</h1>
+          <div class="pv-meta"><b>{list.length}</b> 篇</div>
+        </div>
+
+        <p class="pv-lede">书架上的这一册：按更新时间排；总览类笔记是这门领域的门面，从这里进入最快。</p>
+
+        {overview && (
+          <section class="pv-entry">
+            <div class="pv-tag">01 · 从这里开始</div>
+            <h2>{overview.data.title}</h2>
+            <p>每一篇站在领域的哪个位置，先看这一篇。</p>
+            <a class="pv-go" href={noteHref(overview.id)}>打开这一篇 →</a>
+          </section>
+        )}
+
+        <section class="pv-seg">
+          <div class="pv-seghead">
+            <span class="pv-step">{overview ? "02+" : "01"}</span>
+            <h3>全部笔记</h3>
+            <span class="pv-lead"></span>
+            <span class="pv-n">{rest.length} 篇</span>
+          </div>
+          <ul class="pv-rows">
+            {rest.map((n) => (
+              <li>
+                <span class="pv-no">{noOf(n.id)}</span>
+                <span class="pv-t"><a href={noteHref(n.id)}>{n.data.title}</a></span>
+                <span class="pv-date">{n.data.created ?? ""}</span>
+                {n.data.source && <span class="pv-src"><span class="pv-src-t">{n.data.source}</span></span>}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-    </header>
-
-    {overview && (
-      <a class="paper-row overview-row" style={`--row-c:${color}`} href={noteHref(overview.id)}>
-        <h3><Icon name="lucide:trees" /> {overview.data.title}</h3>
-        <p>{overview.data.created ?? ""} · 从这里进入这片领域</p>
-      </a>
-    )}
-
-    <div class="paper-list">
-      {rest.map((n) => (
-        <a class="paper-row" style={`--row-c:${color}`} href={noteHref(n.id)}>
-          <h3>{n.data.title}</h3>
-          <p>{n.data.created ?? ""}</p>
-        </a>
-      ))}
     </div>
-  </div>
-</DeskLayout>
-
-<style>
-  .overview-row{margin-bottom:14px;border-width:1.5px}
-  .overview-row h3 svg{color:var(--row-c)}
-</style>
+  </DeskLayout>
+)}
