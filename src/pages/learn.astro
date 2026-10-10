@@ -33,7 +33,7 @@ const home = withBase("/");
         <h1>学习状态</h1>
         <p>{reviews.length} 个知识点在复习排程里 · {due.length} 个到期 · 只做展示不推送，想被考就在对话里说「考我」</p>
       </div>
-      <span class="kungfu-pill" id="kungfu-time" title="今日学习时长"><Icon name="lucide:timer" /> —</span>
+      <span class="kungfu-pill" title="今日学习时长（本机活动估计，闲置 60 秒暂停）"><Icon name="lucide:timer" />今日 <b id="kungfu-time">—</b></span>
     </header>
 
     <div class="learn-grid">

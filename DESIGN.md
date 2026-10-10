@@ -1,7 +1,7 @@
-# 问野设计规约 v0（原则层 · 2026-10-02）
+# 问野设计规约 v1（原则层 2026-10-02 · 数值层 2026-10-11）
 
-> 落库依据：《计划-领域主题化-2026-10-02.md》场 B（附录 A 原文，一字不改）。
-> 数值层（字号/色板/圆角/间距册）待字体波收编后补全。在场 G 之前，本文件只有原则没有数值，任何人不许自行往里编数值。
+> 原则层落库依据：《计划-领域主题化-2026-10-02.md》场 B（附录 A 原文，一字不改）。
+> 数值层：壳统一 U1-U5（2026-10-11）落册——token 唯一真源 `src/styles/desk-ui.css`，下表为摘录，改动以源文件为准。
 > 审核分工：本文件管「什么是好的」；ui-studio 技能 61 条检测规则管「反 AI 味的机械判定」，两者并用。
 
 ## 北极星
@@ -31,3 +31,51 @@
 - **风格/一致性问题**：偏离但不影响理解与操作 → [风格]，登记不阻断（存量页将被 B 壳重包，风格层修复会白修）
 - **[等字体波]**：艺术方向层（字体/材质/衬线/签名时刻），铺开场一并做
 - **[在途]**：属 global.css / parse-vault.mjs / index.astro 等在途文件的问题，登记等收编
+
+---
+
+## 数值层（壳统一 U1-U5 · 2026-10-11 落册）
+
+### 文件分层（唯一壳架构）
+
+| 层 | 文件 | 职责 |
+|---|---|---|
+| token + 壳组件 | `src/styles/desk-ui.css` | 全站唯一变量源 + 顶栏/按钮/弹层/纸列表/面包屑 |
+| 研究桌页 | `src/components/desk/desk.css` | 桌面/书架/线索三视图布局 |
+| 阅读纸 | `src/styles/reading.css` | 正文排版/callout/代码块/阅读纸 chrome/dock |
+| 领域 pack | `src/styles/pilot/board.css` + `pack-*.css` | 板书骨架（结构层）+ 各域气质层 |
+| 壳 | `src/layouts/DeskLayout.astro` | 顶栏 + 主区 + 搜索弹层 + SEO/ClientRouter |
+
+### 色板（纸面校准 2026-10-11）
+
+| token | 值 | 用途 |
+|---|---|---|
+| `--desk` | `#e8e4da` 暖纸灰 | 桌面/页面底 |
+| `--paper` | `#faf7f1` 暖白 | 纸卡面 |
+| `--ink` | `#26343d` 蓝墨黑 | 正文/标题 |
+| `--muted` | `#67625a` | 弱化说明（对纸面 ≥4.5:1） |
+| `--blue` / `--blue-dark` | `#2457d6` / `#1e43a0` | 墨水蓝，动作/链接/焦点 |
+| `--blue-pale` | `#e3e9f8` | 蓝晕染面 |
+| `--line` | `#d9d3c6` | 细线/描边 |
+| `--yellow` / `--yellow-line` | `#ffe7a1` / `#d9bd72` | 便签（还没想通的事/线索） |
+| `--orange` | `#eb825d` | 品牌副色（书脊标中条/未点亮点） |
+| `--shadow` / `--overlay` | `#5a4a331a` / `#3a342a59` | 纸影 / 弹层背板 |
+| 领域色 | `src/lib/domains.ts` 唯一真源 | 册签/书脊/h2 方点/引文竖线 |
+
+校准史：初版冷灰蓝 `#edf1f4/#fff`（G1）→ 维护者反馈「白色偏亮」→ 暖纸低亮度（U1，亮度约 -4%）。回退方案=换回冷调四值。夜/study 双主题已退役（单主题纸面）；`?theme=` 深链自然失效即容错。
+
+### 字体与字重
+
+- 栈：`'Noto Sans SC','Microsoft YaHei',sans-serif`；等宽 `Geist Mono→Consolas`；引文/callout 标题 `LXGW WenKai Screen`（仅 notes/meds 按需注册）。
+- 界面基准 14px/1.7；阅读纸正文 `--read-size: 18px`/1.95；阅读纸 h1 33px、领域页主线 h1 34px、研究桌三视图 h1 32px。
+- N2 字重梯度：主线 700（阅读纸/领域页 h1、`--w-strong`）、界面标题 600（研究桌冻结形态，`--w-head`）、条目 600（`--w-item`）、辅助 500（`--w-aux`）、弱化说明 400 不加粗。
+- 字面预算：Noto Sans SC 400/600/700 + Geist Mono 400/500；Noto Serif SC 与 Sans 900 随双主题退役。
+
+### 组件语言（全站唯一语法）
+
+- 顶栏 `studio-header`（86px 粘顶）：书脊标 brand=回桌面 + round-button 工具位（搜索/星图/学习状态）。导航胶囊（桌面/书架/线索）仅研究桌有。
+- 按钮：`ink-button` 主操作（墨蓝底、按下 .97）· `text-button` 次操作/返回 · `round-button` 图标工具 · `shelf-filters` 筛选胶囊。
+- 列表：`paper-row`（纸面行卡：领域色 hover 描边 + 上浮）→ 领域页由 board.css `pv-rows` 接管。
+- 弹层：`free-dialog` 唯一（焦点困住/ESC/点外关闭）；搜索 = Ctrl K / 工具位 → Pagefind。
+- 动效：`--dur 180ms` + `cubic-bezier(.22,1,.36,1)`；按压 0.97~0.98；出场 view-in 0.42-0.45s 错峰；reduce-motion 全部直接到位。
+- 焦点环：3px `--blue` offset 4px；选区/光标/滚动条全部主题化，不留浏览器默认蓝。
