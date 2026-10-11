@@ -77,7 +77,26 @@ document.addEventListener("click", (event) => {
 document.addEventListener("input", (event) => {
   if ((event.target as HTMLElement)?.id === "shelf-query") filterShelf();
 });
-window.addEventListener("hashchange", route);
+// Astro ClientRouter 会拦截同页锚点点击：只 pushState 改地址（moveToLocation 里相同地址的
+// location.href 赋值是 no-op），hashchange/popstate/astro:page-load 全都不触发——顶栏导航
+// 曾因此「地址变了、视图不动」。补发 locationchange，让路由对任何改地址方式都有响应。
+for (const method of ["pushState", "replaceState"] as const) {
+  const original = history[method];
+  history[method] = function (this: History, ...args: Parameters<History["pushState"]>) {
+    original.apply(this, args);
+    window.dispatchEvent(new Event("locationchange"));
+  } as typeof history.pushState;
+}
+// 延迟到宏任务：Astro moveToLocation 在 pushState 前后保存/恢复 document.title，
+// 同步跑 route() 会被其恢复逻辑用旧标题盖掉（标题慢一拍的成因）。
+let routeQueued = false;
+const queueRoute = () => {
+  if (routeQueued) return;
+  routeQueued = true;
+  setTimeout(() => { routeQueued = false; route(); }, 0);
+};
+window.addEventListener("hashchange", queueRoute);
+window.addEventListener("locationchange", queueRoute);
 document.addEventListener("astro:page-load", () => {
   route();
   selectThread(0);
