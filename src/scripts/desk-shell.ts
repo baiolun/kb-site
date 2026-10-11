@@ -64,10 +64,21 @@ export async function search() {
 
 export function openDialog(id: string) {
   document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
-  (document.getElementById(id) as HTMLDialogElement | null)?.showModal();
+  const d = document.getElementById(id) as HTMLDialogElement | null;
+  if (!d) return;
+  // 弹层打开会锁滚动（html:has(dialog[open])）、抽掉滚动条，页面内容横跳 ~10px；
+  // 把等宽内边距临时补到 body（经典补偿法；scrollbar-gutter 在 overflow:hidden 下不保留，实测无效）。
+  // 清理不靠 close 事件（部分内嵌内核 close() 不派发事件，实测）：wireDialogs 里用 MutationObserver 盯 open 属性。
+  const sw = window.innerWidth - document.documentElement.clientWidth;
+  if (sw > 0) document.body.style.paddingRight = `${sw}px`;
+  d.showModal();
 }
 
 function wireDialogs() {
+  // 滚动锁补偿清理：任一弹层的 open 属性消失且再无打开的弹层时，撤掉 body 补偿内边距
+  new MutationObserver(() => {
+    if (!document.querySelector("dialog[open]")) document.body.style.paddingRight = "";
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   // 焦点困住：Tab 循环限制在当前打开的弹层内（动态取 DOM，换页后依旧成立）
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;

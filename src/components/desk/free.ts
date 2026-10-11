@@ -1,4 +1,4 @@
-// 研究桌三视图交互（G2 真数据版；U1 拆分）：桌面/书架/线索的视图路由与页内筛选。
+// 研究桌三视图交互（G2 真数据版；U1 拆分；2026-10-11 动效轮：视图过渡/滑动指示器/渐变反馈）。
 // 壳级交互（搜索/快捷键/计时/沉浸态）在 scripts/desk-shell.ts —— 全站共用，本文件只管研究桌页。
 // ClientRouter 下模块每会话执行一次：document 级监听注册一次，元素级工作挂 astro:page-load 重做。
 type ShelfBook = { id: string; title: string; domain: string; count: number; latest: string; color: string; href: string };
@@ -12,12 +12,28 @@ const data: { books: ShelfBook[]; recent: NoteCard[]; current: NoteCard | null; 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const many = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(document.querySelectorAll<T>(s));
 let currentView = "";
-let filter = "";
 const scrollPositions = new Map<string, number>();
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function route() {
-  const raw = location.hash.slice(1);
-  const view = ["desk", "shelf", "threads"].includes(raw) ? raw : "desk";
+/* ── 顶栏分段控件滑动指示器（nav 只在研究桌页存在；width/transform 都走合成器） ── */
+function placeThumb(instant = false) {
+  const thumb = document.querySelector<HTMLElement>(".nav-thumb");
+  const active = document.querySelector<HTMLElement>(".studio-header nav a[aria-current='page']");
+  if (!thumb || !active) return;
+  if (instant) {
+    thumb.style.transition = "none";
+    thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    thumb.style.width = `${active.offsetWidth}px`;
+    void thumb.offsetWidth; // 强制回流后恢复过渡，避免首次定位从 0 滑过来
+    thumb.style.transition = "";
+  } else {
+    thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    thumb.style.width = `${active.offsetWidth}px`;
+  }
+  thumb.classList.add("ready");
+}
+
+function applyRoute(view: string) {
   if (currentView) scrollPositions.set(currentView, window.scrollY);
   many("[data-view]").forEach((p) => (p.hidden = p.dataset.view !== view));
   many<HTMLAnchorElement>("[data-nav]").forEach((a) => {
@@ -30,7 +46,25 @@ function route() {
     document.title = `${heading.textContent} · 问野研究桌`;
     heading.focus({ preventScroll: true });
   }
-  requestAnimationFrame(() => window.scrollTo({ top: scrollPositions.get(view) || 0, behavior: "instant" }));
+  placeThumb(true);
+  // 不用 rAF：View Transition 的新状态快照在回调返回时拍，滚动必须同步完成
+  window.scrollTo({ top: scrollPositions.get(view) || 0, behavior: "instant" });
+}
+
+function route(force = false) {
+  const raw = location.hash.slice(1);
+  const view = ["desk", "shelf", "threads"].includes(raw) ? raw : "desk";
+  if (!force && view === currentView) return;
+  // 同页视图切换走 View Transition（旧淡出+新淡入交叉）；不支持/减弱动效=直接换，
+  // 页内 view-in 入场动画作无 VT 浏览器的兜底。首次进入页面不做过渡。
+  const svt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } }).startViewTransition;
+  if (currentView && svt && !reduceMotion()) {
+    document.documentElement.classList.add("vt-running"); // 交叉淡化期间关掉页内入场动画，避免双重动效
+    const vt = svt.call(document, () => applyRoute(view));
+    vt.finished.finally(() => document.documentElement.classList.remove("vt-running"));
+  } else {
+    applyRoute(view);
+  }
 }
 
 function selectThread(index: number) {
@@ -38,7 +72,7 @@ function selectThread(index: number) {
   if (!t) return;
   many("[data-thread]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.thread) === index)));
   byId("thread-title").textContent = t.question;
-  byId("thread-detail").textContent = t.resolved ? "这个追问已经有对应笔记了。" : "这个追问还没有对应的笔记——先回到来源，把那一段讲一遍。";
+  byId("thread-detail").textContent = t.resolved ? "已有对应的笔记。" : "还没有对应的笔记。";
   byId("thread-from").textContent = t.from;
   byId("thread-source").setAttribute("href", t.fromHref);
   const go = byId("thread-read");
@@ -51,18 +85,22 @@ function selectThread(index: number) {
     chip.dataset.threadPick = String(data.threads.indexOf(other));
     chip.querySelector("span:last-child")!.textContent = other.question;
   });
+  const board = document.querySelector<HTMLElement>(".thread-board");
+  if (board && !reduceMotion()) board.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
 }
 
 function filterShelf() {
   const q = byId<HTMLInputElement>("shelf-query").value.trim().toLocaleLowerCase();
   let count = 0;
   many("[data-book-domain]").forEach((b) => {
-    b.hidden = !!((filter && b.dataset.bookDomain !== filter) || !b.dataset.bookMatch!.toLocaleLowerCase().includes(q));
-    if (!b.hidden) count++;
+    const show = b.dataset.bookMatch!.toLocaleLowerCase().includes(q);
+    const was = b.hidden;
+    b.hidden = !show;
+    if (was && show && !reduceMotion()) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
+    if (show) count++;
   });
-  byId("shelf-count").textContent = `${count} 个领域${filter ? ` / ${filter}` : ""}`;
+  byId("shelf-count").textContent = `${count} 个领域`;
   byId("shelf-empty").hidden = count > 0;
-  many("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === filter)));
 }
 
 document.addEventListener("click", (event) => {
@@ -70,8 +108,7 @@ document.addEventListener("click", (event) => {
   if (!target) return;
   if (target.dataset.thread !== undefined) selectThread(Number(target.dataset.thread));
   if (target.dataset.threadPick !== undefined) selectThread(Number(target.dataset.threadPick));
-  if (target.dataset.filter !== undefined) { filter = target.dataset.filter; filterShelf(); }
-  if (target.dataset.action === "clear-shelf") { filter = ""; byId<HTMLInputElement>("shelf-query").value = ""; filterShelf(); }
+  if (target.dataset.action === "clear-shelf") { byId<HTMLInputElement>("shelf-query").value = ""; filterShelf(); }
 });
 // 书架查找框换页后是新元素：input 走委托，回调现场读当前 DOM
 document.addEventListener("input", (event) => {
@@ -97,10 +134,12 @@ const queueRoute = () => {
 };
 window.addEventListener("hashchange", queueRoute);
 window.addEventListener("locationchange", queueRoute);
+window.addEventListener("resize", () => placeThumb(true));
+if (document.fonts?.ready) document.fonts.ready.then(() => placeThumb(true));
 document.addEventListener("astro:page-load", () => {
-  route();
+  route(true); // force：ClientRouter 换页回来 DOM 是新的，模块内 currentView 可能是旧值
   selectThread(0);
 });
 history.scrollRestoration = "manual";
-route();
+route(true);
 selectThread(0);
