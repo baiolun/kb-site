@@ -234,6 +234,9 @@ const resolveLink = (target) => {
 // 只处理 ``` 围栏外的行：围栏里是给读者看的语法示例，不是真链接
 const linkWikiLinks = (body, selfId, tocAnchors) =>
   editOutsideFences(body, (line) => line
+    // 空 URL 图片 ![]()：vault 占位笔误直通会渲染成 <img src=""> 裂图（前科：GPU架构「插图」节）。
+    // 零信息量，管线丢弃；真图一律走 ![[资产]] 嵌入，正文修复归内容线
+    .replace(/!\[[^\]]*\]\(\s*\)/g, "")
     // ![[图片]] → 相对 vault 的 public 资产路径（管线拷贝 assets/ 到 public/vault-assets/）
     .replace(/!\[\[([^\]]+\.(?:png|jpe?g|gif|webp|svg))\]\]/gi, (m, p) => {
       const assetRel = p.trim().replace(/^(assets\/)?/i, "");
