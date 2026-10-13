@@ -5,7 +5,7 @@
 .free-view{max-width:1472px;padding:24px 5% 28px;margin:auto}
 .desk-heading{display:flex;justify-content:space-between;align-items:center;gap:25px;margin:14px 0 34px}
 .desk-heading h1,.shelf-heading h1,.threads-heading h1{font-size:32px;line-height:1.45;letter-spacing:-1.1px}
-.desk-heading h1:focus,.shelf-heading h1:focus,.threads-heading h1:focus{outline:none}
+.desk-heading h1:focus,.shelf-heading h1:focus,.threads-heading h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 对 h1 编程聚焦用于读屏播报视图切换，非交互元素；交互元素焦点环不受影响 */
 .desk-search{width:300px;min-height:46px;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--small-radius);text-align:left;color:var(--muted);font-size:12px;background:var(--paper)}
 .desk-search kbd{margin-left:auto;font:10px var(--mono);color:var(--muted)}
 .desk-search svg{width:16px;height:16px}
@@ -59,7 +59,7 @@ a.book-tile:active{transform:translateY(-1px) scale(.995)}
 .shelf-controls{display:flex;align-items:center;justify-content:flex-end}
 .shelf-search{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--muted);max-width:240px;width:100%}
 .shelf-search svg{width:15px;height:15px}
-.shelf-search input{background:none;border:0;outline:0;width:100%;font-size:12px;min-height:25px}
+.shelf-search input{background:none;border:0;outline:0;width:100%;font-size:12px;min-height:25px} /* forge-ignore: b1-focus-none — 焦点环由 .shelf-search:focus-within 的 2px 蓝环等效补偿 */
 .shelf-search:focus-within{outline:2px solid var(--blue)}
 .shelf-count{font-size:11px;color:var(--muted);margin:18px 0}
 .shelf-books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px}
@@ -84,7 +84,7 @@ a.shelf-book:active{transform:translateY(-1px) scale(.995)}
 .threads-heading{display:flex;align-items:center;justify-content:space-between;gap:30px;margin:14px 0 35px}
 .thread-workspace{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px}
 .thread-rail{display:grid;gap:16px;align-content:start}
-.thread-rail button{text-align:left;padding:23px;display:grid;grid-template-columns:1fr 15px;gap:10px;border:1px solid var(--line);border-radius:var(--small-radius);color:var(--muted);transition:color .16s ease,border-color .16s ease,background-color .18s ease,box-shadow .18s ease}
+.thread-rail button{text-align:left;padding:23px;display:grid;grid-template-columns:1fr 15px;gap:10px;border:1px solid var(--line);border-radius:var(--small-radius);color:var(--muted);transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
 .thread-rail button>span{font-size:11px;grid-column:1/-1}
 .thread-rail button>strong{font-size:14px;line-height:1.9;font-weight:var(--w-aux);text-wrap:balance}
 .thread-rail button>svg{width:14px;height:14px}
@@ -119,11 +119,11 @@ a.shelf-book:active{transform:translateY(-1px) scale(.995)}
 /* 视图出场：书架册卡 45ms/步错峰（封顶 6 张），线索/桌面保持块级错峰；
    View Transition 进行中（html.vt-running）全部关闭避免双重动效；reduce-motion 直接到位 */
 @media(prefers-reduced-motion:no-preference){
-.free-view[data-view]:not([hidden]):not(.desk-view):not(.shelf-view){animation:view-in .42s var(--ease) both}
-.shelf-view:not([hidden]) a.shelf-book{animation:view-in .4s var(--ease) both;animation-delay:calc(min(var(--i,0),5)*45ms)}
-.desk-view:not([hidden]) .open-paper{animation:view-in .45s var(--ease) both}
-.desk-view:not([hidden]) .scratchpad{animation:view-in .45s var(--ease) .05s both}
-.desk-view:not([hidden]) .recent-shelf{animation:view-in .45s var(--ease) .09s both}
+.free-view[data-view]:not([hidden]):not(.desk-view):not(.shelf-view){animation:view-in var(--dur-enter) var(--ease) both}
+.shelf-view:not([hidden]) a.shelf-book{animation:view-in var(--dur-enter) var(--ease) both;animation-delay:calc(min(var(--i,0),5)*var(--stagger))}
+.desk-view:not([hidden]) .open-paper{animation:view-in var(--dur-enter) var(--ease) both}
+.desk-view:not([hidden]) .scratchpad{animation:view-in var(--dur-enter) var(--ease) var(--stagger) both}
+.desk-view:not([hidden]) .recent-shelf{animation:view-in var(--dur-enter) var(--ease) calc(var(--stagger)*2) both}
 }
 html.vt-running .free-view,html.vt-running .free-view *{animation:none!important}
-@keyframes view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* view-in keyframes 上移 desk-ui.css（阅读纸同用；此处只留页级引用） */
