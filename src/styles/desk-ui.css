@@ -39,7 +39,7 @@
 }
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{scroll-behavior:smooth}
-h2,h3{scroll-margin-top:110px}
+h2,h3{scroll-margin-top:88px}
 body{margin:0;background:var(--desk);font:14px/1.7 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
 a{color:inherit;text-decoration:none}
@@ -59,7 +59,7 @@ input,textarea{caret-color:var(--blue)}
 /* ── 壳：跳转链接 / 顶栏（与研究桌逐字节同构） ── */
 .free-skip{position:fixed;top:-80px;left:20px;background:var(--paper);padding:10px;z-index:90}.free-skip:focus{top:10px}
 #free-main{outline:none} /* forge-ignore: b1-focus-none — skip-link 编程聚焦目标，非交互元素；键盘焦点环由交互元素 :focus-visible 统一提供 */
-.studio-header{height:86px;display:flex;align-items:center;padding:0 4.5%;gap:35px;background:var(--desk);position:sticky;top:0;z-index:20}
+.studio-header{height:64px;display:flex;align-items:center;padding:0 4.5%;gap:35px;background:var(--desk);position:sticky;top:0;z-index:20}
 .studio-brand{display:flex;align-items:center;gap:12px;flex:1}
 .studio-brand strong{font-size:24px;letter-spacing:1px}
 .brand-caption{font-size:11px;color:var(--muted);padding-left:12px;border-left:1px solid var(--line);line-height:1.5}
@@ -143,18 +143,27 @@ html:has(dialog[open]){overflow:hidden}
 .ink-button:active{transform:scale(.97)}
 .round-button:active,.thread-link-chip:active,.search-hit:active,.text-button:active{transform:scale(.98)}
 
-/* ── 视图过渡：跨页（ClientRouter）与研究桌同页路由共用同一缓动/节奏 ── */
+/* ── 视图过渡：跨页（ClientRouter）与研究桌同页路由共用同一缓动/节奏。
+   根快照只做纯交叉淡化——根级位移会让顶栏跟着沉降回弹（实测每次切换「抖一下」的成因）；
+   叠影靠压短时长控制（新旧不同布局的内容错位淡出）。 ── */
 @media(prefers-reduced-motion:no-preference){
-  ::view-transition-old(root){animation:vt-fade-out var(--dur-med) var(--ease) both}
-  ::view-transition-new(root){animation:vt-fade-in var(--dur-view) var(--ease) var(--stagger) both}
+  ::view-transition-old(root){animation:vt-fade-out var(--dur-fast) var(--ease) both}
+  ::view-transition-new(root){animation:vt-fade-in var(--dur-med) var(--ease) both}
 }
 @keyframes vt-fade-out{to{opacity:0}}
-@keyframes vt-fade-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes vt-fade-in{from{opacity:0}}
+
+/* 跨页入场抑制：ClientRouter 换页后目标页自己的入场动画不再播（与根级 VT 叠加=双层动效重叠）。
+   首次打开（直链/刷新）才播错峰出场；开关在 desk-shell.ts 的 astro:page-load 里挂 .navigated。 */
+html.navigated .free-view[data-view],html.navigated .free-view[data-view] *,
+html.navigated .note-shell,html.navigated .note-shell *,
+html.navigated .pv-mainline,html.navigated .pv-lede,html.navigated .pv-entry,html.navigated .pv-seg,
+html.navigated .pv-glossary,html.navigated .pv-map{animation:none!important}
 
 /* 出场落定（全站共用 keyframes：研究桌三视图与阅读纸入场同一脚步声；本体在壳层，页级动画引用） */
 @keyframes view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 @media(min-width:1600px){.studio-header{padding-left:max(5%,calc((100vw - 1320px)/2));padding-right:max(5%,calc((100vw - 1320px)/2))}}
 @media(max-width:1150px){.brand-caption{display:none}.studio-header{padding:0 4%;gap:20px}.studio-header nav a{padding:6px 20px}}
-@media(max-width:900px){.studio-header{height:75px}.studio-header nav a{padding:6px 16px}.studio-header-tools{gap:8px}}
-@media(max-width:600px){.studio-header{height:auto;min-height:72px;display:grid;grid-template-columns:1fr auto;padding:15px 5% 9px;gap:12px}.studio-brand{gap:9px}.studio-brand strong{font-size:22px}.studio-mark{transform:scale(.85) rotate(-12deg);margin-right:2px}.studio-header nav{grid-row:2;grid-column:1/-1;justify-content:center;justify-self:center;width:100%;max-width:350px;background:none;border:0;padding:0}.studio-header nav a{justify-content:center;flex:1;min-height:38px;font-size:12px;padding:6px 12px}.studio-header-tools{gap:6px}.studio-header-tools .round-button{width:35px;height:35px}.free-dialog{padding:22px}.dialog-top h2{font-size:20px}.search-input input{font-size:14px}.search-hit strong{font-size:13px}.search-hit small{font-size:10px}}
+@media(max-width:900px){.studio-header{height:58px}.studio-header nav a{padding:6px 16px}.studio-header-tools{gap:8px}}
+@media(max-width:600px){.studio-header{height:auto;min-height:58px;display:grid;grid-template-columns:1fr auto;padding:12px 5% 8px;gap:10px}.studio-brand{gap:9px}.studio-brand strong{font-size:22px}.studio-mark{transform:scale(.85) rotate(-12deg);margin-right:2px}.studio-header nav{grid-row:2;grid-column:1/-1;justify-content:center;justify-self:center;width:100%;max-width:350px;background:none;border:0;padding:0}.studio-header nav a{justify-content:center;flex:1;min-height:38px;font-size:12px;padding:6px 12px}.studio-header-tools{gap:6px}.studio-header-tools .round-button{width:35px;height:35px}.free-dialog{padding:22px}.dialog-top h2{font-size:20px}.search-input input{font-size:14px}.search-hit strong{font-size:13px}.search-hit small{font-size:10px}}

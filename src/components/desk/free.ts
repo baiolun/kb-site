@@ -12,7 +12,6 @@ const data: { books: ShelfBook[]; recent: NoteCard[]; current: NoteCard | null; 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const many = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(document.querySelectorAll<T>(s));
 let currentView = "";
-const scrollPositions = new Map<string, number>();
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ── 顶栏分段控件滑动指示器（nav 只在研究桌页存在；width/transform 都走合成器） ── */
@@ -34,7 +33,6 @@ function placeThumb(instant = false) {
 }
 
 function applyRoute(view: string) {
-  if (currentView) scrollPositions.set(currentView, window.scrollY);
   many("[data-view]").forEach((p) => (p.hidden = p.dataset.view !== view));
   many<HTMLAnchorElement>("[data-nav]").forEach((a) => {
     if (a.dataset.nav === view) a.setAttribute("aria-current", "page");
@@ -47,8 +45,9 @@ function applyRoute(view: string) {
     heading.focus({ preventScroll: true });
   }
   placeThumb(true);
-  // 不用 rAF：View Transition 的新状态快照在回调返回时拍，滚动必须同步完成
-  window.scrollTo({ top: scrollPositions.get(view) || 0, behavior: "instant" });
+  // 跨视图一律回顶（平级空间）：记忆位置会在 VT 新旧快照间制造视口跳切（「抽搐」来源之一）。
+  // 不用 rAF：View Transition 的新状态快照在回调返回时拍，滚动必须同步完成。
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function route(force = false) {

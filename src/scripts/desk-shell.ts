@@ -186,6 +186,14 @@ function wireImmersive() {
   });
 }
 
+// 跨页入场抑制（desk-ui.css 消费 .navigated）：ClientRouter 换页后目标页不再播自己的入场动画
+// （与根级 View Transition 叠加=双层动效），首次打开（直链/刷新）才播错峰出场。
+let firstPageLoad = true;
+document.addEventListener("astro:page-load", () => {
+  if (firstPageLoad) { firstPageLoad = false; return; }
+  document.documentElement.classList.add("navigated");
+});
+
 if (!(window as any).__deskShell) {
   (window as any).__deskShell = true;
   wireDialogs();
