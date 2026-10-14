@@ -64,7 +64,6 @@ input,textarea{caret-color:var(--blue)}
 .studio-header{height:64px;display:flex;align-items:center;padding:0 4.5%;gap:35px;background:var(--desk);position:sticky;top:0;z-index:20}
 .studio-brand{display:flex;align-items:center;gap:12px;flex:1}
 .studio-brand strong{font-size:24px;letter-spacing:1px}
-.brand-caption{font-size:11px;color:var(--muted);padding-left:12px;border-left:1px solid var(--line);line-height:1.5}
 .studio-mark{width:29px;height:29px;position:relative;display:block;transform:rotate(-12deg)}
 .studio-mark i{position:absolute;width:8px;height:26px;background:var(--blue);border-radius:2px;top:1px;left:0}
 .studio-mark i:nth-child(2){left:11px;height:20px;top:7px;background:var(--orange)}
@@ -149,10 +148,9 @@ html:has(dialog[open]){overflow:hidden}
    根快照只做纯交叉淡化——根级位移会让顶栏跟着沉降回弹（实测每次切换「抖一下」的成因）；
    叠影靠压短时长控制（新旧不同布局的内容错位淡出）。 ── */
 @media(prefers-reduced-motion:no-preference){
-  ::view-transition-old(root){animation:vt-fade-out var(--dur-fast) var(--ease) both}
+  ::view-transition-old(root){animation:none} /* 旧页保持全亮：淡出会在纸白底上造成一次可见的亮度脉冲（维护者感知为「切完页又闪一下」） */
   ::view-transition-new(root){animation:vt-fade-in var(--dur-med) var(--ease) both}
 }
-@keyframes vt-fade-out{to{opacity:0}}
 @keyframes vt-fade-in{from{opacity:0}}
 
 /* 跨页入场抑制：ClientRouter 换页后目标页自己的入场动画不再播（与根级 VT 叠加=双层动效重叠）。
@@ -166,6 +164,6 @@ html.navigated .pv-glossary,html.navigated .pv-map{animation:none!important}
 @keyframes view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 @media(min-width:1600px){.studio-header{padding-left:max(5%,calc((100vw - 1320px)/2));padding-right:max(5%,calc((100vw - 1320px)/2))}}
-@media(max-width:1150px){.brand-caption{display:none}.studio-header{padding:0 4%;gap:20px}.studio-header nav a{padding:6px 20px}}
+@media(max-width:1150px){.studio-header{padding:0 4%;gap:20px}.studio-header nav a{padding:6px 20px}}
 @media(max-width:900px){.studio-header{height:58px}.studio-header nav a{padding:6px 16px}.studio-header-tools{gap:8px}}
 @media(max-width:600px){.studio-header{height:auto;min-height:58px;display:grid;grid-template-columns:1fr auto;padding:12px 5% 8px;gap:10px}.studio-brand{gap:9px}.studio-brand strong{font-size:22px}.studio-mark{transform:scale(.85) rotate(-12deg);margin-right:2px}.studio-header nav{grid-row:2;grid-column:1/-1;justify-content:center;justify-self:center;width:100%;max-width:350px;background:none;border:0;padding:0}.studio-header nav a{justify-content:center;flex:1;min-height:38px;font-size:12px;padding:6px 12px}.studio-header-tools{gap:6px}.studio-header-tools .round-button{width:35px;height:35px}.free-dialog{padding:22px}.dialog-top h2{font-size:20px}.search-input input{font-size:14px}.search-hit strong{font-size:13px}.search-hit small{font-size:10px}}
