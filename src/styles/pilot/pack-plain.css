@@ -16,7 +16,7 @@
   --pv-display:var(--font);
   --pv-hand:var(--font);
   background:var(--paper);color:var(--ink);
-  min-height:calc(100dvh - 86px);
+  min-height:calc(100dvh - 64px);
 }
 /* 纸面减档：黑板隐喻的重阴影在这里换成纸面柔影 */
 .pv-plain .pv-mainline h1{text-shadow:none}

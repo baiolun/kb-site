@@ -1,26 +1,40 @@
 /* ============================================================
-   pack · 金融基础「板书推演」
-   黑板墨绿 + 低饱和琥珀 + 楷体板书字；粉尘纹理 + 印章朱红。
+   pack · 金融基础「板书推演」（2026-10-11 纸面化）
+   米纸 + 深琥珀墨 + 楷体板书字；纸纤维纹理 + 印章朱红。
+   黑板墨绿底随单主题纸面退役：板书人格保留在楷体/琥珀/便签速查上，
+   世界与全站纸面统一（星图是全站唯一暗景）。
    ============================================================ */
 
 .pv-finance{
-  --pv-bg:#1e2320; --pv-ink:#ece9e2; --pv-accent:#d9a441; --pv-muted:#9aa39b;
-  --pv-line:#3a423c; --pv-panel:#242a26; --pv-panel-hi:rgba(236,233,226,.05);
-  --pv-row-hover:rgba(236,233,226,.028);
-  --pv-tray:#2a2f2b; --pv-tray-hi:rgba(236,233,226,.07);
+  --pv-bg:var(--paper); --pv-ink:var(--ink); --pv-accent:#8a5a1e; --pv-muted:#7a715c;
+  --pv-line:#ddd3bd; --pv-panel:#f6f1e4; --pv-panel-hi:rgba(255,255,255,.85);
+  --pv-row-hover:rgba(90,74,51,.045);
+  --pv-tray:#efe8d6; --pv-tray-hi:rgba(255,255,255,.9);
   --pv-seal:#dd8a70;
   --pv-note:#efe6cf; --pv-note-ink:#33302a; --pv-note-muted:#7a715c;
-  --pv-map-bg:#20251f;
+  --pv-map-bg:#f1ebdb;
   --pv-mono:"Sarasa Mono SC","Sarasa Gothic SC","JetBrains Mono","IBM Plex Mono",Consolas,monospace;
   --pv-display:"Noto Serif SC","Source Han Serif SC",Georgia,serif;
   --pv-hand:"Kaiti SC","KaiTi","STKaiti","Noto Serif SC",serif;
   --pv-seal-font:"Kaiti SC","KaiTi","STKaiti",serif;
-  background:var(--pv-bg);color:var(--pv-ink);
-  /* 黑板粉尘：低透明度噪声覆层，给底面颗粒感（不是彩色光晕） */
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.91 0 0 0 0 0.87 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:var(--paper);color:var(--ink);
+  min-height:calc(100dvh - 64px);
+  /* 米纸纤维：极淡暖色噪声，给底面纸感（不是彩色光晕） */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.29 0 0 0 0 0.2 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-/* 板书粉笔字的厚薄：主线大字带一点干擦痕迹（中性投影，非发光） */
+/* 板书楷体的厚薄：主线大字去硬阴影（纸面减档，同 pack-plain 纪律） */
 .pv-finance .pv-mainline{border:none}
+.pv-finance .pv-mainline h1{text-shadow:none}
+.pv-finance .pv-mainline::after{box-shadow:0 8px 18px -12px rgba(90,74,51,.4),inset 0 -2px 0 rgba(90,74,51,.08)}
+.pv-finance .pv-entry{outline-color:color-mix(in srgb,var(--pv-line) 65%,transparent);box-shadow:0 22px 44px -30px rgba(90,74,51,.38),inset 0 1px 0 var(--pv-panel-hi)}
+.pv-finance .pv-glossary{box-shadow:0 18px 32px -24px rgba(90,74,51,.42),inset 0 1px 0 var(--pv-panel-hi)}
+.pv-finance .pv-glossary::before{box-shadow:inset 0 -2px 3px rgba(90,74,51,.35),0 3px 5px rgba(90,74,51,.3)}
+.pv-finance .pv-spark{box-shadow:0 12px 26px -22px rgba(90,74,51,.45)}
+.pv-finance .pv-node{box-shadow:0 8px 18px -12px rgba(90,74,51,.4),inset 0 1px 0 var(--pv-panel-hi)}
+.pv-finance .pv-map{box-shadow:inset 0 2px 12px rgba(90,74,51,.1),0 18px 38px -28px rgba(90,74,51,.4)}
+.pv-finance .pv-arrow{border-left-color:#8a5a1e}
+.pv-finance .pv-legend i{border-top-color:#8a5a1e}
+/* 速查便签：已是纸上纸（保留原米黄） */
 .pv-finance .pv-glossary{color:var(--pv-note-ink)}
 .pv-finance .pv-glossary>p{color:var(--pv-note-muted)}
 .pv-finance .pv-glossary .pv-lead{border-color:#d8cdb2}

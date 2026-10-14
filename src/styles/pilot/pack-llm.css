@@ -1,37 +1,49 @@
 /* ============================================================
-   pack · 大模型「图纸」
-   石板蓝 + 荧光青 + 等宽标签；图纸网格作真实画布（蓝图隐喻，
-   非装饰网格——模板用网格承托认知地图，规则 #32 留档）。
-   与金融 pack 同一骨架（board.css），气质层全部换掉。
+   pack · 大模型「图纸」（2026-10-11 纸面化）
+   晒图纸 + 钢青墨线 + 等宽标签：蓝图隐喻本来就是「纸上的图」，
+   格网承托概念地图（#32 留档），人格保留、世界与全站纸面统一。
+   暗石板版随单主题纸面退役（星图是全站唯一暗景）。
    ============================================================ */
 
 .pv-llm{
-  --pv-bg:#171c26; --pv-ink:#dfe5ee; --pv-accent:#5fb2c9; --pv-muted:#8b95a6;
-  --pv-line:#2c3442; --pv-panel:#1d2431; --pv-panel-hi:rgba(223,229,238,.05);
-  --pv-row-hover:rgba(223,229,238,.03);
-  --pv-tray:#202836; --pv-tray-hi:rgba(223,229,238,.07);
+  --pv-bg:var(--paper); --pv-ink:var(--ink); --pv-accent:#1e6a8c; --pv-muted:#68767f;
+  --pv-line:#d5dde5; --pv-panel:#eff4f7; --pv-panel-hi:rgba(255,255,255,.85);
+  --pv-row-hover:rgba(30,106,140,.05);
+  --pv-tray:#e8edf1; --pv-tray-hi:rgba(255,255,255,.9);
   --pv-seal:#dd8a70; /* 印章=全站语义色（已核），不随 pack 变 */
-  --pv-note:#1d2431;
-  --pv-map-bg:#151a23;
+  --pv-note:#eff4f7;
+  --pv-map-bg:#eaf0f4;
   --pv-mono:"Sarasa Mono SC","Sarasa Gothic SC","JetBrains Mono","IBM Plex Mono",Consolas,monospace;
   --pv-display:"Noto Serif SC","Source Han Serif SC",Georgia,serif;
   --pv-hand:"Noto Serif SC","Source Han Serif SC",Georgia,serif; /* 图纸不用手写体：主线走衬线 */
   --pv-seal-font:"Kaiti SC","KaiTi","STKaiti",serif;
-  background:var(--pv-bg);color:var(--pv-ink);
-  /* 图纸网格：极淡的作图画布（承托概念地图的真实网格，#32 留档） */
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23242c3a' stroke-width='1'/%3E%3C/svg%3E");
+  background:var(--paper);color:var(--ink);
+  min-height:calc(100dvh - 64px);
+  /* 晒图纸作图格：极淡蓝格网（承托概念地图，#32 留档） */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23dde5ec' stroke-width='1'/%3E%3C/svg%3E");
 }
 .pv-llm .pv-mainline h2{letter-spacing:.01em}
 .pv-llm .pv-chain span{border-style:dashed}
-/* 招牌时刻：概念图画在晒图格纸上（网格承托地图，#32 例外成立的证据就在画面上） */
+/* 招牌时刻：概念图画在晒图格纸上 */
 .pv-llm .pv-map{
   background-color:var(--pv-map-bg);
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23222b3a' stroke-width='1'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23d3dee6' stroke-width='1'/%3E%3C/svg%3E");
 }
-.pv-llm .pv-node{background:#1b2230}
+.pv-llm .pv-node{background:var(--paper)}
+.pv-llm .pv-arrow{border-left-color:#1e6a8c}
+.pv-llm .pv-legend i{border-top-color:#1e6a8c}
 /* 图纸包不用便签拟物：速查是规格卡 */
 .pv-llm .pv-glossary{transform:none;border:1px solid var(--pv-line)}
 .pv-llm .pv-glossary::before{display:none}
 .pv-llm .pv-chips span{font-family:var(--pv-mono)}
 .pv-llm .pv-chips span small{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 .pv-seg{display:block}
+
+/* 纸面减档（同 pack-plain 纪律）：骨架层的暗室重投影在这里换纸面柔影 */
+.pv-llm .pv-mainline h1{text-shadow:none}
+.pv-llm .pv-mainline::after{box-shadow:0 8px 18px -12px rgba(90,74,51,.4),inset 0 -2px 0 rgba(90,74,51,.08)}
+.pv-llm .pv-entry{outline-color:color-mix(in srgb,var(--pv-line) 65%,transparent);box-shadow:0 22px 44px -30px rgba(90,74,51,.38),inset 0 1px 0 var(--pv-panel-hi)}
+.pv-llm .pv-glossary{box-shadow:0 18px 32px -24px rgba(90,74,51,.42),inset 0 1px 0 var(--pv-panel-hi)}
+.pv-llm .pv-spark{box-shadow:0 12px 26px -22px rgba(90,74,51,.45)}
+.pv-llm .pv-node{box-shadow:0 8px 18px -12px rgba(90,74,51,.4),inset 0 1px 0 var(--pv-panel-hi)}
+.pv-llm .pv-map{box-shadow:inset 0 2px 12px rgba(90,74,51,.1),0 18px 38px -28px rgba(90,74,51,.4)}
