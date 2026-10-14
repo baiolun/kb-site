@@ -66,7 +66,6 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
 
         <section class="pv-seg">
           <div class="pv-seghead">
-            <span class="pv-step">{overview ? "02+" : "01"}</span>
             <h3>全部笔记</h3>
             <span class="pv-lead"></span>
             <span class="pv-n">{rest.length} 篇</span>
@@ -76,8 +75,6 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
               <li>
                 <span class="pv-no">{noOf(n.id)}</span>
                 <span class="pv-t"><a href={noteHref(n.id)}>{n.data.title}</a></span>
-                <span class="pv-date">{n.data.created ?? ""}</span>
-                {n.data.source && <span class="pv-src"><span class="pv-src-t">{n.data.source}</span></span>}
               </li>
             ))}
           </ul>

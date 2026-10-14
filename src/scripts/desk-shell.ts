@@ -199,10 +199,56 @@ document.addEventListener("astro:page-load", () => {
   document.documentElement.classList.add("navigated");
 });
 
+// 领域页右目录轨：从 .pv-page 的分区（总览/各节/速查）自动生成，滚动 spy 高亮当前节；
+// 只在 ≥1720px 宽屏显示（CSS 侧），窄屏不占版面
+function wirePvToc() {
+  const build = () => {
+    document.getElementById("pv-toc")?.remove();
+    const page = document.querySelector(".pv-page");
+    if (!page) return;
+    const secs: [HTMLElement, string][] = [];
+    page.querySelectorAll<HTMLElement>(".pv-entry, .pv-seg, .pv-glossary").forEach((el) => {
+      const label = el.querySelector("h2, h3")?.textContent?.trim();
+      if (!label) return;
+      if (!el.id) el.id = "pv-sec-" + secs.length;
+      secs.push([el, label]);
+    });
+    if (secs.length < 3) return;
+    const nav = document.createElement("nav");
+    nav.id = "pv-toc";
+    nav.className = "pv-toc";
+    nav.setAttribute("aria-label", "本页目录");
+    const t = document.createElement("span");
+    t.className = "pv-toc-title";
+    t.textContent = "目录";
+    nav.append(t);
+    for (const [el, label] of secs) {
+      const a = document.createElement("a");
+      a.href = "#" + el.id;
+      a.textContent = label;
+      nav.append(a);
+    }
+    document.body.append(nav);
+    const links = [...nav.querySelectorAll("a")];
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (e.isIntersecting)
+            links.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + (e.target as HTMLElement).id));
+      },
+      { rootMargin: "-15% 0px -70% 0px" },
+    );
+    secs.forEach(([el]) => io.observe(el));
+  };
+  build();
+  document.addEventListener("astro:page-load", build);
+}
+
 if (!(window as any).__deskShell) {
   (window as any).__deskShell = true;
   wireDialogs();
   wireShortcuts();
   wireKungfu();
   wireImmersive();
+  wirePvToc();
 }

@@ -27,3 +27,6 @@
 .pv-plain .pv-spark{box-shadow:0 12px 26px -22px rgba(90,74,51,.45)}
 .pv-plain .pv-node{box-shadow:0 8px 18px -12px rgba(90,74,51,.4),inset 0 1px 0 var(--pv-panel-hi)}
 .pv-plain .pv-map{box-shadow:inset 0 2px 12px rgba(90,74,51,.1),0 18px 38px -28px rgba(90,74,51,.4)}
+
+/* 手账点阵：26px 节距 5% 墨点——未主题化领域的纸面形式 */
+.pv-plain{background-image:radial-gradient(rgba(38,52,61,.05) 1px,transparent 1.5px);background-size:26px 26px}

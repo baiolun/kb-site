@@ -191,7 +191,6 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
       {segments.map((seg, si) => (
         <section class="pv-seg" id={`seg-${si + 1}`}>
           <div class="pv-seghead">
-            <span class="pv-step">{seg.step}</span>
             <h3>{seg.name}</h3>
             <span class="pv-lead"></span>
             <span class="pv-n">{seg.n}</span>
@@ -201,20 +200,9 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
               <li>
                 <span class="pv-no">{noOf(it.t)}</span>
                 <span class="pv-t"><a href={href(it.t)}>{it.t}</a></span>
-                <span class="pv-date">{dateOf(it.t)}</span>
-                <span class="pv-d">{it.d}</span>
-                {srcOf(it.t) && (
-                  <span class="pv-src"><span class="pv-src-t">{srcOf(it.t)}</span></span>
-                )}
               </li>
             ))}
           </ul>
-          {seg.next && (
-            <p class="pv-nexthint">
-              {seg.next.pre} <a href={seg.next.href}>{seg.next.label}</a>
-              {"tail" in seg.next ? seg.next.tail : ""}
-            </p>
-          )}
         </section>
       ))}
 

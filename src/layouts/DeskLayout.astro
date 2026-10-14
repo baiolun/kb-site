@@ -8,6 +8,7 @@ import { withBase, BASE } from "../lib/base";
 import DeskSearch from "../components/DeskSearch.astro";
 import { SITE_NAME, SITE_TAGLINE } from "../lib/site";
 import "../styles/desk-ui.css";
+import "../styles/type-tuner.css";
 
 interface Props { title: string; description?: string; }
 const { title, description } = Astro.props;
@@ -51,6 +52,7 @@ const ogTitle = `${title} · ${SITE_NAME}`;
     <noscript><p class="free-noscript">开启 JavaScript 可用 Ctrl K 搜索全库；当前页面内容仍可阅读。</p></noscript>
     <script>
       import "../scripts/desk-shell";
+      import "../scripts/type-tuner";
     </script>
   </body>
 </html>

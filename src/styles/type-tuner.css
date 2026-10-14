@@ -1,0 +1,12 @@
+/* 调字器（type-tuner.ts 的浮层样式）：右下角「字」按钮 + 面板 */
+#tt-btn{position:fixed;right:20px;bottom:20px;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:15px;font-weight:600;box-shadow:0 4px 14px var(--shadow);z-index:60;transition:transform var(--dur) var(--ease)}
+#tt-btn:hover{transform:translateY(-2px)}
+#tt-panel{position:fixed;right:20px;bottom:72px;width:230px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 14px 40px var(--shadow);z-index:60;display:flex;flex-direction:column;gap:10px}
+#tt-panel .tt-title{font-size:13px;letter-spacing:.1em}
+#tt-panel .tt-row{display:flex;align-items:center;gap:10px;font-size:12px}
+#tt-panel .tt-row>b{flex:none;width:60px;font-weight:500;color:var(--muted)}
+#tt-panel input[type="range"]{flex:1;accent-color:var(--blue)}
+#tt-panel select{flex:1;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--paper);font-size:12px}
+#tt-panel .tt-btns{display:flex;gap:8px;margin-top:4px}
+#tt-panel .tt-btns button{flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 0;font-size:12px;background:var(--paper);transition:background var(--dur-fast) var(--ease)}
+#tt-panel .tt-btns button:hover{background:var(--blue-pale)}

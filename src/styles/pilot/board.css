@@ -19,15 +19,15 @@
 .pv-peer{margin-left:auto}
 
 /* —— 主线区：板书大字 + 统计位 + 板擦槽 —— */
-.pv-mainline{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:30px;padding:6px 26px 24px;margin:0 -26px 30px;border:1px solid transparent}
+.pv-mainline{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 26px 28px;margin:0 -26px 30px;border:1px solid transparent;text-align:center}
 .pv-mainline::after{ /* 板擦槽：实体搁笔条，给主线一个物理基座 */
   content:"";position:absolute;left:8px;right:8px;bottom:-12px;height:9px;border-radius:3px;
   background:var(--pv-tray,var(--pv-panel));
   border-top:1px solid var(--pv-tray-hi,rgba(255,255,255,.06));
   box-shadow:0 8px 18px -8px rgba(0,0,0,.65), inset 0 -2px 0 rgba(0,0,0,.35);
 }
-.pv-mainline h1{font:700 34px/1.5 var(--pv-hand);color:var(--pv-accent);text-shadow:0 2px 0 rgba(0,0,0,.28);margin:0;letter-spacing:.02em}
-.pv-mainline .pv-meta{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);text-align:right;line-height:2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pv-mainline h1{font:var(--tuner-h1-weight,700) var(--tuner-h1-size,clamp(40px,4.6vw,54px))/1.3 var(--font);color:var(--pv-accent);margin:0;letter-spacing:.06em;text-align:var(--tuner-h1-align,center)}
+.pv-mainline .pv-meta{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);text-align:center;line-height:2;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pv-mainline .pv-meta b{color:var(--pv-ink);font-weight:700}
 
 /* —— 领域标题 —— */
@@ -64,7 +64,7 @@
 .pv-seghead .pv-n{font-family:var(--pv-mono);font-size:11.5px;color:var(--pv-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .pv-rows{list-style:none;margin:0;padding:0}
-.pv-rows li{display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:baseline;padding:14px 10px;border-bottom:1px solid color-mix(in srgb,var(--pv-line) 72%,transparent);border-radius:6px;transition:background .25s}
+.pv-rows li{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:baseline;padding:16px 10px;border-bottom:1px solid color-mix(in srgb,var(--pv-line) 72%,transparent);border-radius:6px;transition:background .25s}
 .pv-rows li:hover{background:var(--pv-row-hover,rgba(255,255,255,.028))}
 .pv-rows .pv-no{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);font-variant-numeric:tabular-nums}
 .pv-rows .pv-t{font-size:15px;font-weight:600}
@@ -143,3 +143,11 @@
   .pv-glossary{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) .56s backwards}
   .pv-map{animation:pv-rise .55s cubic-bezier(.22,1,.36,1) .2s backwards}
 }
+
+/* —— 右侧目录轨：≥1720px 宽屏出现（版心右外侧），滚动spy高亮当前节 —— */
+.pv-toc{position:fixed;right:24px;top:132px;width:180px;display:none;flex-direction:column;gap:2px;font-size:12px;z-index:5}
+@media(min-width:1720px){.pv-toc{display:flex}}
+.pv-toc-title{font-family:var(--pv-mono);font-size:10px;letter-spacing:.14em;color:var(--pv-muted);margin-bottom:6px}
+.pv-toc a{display:block;padding:5px 10px;border-left:2px solid var(--pv-line);color:var(--pv-muted);line-height:1.5;transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.pv-toc a:hover{color:var(--pv-ink)}
+.pv-toc a.active{color:var(--pv-accent);border-left-color:var(--pv-accent);font-weight:600}

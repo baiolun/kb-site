@@ -109,7 +109,6 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
       {segments.map((seg, si) => (
         <section class="pv-seg" id={`seg-${si + 2}`}>
           <div class="pv-seghead">
-            <span class="pv-step">{seg.step}</span>
             <h3>{seg.name}</h3>
             <span class="pv-lead"></span>
             <span class="pv-n">{seg.n}</span>
@@ -122,42 +121,18 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
                   <a href={href(it.t)}>{it.t}</a>
                   {DEEP.has(it.t) && <em title="已按深度定则重写为推导链式文章">深化</em>}
                 </span>
-                <span class="pv-date">{dateOf(it.t)}</span>
-                <span class="pv-d">{it.d}</span>
-                {srcOf(it.t) && (
-                  <span class="pv-src"><span class="pv-src-t">{srcOf(it.t)}</span></span>
-                )}
-                {"rel" in it && it.rel && <span class="pv-src">{it.rel}</span>}
               </li>
             ))}
           </ul>
-          {seg.spark && (
-            <div class="pv-spark">
-              <svg width="130" height="36" viewBox="0 0 130 36" aria-hidden="true">
-                <line x1="0" y1="33" x2="130" y2="33" stroke="#3a423c" stroke-width="1" stroke-dasharray="2 3" />
-                <polygon points={`${seg.spark.pts} 126,33 4,33`} fill="rgba(217,164,65,.07)" />
-                <polyline points={seg.spark.pts} fill="none" stroke="#d9a441" stroke-width="1.6" />
-                <circle cx={seg.spark.pts.split(" ").pop()!.split(",")[0]} cy={seg.spark.pts.split(" ").pop()!.split(",")[1]} r="2.4" fill="#d9a441" />
-              </svg>
-              <p class="pv-cap">{seg.spark.cap}</p>
-            </div>
-          )}
-          {seg.next && (
-            <p class="pv-nexthint">
-              {seg.next.pre} <a href={seg.next.href}>{seg.next.label}</a>
-              {"tail" in seg.next ? seg.next.tail : ""}
-            </p>
-          )}
         </section>
       ))}
 
       <section class="pv-glossary">
         <div class="pv-segline">
-          <h3>行话速查 · 链外</h3>
+          <h3>行话速查</h3>
           <span class="pv-lead"></span>
           <span class="pv-n">1 篇</span>
         </div>
-        <p>不占主线，随用随查——遇到读不懂的词，先来这里对一次暗号。</p>
         <div class="pv-chips">
           {glossary.chips.map(([w, m]) => (
             <span>{w}<small>{m}</small></span>
