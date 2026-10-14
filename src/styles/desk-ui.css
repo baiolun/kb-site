@@ -38,7 +38,9 @@
   --co-tip:#2e7d43; --co-note:#2c5e8a; --co-warning:#9a6d1a; --co-danger:#b34a3e;
 }
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{scroll-behavior:smooth}
+/* 常驻滚动条轨道：长/短页与弹层锁滚之间内容宽度恒定（实测本内核 gutter:stable
+   对视口全场景不生效，仅 overflow:scroll 保留 10px；轨道色透明故短页零视觉成本） */
+html{scroll-behavior:smooth;scrollbar-gutter:stable;overflow-y:scroll}
 h2,h3{scroll-margin-top:88px}
 body{margin:0;background:var(--desk);font:14px/1.7 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
