@@ -45,5 +45,3 @@
 /* 段落包裹层（动画延迟挂在 .pv-seg 上） */
 .pv-seg{display:block}
 
-/* 账本横线：32px 节距 5.5% 琥珀横规——账本纸隐喻，纯 CSS 零请求 */
-.pv-finance{background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(138,90,30,.055) 31px 32px)}
