@@ -80,6 +80,7 @@ const order = new Map<string, number>();
 }
 const noOf = (t: string) => String(order.get(t) ?? 0).padStart(2, "0");
 const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)).length;
+const sourceList = segments.flatMap((s) => s.items).map((it) => ({ t: it.t, src: srcOf(it.t) })).filter((x) => x.src);
 ---
 
 <DeskLayout title="金融基础 · 板书">
@@ -140,6 +141,15 @@ const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)
           <span><a href={href(glossary.note)}>{glossary.note} →</a></span>
         </div>
       </section>
+
+      <details class="pv-sources">
+        <summary>本册来源 · {sourceList.length} 条</summary>
+        <ul>
+          {sourceList.map((x) => (
+            <li><b>{x.t}</b><span>{x.src}</span></li>
+          ))}
+        </ul>
+      </details>
     </div>
   </div>
 </DeskLayout>

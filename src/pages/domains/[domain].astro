@@ -79,6 +79,15 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
             ))}
           </ul>
         </section>
+
+      <details class="pv-sources">
+        <summary>本册来源 · {list.filter((n) => n.data.source).length} 条</summary>
+        <ul>
+          {list.filter((n) => n.data.source).map((n) => (
+            <li><b>{n.data.title}</b><span>{n.data.source}</span></li>
+          ))}
+        </ul>
+      </details>
       </div>
     </div>
   </DeskLayout>

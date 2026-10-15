@@ -71,7 +71,6 @@ function selectThread(index: number) {
   if (!t) return;
   many("[data-thread]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.thread) === index)));
   byId("thread-title").textContent = t.question;
-  byId("thread-detail").textContent = t.resolved ? "已有对应的笔记。" : "还没有对应的笔记。";
   byId("thread-from").textContent = t.from;
   byId("thread-source").setAttribute("href", t.fromHref);
   const go = byId("thread-read");
