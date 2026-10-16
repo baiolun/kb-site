@@ -6,11 +6,13 @@ import DeskLayout from '../layouts/DeskLayout.astro';
 import { domainColor } from '../lib/domains';
 import { noteHref } from '../lib/noteHref';
 import adjacentData from '../data/adjacent.json';
+import statsData from '../data/stats.json';
+import previewsRaw from '../data/previews.json';
 import '../components/desk/desk.css';
 
 const notes = await getCollection('vault', (e) => e.data.collection === 'notes');
 
-// ── 书架 = 全部领域册（U4 归档并入：知识领域册 + 目录型集合册同一书架；桌面仍只推知识领域） ──
+// ── 书架（保留视图）：全部领域册（U4 归档并入：知识领域册 + 目录型集合册同一书架） ──
 const COLLECTION_DOMAINS = new Set(['考研', '项目解析', '网站']);
 const isCollectionDomain = (d: string) => /^\d{2}-/.test(d) || COLLECTION_DOMAINS.has(d);
 const byDomain = new Map<string, typeof notes>();
@@ -34,7 +36,7 @@ const shelfBooks: ShelfBook[] = [...byDomain.entries()]
   // 知识领域册在前，集合册殿后；各自按篇数降序
   .sort((a, b) => Number(isCollectionDomain(a.domain)) - Number(isCollectionDomain(b.domain)) || b.count - a.count);
 
-// ── 桌面：正在摊开的一页 = 最近更新的笔记；最近翻过 = 其后 5 篇 ──
+// ── 沉淀首页（期 3）：「读过的，都留在这里。」全部数字来自构建期真实数据，零激励装置 ──
 type NoteCard = { title: string; domain: string; date: string; href: string; color: string };
 const toCard = (n: (typeof notes)[number]): NoteCard => ({
   title: n.data.title,
@@ -43,13 +45,45 @@ const toCard = (n: (typeof notes)[number]): NoteCard => ({
   href: noteHref(n.id),
   color: domainColor(n.data.domain),
 });
-const dated = notes.filter((n) => n.data.created && !isCollectionDomain(n.data.domain)).sort((a, b) => (b.data.created ?? '').localeCompare(a.data.created ?? ''));
-const current = dated[0] ? toCard(dated[0]) : null;
+const dated = notes.filter((n) => n.data.created).sort((a, b) => (b.data.created ?? '').localeCompare(a.data.created ?? ''));
+const previews = previewsRaw as Record<string, { title?: string; excerpt?: string }>;
+// 摘要按纯文展示：剥 markdown 强调与列表符（popover 同源数据也带 md 标记）
+const plain = (s: string) => s.replace(/\*\*/g, '').replace(/^\s*[-*]\s*/, '').trim();
+const current = dated[0]
+  ? { ...toCard(dated[0]), excerpt: plain(previews[dated[0].id]?.excerpt ?? '') }
+  : null;
 const recent = dated.slice(1, 6).map(toCard);
+const since = dated.at(-1)?.data.created ?? statsData.generatedAt.slice(0, 10);
+const asOf = statsData.generatedAt.slice(0, 10);
+
+// 积累曲线：首篇所在月 → 构建当月，逐月计数（条高=相对最多月；零月画斜纹——积累允许断档）
+const months = (() => {
+  const counts = new Map<string, number>();
+  for (const n of dated) {
+    const m = (n.data.created ?? '').slice(0, 7);
+    if (m) counts.set(m, (counts.get(m) ?? 0) + 1);
+  }
+  const keys = [...counts.keys()].sort();
+  const out: { key: string; label: string; count: number }[] = [];
+  if (keys.length) {
+    const [sy, sm] = keys[0].split('-').map(Number);
+    const end = new Date(statsData.generatedAt);
+    const ey = end.getUTCFullYear();
+    const em = end.getUTCMonth() + 1;
+    for (let y = sy, m = sm; y < ey || (y === ey && m <= em); ) {
+      const key = `${y}-${String(m).padStart(2, '0')}`;
+      out.push({ key, label: `${m}月`, count: counts.get(key) ?? 0 });
+      m++;
+      if (m > 12) { m = 1; y++; }
+    }
+  }
+  const max = Math.max(1, ...out.map((o) => o.count));
+  return out.slice(-6).map((o) => ({ ...o, h: o.count > 0 ? Math.max(8, Math.round((o.count / max) * 100)) : 5 }));
+})();
 
 // ── 线索 = 相邻问题（管线聚合 adjacent.json；未点亮优先） ──
 type Adjacent = { question: string; from: string; fromHref: string; domain: string; resolved: boolean; targetHref: string | null };
-const allAdjacent = (adjacentData as { from: string; fromId: string; domain: string; question: string; resolved: boolean; targetId: string | null }[]);
+const allAdjacent = adjacentData as { from: string; fromId: string; domain: string; question: string; resolved: boolean; targetId: string | null }[];
 const threads: Adjacent[] = allAdjacent
   .slice()
   .sort((a, b) => Number(a.resolved) - Number(b.resolved))
@@ -64,24 +98,64 @@ const threads: Adjacent[] = allAdjacent
   }));
 ---
 <DeskLayout title="问野 · 研究桌">
-  <nav slot="desk-nav" aria-label="主要空间"><span class="nav-thumb" aria-hidden="true"></span><a href="#desk" data-nav="desk">桌面</a><a href="#shelf" data-nav="shelf">书架</a><a href="#threads" data-nav="threads">线索<span class="nav-dot"></span></a></nav>
-  <section class="free-view desk-view" data-view="desk" aria-labelledby="desk-title">
-    <div class="desk-heading"><h1 id="desk-title" tabindex="-1">今天，从一个问题开始。</h1><button class="desk-search" data-action="search"><Icon name="lucide:search"/><span>找一篇笔记，或一个想法</span><kbd>Ctrl K</kbd></button></div>
-    <div class="desk-top">
+  <nav slot="desk-nav" aria-label="主要空间"><span class="nav-thumb" aria-hidden="true"></span><a href="#home" data-nav="home">沉淀</a><a href="#shelf" data-nav="shelf">书架</a><a href="#threads" data-nav="threads">线索<span class="nav-dot"></span></a></nav>
+
+  <section class="free-view home-view" data-view="home" aria-labelledby="home-title">
+    <div class="intro" data-anim style="--i:0">
+      <p class="eyebrow">截至 {asOf} · 从 {since} 起</p>
+      <h1 id="home-title" tabindex="-1">读过的，都留在这里。</h1>
+      <p class="lede"><span><b id="n-notes">0</b> 篇沉淀</span><span class="sep"></span><span><b id="n-domains">0</b> 个领域</span><span class="sep"></span><span><b id="n-edges">0</b> 条连接</span></p>
+    </div>
+    <div class="bento">
       {current && (
-      <article class="open-paper" style={`--c:${current.color}`}>
-        <div class="paper-copy"><div class="paper-caption"><span></span>最近更新的这一页</div><h2>{current.title}</h2><p>{current.domain} · {current.date}</p><a class="ink-button" href={current.href}>打开这篇<Icon name="lucide:arrow-right"/></a></div>
+      <article class="b-card b-hero" data-anim style={`--c:${current.color};--i:1`}>
+        <div class="b-head"><span>最近沉淀</span><span class="dot" aria-hidden="true"></span><span>{current.domain}</span><span class="right">{current.date}</span></div>
+        <h2>{current.title}</h2>
+        {current.excerpt && <p class="abs">{current.excerpt}…</p>}
+        <div class="b-foot"><span>{statsData.notes} 篇中的最新一篇</span><a class="go" data-vt href={current.href}>打开这篇 →</a></div>
       </article>
       )}
-      <aside class="scratchpad"><div class="scratchpad-head"><Icon name="lucide:pen-line"/><h2>还没想通的事</h2></div><div class="scratch-questions">{threads.slice(0,3).map((t,i)=><a href="#threads" data-thread-pick={i}><span class="unfinished-dot"></span><span>{t.question}</span><Icon name="lucide:arrow-right"/></a>)}</div><a href="#threads" class="scratch-link">沿着这些线索走<Icon name="lucide:arrow-right"/></a></aside>
+      {months.length > 0 && (
+      <article class="b-card b-wide" data-anim style="--c:#2C7A9E;--i:2">
+        <div class="b-head"><span>积累曲线</span><span class="right">{statsData.notes} 篇</span></div>
+        <div class="bars" id="home-bars" aria-hidden="true">{months.map((m) => <i class:list={m.count === 0 ? ['zero'] : []} style={`--h:${m.h}%`}></i>)}</div>
+        <div class="bars-x">{months.map((m) => <span>{m.label}</span>)}</div>
+        <p class="b-cap">{months.map((m) => m.count).join(' · ')}</p>
+      </article>
+      )}
+      <article class="b-card b-wide" data-anim style="--c:#5A6B96;--i:3">
+        <div class="b-head"><span>领域分布</span><span class="right">{shelfBooks.length} 个领域</span></div>
+        <div class="cluster">{shelfBooks.map((b) => <a href={b.href} class:list={isCollectionDomain(b.domain) ? ['is-collection'] : []} style={`--c:${b.color}`}><i class="dot" aria-hidden="true"></i>{b.title}<b>{b.count}</b></a>)}</div>
+        <p class="b-cap">学习路径 / MoC / 考研 / 生活常识 也在架上 —— <a href="#shelf">打开书架 →</a></p>
+      </article>
+      {recent.length > 0 && (
+      <article class="b-card b-s5" data-anim style="--c:#6D5BD0;--i:4">
+        <div class="b-head"><span>最近翻过</span><span class="right">{recent.length}</span></div>
+        <ul class="mini">{recent.map((n) => <li><a data-vt href={n.href}><i class="d" style={`--dc:${n.color}`}></i><span class="n">{n.title}</span><span class="t">{n.date}</span></a></li>)}</ul>
+      </article>
+      )}
+      {threads.length > 0 && (
+      <article class="b-card b-s3" data-anim style="--c:#B0801F;--i:5">
+        <div class="b-head"><span>还没想通的事</span><span class="right">全库 {threads.length} 条</span></div>
+        <ul class="mini">{threads.slice(0, 4).map((t, i) => <li><a href="#threads" data-thread-pick={i}><i class="d" style="--dc:#B0801F"></i><span class="n">{t.question}</span><span class="t">{t.resolved ? '已点亮' : '未点亮'}</span></a></li>)}</ul>
+      </article>
+      )}
+      <article class="b-card b-s4" data-anim style="--c:#3B72C4;--i:6">
+        <div class="b-head"><span>知识连接</span><span class="right">{statsData.edges} 条</span></div>
+        <p class="b-big" style="margin-top:16px"><span id="n-edges2">0</span><small>条连接</small></p>
+        <p class="b-cap" style="margin-top:12px"><a href={withBase('/graph/')}>打开星图 →</a></p>
+      </article>
+      <section class="ledger" data-anim style="--i:7">
+        <div class="ledger-head"><h2>按时间沉淀</h2><span class="n">最近 {Math.min(dated.length, 10)} 篇</span><a href="#shelf">全部 {statsData.notes} 篇 →</a></div>
+        <div class="cols">{dated.slice(0, 10).map((n) => <a class="row" data-vt href={noteHref(n.id)}><i class="d" style={`--dc:${domainColor(n.data.domain)}`}></i><span class="t">{n.data.title}</span><span class="g">{n.data.domain}</span><span class="m">{n.data.created ?? ''}</span></a>)}</div>
+      </section>
     </div>
-    <section class="recent-shelf"><div class="section-bar"><h2>最近翻过</h2><a href="#shelf">去书架看看<Icon name="lucide:arrow-right"/></a></div><div class="book-strip">{recent.map((n,i)=><a class="book-tile" href={n.href} style={`--c:${n.color};--i:${i}`}><div class="book-tile-title"><h3>{n.title}</h3><Icon name="lucide:arrow-right"/></div><p>{n.domain} · {n.date}</p></a>)}</div></section>
   </section>
 
   <section class="free-view shelf-view" data-view="shelf" hidden aria-labelledby="shelf-title"><div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">把看过的，放在手边。</h1></div><div class="shelf-controls"><label class="shelf-search field"><Icon name="lucide:search"/><input id="shelf-query" type="search" aria-label="在书架内查找" placeholder="在书架内查找"/></label></div><p class="shelf-count" id="shelf-count" role="status">{shelfBooks.length} 个领域</p><div class="shelf-books">{shelfBooks.map((b,i)=><a class:list={["shelf-book",{ "is-collection": isCollectionDomain(b.domain) }]} href={b.href} data-book-domain={b.domain} data-book-match={`${b.title}`} style={`--c:${b.color};--i:${i}`}><span class="cover-head" aria-hidden="true"></span><h2 class="cover-title">{b.title}</h2><span class="cover-meta"><b>{b.count} 篇</b><i>最近更新 {b.latest || "—"}</i></span></a>)}</div><div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，再试一次。</p><button class="ink-button" data-action="clear-shelf">清空搜索</button></div></section>
 
   <section class="free-view threads-view" data-view="threads" hidden aria-labelledby="threads-title"><div class="threads-heading"><h1 id="threads-title" tabindex="-1">让好奇心，接着往下走。</h1></div><div class="thread-workspace"><div class="thread-rail" role="group" aria-label="选择问题">{threads.map((t,i)=><button data-thread={i} aria-pressed={i===0?'true':'false'}><span>{t.domain}</span><strong>{t.question}</strong><Icon name="lucide:arrow-right"/></button>)}</div><article class="thread-board"><h2 id="thread-title">{threads[0]?.question}</h2><div class="thread-connection"><a class="connection-book" id="thread-source" href={threads[0]?.fromHref}><Icon name="lucide:book-open"/><span>来自「<span id="thread-from">{threads[0]?.from}</span>」</span><Icon name="lucide:arrow-right"/></a><span class="connection-line" aria-hidden="true"></span><a class="ink-button" id="thread-read" href={threads[0]?.targetHref ?? threads[0]?.fromHref}>{threads[0]?.resolved ? '打开点亮的笔记' : '回到来源笔记'}<Icon name="lucide:arrow-right"/></a></div><div class="thread-links"><span class="thread-links-label">相邻的线索</span><div class="thread-links-row" id="thread-links">{threads.slice(1).map((t,i)=><button class="chip" data-thread-pick={i+1}><span class="unfinished-dot"></span><span>{t.question}</span></button>)}</div></div></article></div></section>
 
-  <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks,recent,current,threads}).replace(/</g,'\\u003c')}/>
+  <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks,recent,current,threads,totals:{notes:statsData.notes,domains:statsData.domains,edges:statsData.edges}}).replace(/</g,'\\u003c')}/>
   <script>import '../components/desk/free';</script>
 </DeskLayout>

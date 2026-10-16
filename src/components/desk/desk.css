@@ -1,112 +1,146 @@
-/* desk.css — 研究桌页（三视图）页级样式（U1 从 free.css 拆出；2026-10-11 书脊封面+动效轮）
-   视觉冻结（N3）：只随 token 换纸面色值，不动形态。
-   动效纪律：单一缓动 var(--ease)；微交互≤200ms、视图切换≤320ms、错峰 45ms/步封顶 6 张；
-   全部包 prefers-reduced-motion:no-preference，系统减弱动效时直接到位。 */
+/* desk.css — 研究桌页级样式（沉淀 / 书架 / 线索三视图；期 3 首页=沉淀改版）
+   沉淀视图语言来自 .redesign/proto/direction-v3.html（维护者拍板方向）：微染卡 + 隐形栅格 + 纯事实叙事。
+   动效纪律（长规划 §1）：按下有回声 / 首次有出场（总长 ≤600ms、换页不重播）/ 数据有生长（≤800ms 一次）；
+   全部数值走 tokens.css（L1/L2），单一缓动 var(--ease)；reduced-motion 直接到位。 */
 .free-view{max-width:1472px;padding:24px 5% 28px;margin:auto}
-.desk-heading{display:flex;justify-content:space-between;align-items:center;gap:25px;margin:14px 0 34px}
-.desk-heading h1,.shelf-heading h1,.threads-heading h1{font-size:32px;line-height:1.45;letter-spacing:-1.1px}
-.desk-heading h1:focus,.shelf-heading h1:focus,.threads-heading h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 对 h1 编程聚焦用于读屏播报视图切换，非交互元素；交互元素焦点环不受影响 */
-.desk-search{width:300px;min-height:46px;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--small-radius);text-align:left;color:var(--muted);font-size:12px;background:var(--paper)}
-.desk-search kbd{margin-left:auto;font:10px var(--mono);color:var(--muted)}
-.desk-search svg{width:16px;height:16px}
-.desk-top{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:28px;align-items:stretch}
-.open-paper{position:relative;display:grid;grid-template-columns:minmax(0,1fr);border-radius:var(--r-lg);border:1px solid color-mix(in oklab,var(--c,var(--blue)) 15%,var(--line));background:linear-gradient(158deg,color-mix(in oklab,var(--c,var(--blue)) var(--card-tint),var(--surface)),color-mix(in oklab,var(--c,var(--blue)) var(--card-tint-2),var(--surface)));box-shadow:var(--sh-1);min-width:0;isolation:isolate}
-.paper-copy{padding:38px 40px 42px;position:relative;z-index:2}
-.paper-caption{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.paper-caption>span{width:6px;height:6px;background:var(--blue);border-radius:50%}
-.paper-copy h2{font-size:34px;line-height:1.5;letter-spacing:-1.2px;margin:22px 0 14px}
-.paper-copy>p{font-size:13px;line-height:1.9;color:var(--muted)}
-/* 期 1：右侧「纸叠 + 书签带」装饰已拆（真机上占 55% 空板，属无存在理由的装饰） */
-.scratchpad{position:relative;background:color-mix(in srgb,var(--yellow) 58%,var(--paper));border:1px solid color-mix(in srgb,var(--yellow-line) 55%,var(--line));border-radius:16px;padding:28px 23px 22px;box-shadow:4px 10px 24px var(--shadow);transform:rotate(.6deg)}
-.scratchpad-head{display:flex;align-items:center;gap:8px}
-.scratchpad-head h2{font-size:17px;letter-spacing:-.6px}
-.scratchpad-head>svg{width:16px;height:16px}
-.scratch-questions{margin-top:18px}
-.scratch-questions>a{display:flex;gap:10px;padding:14px 18px 14px 0;border-top:1px solid var(--yellow-line);font-size:13px;line-height:1.8;position:relative}
-.scratch-questions>a>span:nth-child(2){flex:1;text-wrap:balance}
-.unfinished-dot{width:8px;height:8px;flex:none;margin-top:8px;border:1.2px solid var(--ink);border-radius:50%}
-.scratch-questions svg{position:absolute;right:0;top:16px;width:13px;height:13px;opacity:.65}
-.scratch-link{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:11px}
-.scratch-link svg{width:14px;height:14px}
-.recent-shelf{margin-top:36px}
-.section-bar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
-.section-bar h2{font-size:17px}
-.section-bar>a{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
-.section-bar svg{width:14px;height:14px}
-/* 最近翻过：纸卡 + 领域色书签条（条随 hover 伸宽=书被抽出一点） */
-.book-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-/* 小卡 = 领域色 6% 染纸 + 同色细边：柔和但与桌面底色可分；标题上、元数据沉底，纵向留白撑比例 */
-a.book-tile{position:relative;display:flex;flex-direction:column;min-height:118px;background:linear-gradient(158deg,color-mix(in oklab,var(--c,var(--blue)) var(--card-tint),var(--surface)),color-mix(in oklab,var(--c,var(--blue)) var(--card-tint-2),var(--surface)));border:1px solid color-mix(in oklab,var(--c,var(--blue)) 15%,var(--line));border-radius:var(--r-md);padding:18px 18px 15px 20px;box-shadow:var(--sh-1);transition:transform var(--dur-short4) var(--ease),box-shadow var(--dur-short4) var(--ease),border-color var(--dur-short4) var(--ease)}
-a.book-tile:hover{transform:translateY(-3px);box-shadow:var(--sh-2);border-color:color-mix(in oklab,var(--c,var(--blue)) 28%,var(--line))}
-a.book-tile:active{transform:translateY(-1px) scale(.995)}
-.book-tile-title{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
-.book-tile-title h3{font-size:15px;letter-spacing:-.2px}
-.book-tile-title svg{margin-left:auto;flex:none;width:14px;height:14px;color:color-mix(in srgb,var(--c,var(--blue)) 65%,var(--ink))}
-.book-tile>p{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:auto}
+
+/* ── 沉淀视图 ── */
+.intro{padding:10px 0 22px}
+.eyebrow{font:11px/1 var(--mono);color:var(--ink-3);letter-spacing:.08em}
+.intro h1{font-size:clamp(25px,2.3vw,33px);line-height:1.36;font-weight:var(--w-strong);letter-spacing:-.022em;margin-top:12px}
+.intro h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 对 h1 编程聚焦用于读屏播报视图切换，非交互元素；交互元素焦点环不受影响 */
+.intro .lede{margin-top:12px;color:var(--ink-2);font-size:13.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.intro .lede b{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.intro .sep{width:3px;height:3px;border-radius:50%;background:var(--line-strong)}
+/* 隐形栅格：12 列视觉上不出现，卡片按内容跨列（7/5、5/3/4） */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;grid-auto-flow:dense}
+/* 卡 = 微染渐变 + 1px 领域边 + 内高光柔影（只负责浮起）；色随内容身份，工具卡走中性面 */
+.b-card{position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:var(--r-lg);padding:24px;grid-column:span 4;background:linear-gradient(158deg,color-mix(in oklab,var(--c,var(--domain-default)) var(--card-tint),var(--surface)),color-mix(in oklab,var(--c,var(--domain-default)) var(--card-tint-2),var(--surface)));border:1px solid color-mix(in oklab,var(--c,var(--domain-default)) 15%,var(--line));box-shadow:var(--sh-1);transition:transform var(--dur-short4) var(--ease),box-shadow var(--dur-short4) var(--ease),border-color var(--dur-short4) var(--ease)}
+a.b-card{color:inherit}
+a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--c,var(--domain-default)) 26%,var(--line));box-shadow:var(--sh-2)}
+.b-card:active{transform:translateY(-1px) scale(.995)}
+.b-hero{grid-column:span 7;grid-row:span 2;padding:30px 30px 26px}
+.b-wide{grid-column:span 5}
+.b-s5{grid-column:span 5}.b-s4{grid-column:span 4}.b-s3{grid-column:span 3}
+.b-head{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+.b-head .dot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--domain-default));box-shadow:0 0 0 3px color-mix(in oklab,var(--c,var(--domain-default)) 16%,transparent)}
+.b-head .right{margin-left:auto;font-family:var(--mono);font-size:11.5px}
+.b-hero h2{font-size:clamp(24px,2.1vw,30px);line-height:1.42;font-weight:var(--w-strong);letter-spacing:-.02em;margin:20px 0 0;max-width:19ch}
+.b-hero .abs{margin-top:16px;font-size:13.5px;line-height:1.9;color:var(--ink-2);max-width:52ch}
+.b-foot{margin-top:auto;padding-top:24px;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--ink-3)}
+.b-foot .go{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--c,var(--brand));border:1px solid color-mix(in oklab,var(--c,var(--brand)) 30%,transparent);background:color-mix(in oklab,var(--c,var(--brand)) 8%,transparent);padding:8px 14px;border-radius:999px;transition:background var(--dur-press) var(--ease),transform var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease)}
+.b-foot .go:hover{background:color-mix(in oklab,var(--c,var(--brand)) 15%,transparent);color:inherit}
+.b-foot .go:active{transform:scale(.97)}
+/* 积累曲线：条高=相对值、零月斜纹（积累允许断档）；D4 数据有生长 800ms 一次性 */
+.bars{display:flex;align-items:flex-end;gap:10px;height:96px;margin-top:22px}
+.bars i{flex:1;border-radius:6px 6px 3px 3px;background:color-mix(in oklab,var(--c,var(--brand)) 50%,var(--surface));height:var(--h)}
+.bars i.zero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 8%,transparent) 0 3px,transparent 3px 7px)}
+.bars-x{display:flex;gap:10px;margin-top:9px}
+.bars-x span{flex:1;text-align:center;font:11px var(--mono);color:var(--ink-3)}
+.b-cap{margin-top:14px;font-size:11.5px;color:var(--ink-3);line-height:1.8}
+.b-cap a{color:var(--brand)}
+/* 领域分布：事实 chips（集合册虚线边区分）；色随内容身份 */
+.cluster{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.cluster a{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font-size:12.5px;color:var(--ink-2);background:color-mix(in oklab,var(--c,var(--domain-default)) 10%,var(--surface));border:1px solid color-mix(in oklab,var(--c,var(--domain-default)) 20%,transparent);transition:background var(--dur-press) var(--ease),color var(--dur-press) var(--ease)}
+.cluster a:hover{background:color-mix(in oklab,var(--c,var(--domain-default)) 18%,var(--surface));color:var(--ink)}
+.cluster a b{font-family:var(--mono);font-weight:600;color:var(--ink);opacity:.7;font-size:11.5px}
+.cluster a.is-collection{border-style:dashed;opacity:.88}
+.cluster .dot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--domain-default))}
+/* 小卡列表（最近翻过 / 还没想通的事） */
+.mini{list-style:none;margin:14px 0 0;padding:0;display:grid}
+.mini li+li{border-top:1px solid color-mix(in oklab,var(--c,var(--domain-default)) 13%,var(--line))}
+.mini a{display:flex;align-items:baseline;gap:9px;padding:10px 0;font-size:13px;color:var(--ink-2);transition:color var(--dur-press) var(--ease)}
+.mini a:hover{color:var(--ink)}
+.mini .d{width:6px;height:6px;border-radius:50%;background:var(--dc,var(--domain-default));flex:none;transform:translateY(-2px)}
+.mini .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .t{margin-left:auto;font:11px var(--mono);color:var(--ink-3);flex:none}
+.b-big{font:600 30px var(--mono);letter-spacing:-.02em;line-height:1;margin:0}
+.b-big small{font:400 12px var(--mono);color:var(--ink-3);margin-left:6px;letter-spacing:0}
+/* 按时间沉淀：连续清单（无卡片框，页面"摊开"的部分） */
+.ledger{grid-column:1/-1;margin-top:26px;padding-top:28px;border-top:1px solid var(--line)}
+.ledger-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.ledger-head h2{font-size:15px;font-weight:var(--w-head)}
+.ledger-head .n{font:11.5px var(--mono);color:var(--ink-3)}
+.ledger-head a{margin-left:auto;font-size:12.5px;color:var(--brand)}
+.ledger .cols{columns:2;column-gap:44px}
+a.row{break-inside:avoid;display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:inherit}
+a.row:hover .t{color:var(--brand)}
+a.row .d{width:7px;height:7px;border-radius:50%;background:var(--dc,var(--domain-default));flex:none;transform:translateY(-2px)}
+a.row .t{font-size:13.5px;color:var(--ink);transition:color var(--dur-press) var(--ease);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.row .m{margin-left:auto;font:11px var(--mono);color:var(--ink-3);flex:none}
+a.row .g{font-size:11px;color:var(--ink-3);flex:none;width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ── 书架视图 ── */
 .shelf-heading{margin:14px 0 30px}
+.shelf-heading h1{font-size:32px;line-height:1.45;letter-spacing:-1.1px}
+.shelf-heading h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 对 h1 编程聚焦用于读屏播报视图切换，非交互元素；交互元素焦点环不受影响 */
 .shelf-controls{display:flex;align-items:center;justify-content:flex-end}
 /* 输入场本体走壳层 .field（期 2 统一：唯一下划线输入形态）；这里只留栏位布局 */
 .shelf-search{max-width:240px;width:100%}
-.shelf-count{font-size:11px;color:var(--muted);margin:18px 0}
+.shelf-count{font-size:11px;color:var(--ink-3);margin:18px 0}
 .shelf-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px}
-/* 册 = 封面朝外的书：竖版 5:7、领域色 10% 染纸、书头带+装订边内影，hover 抽书（个人站书架通行做法） */
-a.shelf-book{position:relative;display:flex;flex-direction:column;aspect-ratio:5/7;background:linear-gradient(158deg,color-mix(in oklab,var(--c,var(--blue)) var(--card-tint),var(--surface)),color-mix(in oklab,var(--c,var(--blue)) var(--card-tint-2),var(--surface)));border:1px solid color-mix(in oklab,var(--c,var(--blue)) 18%,var(--line));border-radius:var(--r-md);padding:20px 18px 16px;box-shadow:var(--sh-1);color:inherit;text-decoration:none;transition:transform var(--dur-short4) var(--ease),box-shadow var(--dur-short4) var(--ease),border-color var(--dur-short4) var(--ease)}
+/* 册 = 封面朝外的书：竖版 5:7、领域色染纸、书头带+装订边内影，hover 抽书（个人站书架通行做法） */
+a.shelf-book{position:relative;display:flex;flex-direction:column;aspect-ratio:5/7;background:linear-gradient(158deg,color-mix(in oklab,var(--c,var(--brand)) var(--card-tint),var(--surface)),color-mix(in oklab,var(--c,var(--brand)) var(--card-tint-2),var(--surface)));border:1px solid color-mix(in oklab,var(--c,var(--brand)) 18%,var(--line));border-radius:var(--r-md);padding:20px 18px 16px;box-shadow:var(--sh-1);color:inherit;text-decoration:none;transition:transform var(--dur-short4) var(--ease),box-shadow var(--dur-short4) var(--ease),border-color var(--dur-short4) var(--ease)}
 a.shelf-book::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;border-radius:12px 0 0 12px;background:linear-gradient(90deg,rgba(0,0,0,.14),rgba(0,0,0,.03));pointer-events:none}
-a.shelf-book:hover{transform:translateY(-6px);box-shadow:var(--sh-2);border-color:color-mix(in oklab,var(--c,var(--blue)) 30%,var(--line))}
+a.shelf-book:hover{transform:translateY(-6px);box-shadow:var(--sh-2);border-color:color-mix(in oklab,var(--c,var(--brand)) 30%,var(--line))}
 a.shelf-book:active{transform:translateY(-2px) scale(.99)}
-.cover-head{width:38px;height:7px;border-radius:4px;background:var(--c,var(--blue));flex:none}
+.cover-head{width:38px;height:7px;border-radius:4px;background:var(--c,var(--brand));flex:none}
 .cover-title{font-size:17px;line-height:1.55;font-weight:var(--w-head);letter-spacing:-.3px;margin:14px 0 0;text-wrap:balance;color:var(--ink)}
 .cover-meta{margin-top:auto;display:flex;flex-direction:column;gap:2px;font-size:11px}
 .cover-meta b{font-family:var(--mono);font-weight:600;color:var(--ink);opacity:.82}
-.cover-meta i{font-style:normal;color:var(--muted)}
+.cover-meta i{font-style:normal;color:var(--ink-3)}
 /* 集合册（目录型）：第二道书头带 + 纸感淡化，与知识领域册区分 */
-.shelf-book.is-collection{background:color-mix(in srgb,var(--c,var(--blue)) 5%,var(--paper))}
-.shelf-book.is-collection .cover-head{box-shadow:0 11px 0 -4px color-mix(in srgb,var(--c,var(--blue)) 45%,var(--paper))}
+.shelf-book.is-collection{background:color-mix(in srgb,var(--c,var(--brand)) 5%,var(--surface))}
+.shelf-book.is-collection .cover-head{box-shadow:0 11px 0 -4px color-mix(in srgb,var(--c,var(--brand)) 45%,var(--surface))}
 
 /* ── 线索视图 ── */
 .threads-heading{display:flex;align-items:center;justify-content:space-between;gap:30px;margin:14px 0 35px}
+.threads-heading h1{font-size:32px;line-height:1.45;letter-spacing:-1.1px}
+.threads-heading h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 编程聚焦同上 */
 .thread-workspace{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px}
 .thread-rail{display:grid;gap:16px;align-content:start}
-.thread-rail button{text-align:left;padding:23px;display:grid;grid-template-columns:1fr 15px;gap:10px;border:1px solid var(--line);border-radius:var(--small-radius);color:var(--muted);transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
+.thread-rail button{text-align:left;padding:23px;display:grid;grid-template-columns:1fr 15px;gap:10px;border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink-3);transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),background-color var(--dur-press) var(--ease),box-shadow var(--dur-press) var(--ease)}
 .thread-rail button>span{font-size:11px;grid-column:1/-1}
 .thread-rail button>strong{font-size:14px;line-height:1.9;font-weight:var(--w-aux);text-wrap:balance}
 .thread-rail button>svg{width:14px;height:14px}
-.thread-rail button:hover{color:var(--blue);border-color:var(--blue)}
+.thread-rail button:hover{color:var(--brand);border-color:var(--brand)}
 .thread-rail button:active{transform:scale(.99)}
 .thread-rail button[aria-pressed='true']{background:var(--yellow);border-color:var(--yellow-line);color:var(--ink);box-shadow:var(--sh-1)}
-.thread-board{padding:36px 42px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
-.small-ring{width:7px;height:7px;border-radius:50%;border:1px solid var(--blue)}
+.thread-board{padding:36px 42px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);max-width:880px}
 .thread-board>h2{font-size:28px;line-height:1.65;margin:23px 0 14px;max-width:660px;text-wrap:balance}
 .thread-links{display:flex;align-items:center;gap:14px;margin-top:26px;padding-top:20px;border-top:1px dotted var(--line)}
-.thread-links-label{font-size:11px;color:var(--muted);flex:none}
+.thread-links-label{font-size:11px;color:var(--ink-3);flex:none}
 .thread-links-row{display:flex;gap:10px;flex-wrap:wrap}
-/* 胶囊 chip 本体在壳层 desk-ui.css（期 2 统一：线索切换/打卡/时长同族）；这里只留点径覆盖 */
+/* 胶囊 chip 本体在壳层 desk-ui.css（期 2 统一）；这里只留点径覆盖 */
 .chip .unfinished-dot{width:6px;height:6px;margin-top:0}
-.thread-board>p{font-size:14px;color:var(--muted);line-height:2;max-width:620px}
-.thread-board{max-width:880px}
+.unfinished-dot{width:8px;height:8px;flex:none;margin-top:8px;border:1.2px solid var(--ink);border-radius:50%}
 .thread-connection{display:flex;align-items:center;margin:30px 0 0;gap:0;flex-wrap:wrap}
 .connection-line{width:56px;min-width:20px;height:1px;position:relative;border-top:2px dotted var(--line)}
-.connection-line:after{content:'';width:5px;height:5px;border:1px solid var(--blue);border-radius:50%;position:absolute;top:-4px;left:45%;background:var(--paper)}
-.connection-book{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--blue-pale);padding:20px 18px;border-radius:var(--small-radius);font-size:13px;color:var(--blue)}
-.connection-book:hover{color:var(--blue-dark)}
+.connection-line:after{content:'';width:5px;height:5px;border:1px solid var(--brand);border-radius:50%;position:absolute;top:-4px;left:45%;background:var(--surface)}
+.connection-book{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--brand-soft);padding:20px 18px;border-radius:var(--r-sm);font-size:13px;color:var(--brand)}
+.connection-book:hover{color:var(--brand-strong)}
 .connection-book>svg:last-child{width:13px;height:13px}
 
 /* 页级响应式（壳的断点在 desk-ui.css） */
-@media(min-width:1600px){.free-view{padding-top:35px}.desk-top{grid-template-columns:minmax(0,1fr) 310px;gap:33px}.paper-copy{padding:36px 40px 38px}.paper-copy h2{font-size:36px}}
-@media(max-width:1150px){.free-view{padding-left:4%;padding-right:4%}.desk-top{grid-template-columns:minmax(0,1fr) 250px;gap:23px}.paper-copy{padding:30px 26px}.paper-copy h2{font-size:27px}.paper-copy>p{font-size:12px}.scratchpad{padding:26px 20px 20px}.scratchpad-head h2{font-size:15px}.scratch-questions>a{font-size:12px;padding:13px 0}.desk-search{width:265px;font-size:11px}.book-strip{gap:18px}.thread-workspace{grid-template-columns:250px minmax(0,1fr);gap:24px}.thread-board{padding:30px}.thread-board>h2{font-size:24px}.shelf-book{grid-template-columns:84px minmax(0,1fr)}.shelf-book-info{padding:20px}.shelf-book h2{font-size:17px}}
-@media(max-width:900px){.desk-heading{align-items:flex-start;flex-direction:column;gap:18px;margin-bottom:25px}.desk-heading h1,.shelf-heading h1,.threads-heading h1{font-size:29px}.desk-search{width:100%;max-width:460px}.desk-top{grid-template-columns:minmax(0,1fr) 225px;gap:20px}.open-paper{grid-template-columns:1fr}.paper-copy{padding:26px}.paper-copy h2{font-size:28px}.scratchpad{padding:25px 17px}.scratch-questions>a{font-size:12px}.book-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.shelf-books{grid-template-columns:1fr}.shelf-book{grid-template-columns:84px minmax(0,1fr);min-height:210px}.shelf-book-info{padding:24px}.shelf-book h2{font-size:20px}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:12px}.thread-rail button>svg{display:none}.threads-heading{display:block}}
-@media(max-width:600px){.free-view{padding:18px 5% 30px}.desk-heading{margin-top:5px;margin-bottom:23px;gap:19px}.desk-heading h1,.shelf-heading h1,.threads-heading h1{font-size:26px;letter-spacing:-1px}.desk-search{min-height:44px;font-size:11px;padding:9px 13px}.desk-top{grid-template-columns:1fr;gap:30px}.paper-copy{padding:24px}.paper-copy h2{font-size:26px;line-height:1.55;letter-spacing:-1.2px}.paper-copy>p{font-size:12px}.paper-caption{font-size:10px}.paper-copy .ink-button{font-size:11px;min-height:43px}.scratchpad{transform:rotate(.4deg);padding:22px 24px}.scratchpad-head h2{font-size:17px}.scratch-questions{margin-top:15px}.scratch-questions>a{font-size:13px;padding:15px 0}.scratch-link{min-height:35px;margin-top:10px}.recent-shelf{margin-top:30px}.section-bar h2{font-size:17px}.section-bar>a{font-size:10px}.book-strip{gap:20px 15px}.book-tile{padding:14px 14px 11px 22px}.book-tile-title{margin-top:0;gap:4px;align-items:start}.book-tile-title h3{font-size:12px;line-height:1.8}.book-tile-title svg{width:12px;height:12px;margin-top:4px}.book-tile>p{font-size:10px}.shelf-heading{margin-top:5px;margin-bottom:23px}.shelf-books{gap:20px}.shelf-book{grid-template-columns:72px minmax(0,1fr);min-height:190px}.spine-title{font-size:13px;letter-spacing:.28em}.shelf-book-info{padding:20px}.shelf-book h2{font-size:19px}.thread-rail{grid-template-columns:1fr;gap:10px}.thread-rail button{grid-template-columns:58px minmax(0,1fr) 15px;align-items:center;padding:15px;gap:10px}.thread-rail button>span{grid-column:1;font-size:9px}.thread-rail button>strong{grid-column:2;font-size:12px}.thread-rail button>svg{display:block;grid-column:3;width:12px;height:12px}.thread-board{padding:24px}.thread-board>h2{font-size:23px;letter-spacing:-.8px;margin:20px 0 13px}.thread-board>p{font-size:13px}.connection-book{padding:15px 10px;gap:6px;font-size:11px;min-width:0}.connection-book>svg:first-child{width:15px;height:15px}.connection-book>svg:last-child{display:none}.connection-line{width:30px}.thread-board .ink-button{font-size:12px;gap:12px}}
+@media(min-width:1600px){.free-view{padding-top:32px}}
+@media(max-width:1150px){.thread-workspace{grid-template-columns:250px minmax(0,1fr);gap:24px}.thread-board{padding:30px}.thread-board>h2{font-size:24px}}
+@media(max-width:1080px){.b-hero,.b-wide{grid-column:span 12}.b-s5,.b-s3,.b-s4{grid-column:span 6}.b-hero{grid-row:auto}}
+@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.shelf-books{grid-template-columns:1fr}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:12px}.thread-rail button>svg{display:none}.threads-heading{display:block}}
+@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.intro h1{font-size:26px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}}
+@media(max-width:600px){.shelf-heading{margin-top:5px;margin-bottom:23px}.shelf-heading h1,.threads-heading h1{font-size:26px;letter-spacing:-1px}.shelf-books{gap:20px}.thread-rail{grid-template-columns:1fr;gap:10px}.thread-rail button{grid-template-columns:58px minmax(0,1fr) 15px;align-items:center;padding:15px;gap:10px}.thread-rail button>span{grid-column:1;font-size:9px}.thread-rail button>strong{grid-column:2;font-size:12px}.thread-rail button>svg{display:block;grid-column:3;width:12px;height:12px}.thread-board{padding:24px}.thread-board>h2{font-size:23px;letter-spacing:-.8px;margin:20px 0 13px}.connection-book{padding:15px 10px;gap:6px;font-size:11px;min-width:0}.connection-book>svg:first-child{width:15px;height:15px}.connection-book>svg:last-child{display:none}.connection-line{width:30px}.thread-board .ink-button{font-size:12px;gap:12px}}
 
-/* 视图出场：书架册卡 45ms/步错峰（封顶 6 张），线索/桌面保持块级错峰；
-   View Transition 进行中（html.vt-running）全部关闭避免双重动效；reduce-motion 直接到位 */
+/* 出场动效（D5 首次有出场：错峰 60ms/项、位移 ≤12px、总长 ≤600ms；ClientRouter 回访（html.navigated）
+   与 reduced-motion 直接落定，不重播；View Transition 进行中全关避免双重动效） */
 @media(prefers-reduced-motion:no-preference){
-.free-view[data-view]:not([hidden]):not(.desk-view):not(.shelf-view){animation:view-in var(--dur-enter) var(--ease) both}
+.free-view[data-view]:not([hidden]):not(.home-view):not(.shelf-view){animation:view-in var(--dur-enter) var(--ease) both}
 .shelf-view:not([hidden]) a.shelf-book{animation:view-in var(--dur-enter) var(--ease) both;animation-delay:calc(min(var(--i,0),5)*var(--stagger))}
-.desk-view:not([hidden]) .open-paper{animation:view-in var(--dur-enter) var(--ease) both}
-.desk-view:not([hidden]) .scratchpad{animation:view-in var(--dur-enter) var(--ease) var(--stagger) both}
-.desk-view:not([hidden]) .recent-shelf{animation:view-in var(--dur-enter) var(--ease) calc(var(--stagger)*2) both}
+html:not(.navigated) .home-view [data-anim]{opacity:0;transform:translateY(12px);transition:opacity var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger)),transform var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger))}
+html:not(.navigated) .home-view .cluster a{opacity:0;transform:translateY(6px) scale(.96);transition:opacity var(--dur-long1) var(--ease),transform var(--dur-long1) var(--ease),background var(--dur-press) var(--ease)}
+html:not(.navigated) .home-view .bars i{transform:scaleY(0);transform-origin:bottom;transition:transform var(--dur-xlong2) var(--ease)}
 }
+/* 落定态带 html 前缀对齐隐藏态特异性（html:not(.navigated)… = 0,3,1），靠源顺序靠后取胜 */
+html .home-view [data-anim].in{opacity:1;transform:none}
+html .home-view .cluster a.in{opacity:1;transform:none}
+html .home-view .bars i.go{transform:scaleY(1)}
 html.vt-running .free-view,html.vt-running .free-view *{animation:none!important}
-/* view-in keyframes 上移 desk-ui.css（阅读纸同用；此处只留页级引用） */
+/* view-in keyframes 在 desk-ui.css 壳层（研究桌与阅读纸同一脚步声） */
