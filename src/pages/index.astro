@@ -53,8 +53,6 @@ const current = dated[0]
   ? { ...toCard(dated[0]), excerpt: plain(previews[dated[0].id]?.excerpt ?? '') }
   : null;
 const recent = dated.slice(1, 6).map(toCard);
-const since = dated.at(-1)?.data.created ?? statsData.generatedAt.slice(0, 10);
-const asOf = statsData.generatedAt.slice(0, 10);
 
 // 积累曲线：首篇所在月 → 构建当月，逐月计数（条高=相对最多月；零月画斜纹——积累允许断档）
 const months = (() => {
@@ -102,7 +100,6 @@ const threads: Adjacent[] = allAdjacent
 
   <section class="free-view home-view" data-view="home" aria-labelledby="home-title">
     <div class="intro" data-anim style="--i:0">
-      <p class="eyebrow">截至 {asOf} · 从 {since} 起</p>
       <h1 id="home-title" tabindex="-1">读过的，都留在这里。</h1>
       <p class="lede"><span><b id="n-notes">0</b> 篇沉淀</span><span class="sep"></span><span><b id="n-domains">0</b> 个领域</span><span class="sep"></span><span><b id="n-edges">0</b> 条连接</span></p>
     </div>

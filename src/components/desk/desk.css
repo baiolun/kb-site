@@ -5,11 +5,12 @@
 .free-view{max-width:1472px;padding:24px 5% 28px;margin:auto}
 
 /* ── 沉淀视图 ── */
-.intro{padding:10px 0 22px}
-.eyebrow{font:11px/1 var(--mono);color:var(--ink-3);letter-spacing:.08em}
-.intro h1{font-size:clamp(25px,2.3vw,33px);line-height:1.36;font-weight:var(--w-strong);letter-spacing:-.022em;margin-top:12px}
+/* 首屏节奏（维护者反馈：元信息占屏，有用的东西被压到下面）：intro 压到最小，卡片提前进第一屏 */
+.home-view{padding-top:14px}
+.intro{padding:0 0 14px}
+.intro h1{font-size:clamp(24px,2.1vw,30px);line-height:1.36;font-weight:var(--w-strong);letter-spacing:-.022em}
 .intro h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 对 h1 编程聚焦用于读屏播报视图切换，非交互元素；交互元素焦点环不受影响 */
-.intro .lede{margin-top:12px;color:var(--ink-2);font-size:13.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.intro .lede{margin-top:6px;color:var(--ink-2);font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .intro .lede b{font-family:var(--mono);font-weight:600;color:var(--ink)}
 .intro .sep{width:3px;height:3px;border-radius:50%;background:var(--line-strong)}
 /* 隐形栅格：12 列视觉上不出现，卡片按内容跨列（7/5、5/3/4） */
