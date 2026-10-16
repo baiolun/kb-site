@@ -118,7 +118,7 @@ const official = officialLinks(d.title, d.aliases);
         ))}
       </ul>
       <h3>图谱</h3>
-      <ul><li><a href={withBase("/graph/")}>进入星图 →</a></li><li><a href="#annotations-sec">我的批注 →</a></li></ul>
+      <ul><li><a href={withBase(`/graph/?focus=${encodeURIComponent(entry.id)}`)}>本篇的星图邻域 →</a></li><li><a href="#annotations-sec">我的批注 →</a></li></ul>
     </aside>
     {/* 阅读伴侣放在右栏之后：其内联脚本要把阅读卡 prepend 进 .note-meta，太早解析会抓不到目标 */}
     <ReadingCompanion noteId={entry.id} title={d.title} />

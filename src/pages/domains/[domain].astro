@@ -49,7 +49,7 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
   <DeskLayout title={domain}>
     <div class="pv-plain" style={`--pv-domain:${color}`} data-pagefind-body>
       <div class="pv-page">
-        <p class="pv-crumb"><a href={home}>← 研究桌</a><a class="pv-peer" href={`${home}#shelf`}>书架 →</a></p>
+        <p class="pv-crumb"><a href={home}>← 研究桌</a><a href={`${home}graph/?domain=${encodeURIComponent(domain)}`}>星图 →</a><a class="pv-peer" href={`${home}#shelf`}>书架 →</a></p>
 
         <div class="pv-mainline">
           <h1>{domain}</h1>

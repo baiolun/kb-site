@@ -17,16 +17,49 @@ const mix = (a: string, b: string, t: number) => {
   return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`;
 };
 
-// 知识星图：sigma.js + 领域着色 + hover 明度渐变压暗 + 渐进力导向入场 + 节点拖拽 + 点击下钻 + 搜索聚焦
+// 知识星图：sigma.js + 领域着色 + hover 明度渐变压暗 + 渐进力导向入场 + 节点拖拽 + 点击下钻 + 搜索聚焦。
+// 期 8 收敛（Quartz 惯例）：默认=领域枢纽图（SVG，一屏可读），领域子图 ?domain=X、当前篇 1 跳邻域
+// ?focus=<noteId> 为 sigma 过滤视图，全库图谱折叠为二级按钮。
 // height 可注入（星图改进实验页嵌入小窗用），默认占满视口
 export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<Sigma | null>(null);
   const graphRef = useRef<Graph | null>(null);
+  const stopLayoutRef = useRef<(() => void) | null>(null); // 期 8：子图重布前叫停渐进布局，防两个 FA2 驱动打架
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState<string | null>(null); // 搜索命中并聚焦的节点
   const focusedRef = useRef<string | null>(null);
   useEffect(() => { focusedRef.current = focused; rendererRef.current?.refresh(); }, [focused]);
+  // ── 期 8 视图模式：URL 参数决定初始态（静态页无服务端参数，客户端读一次即可）──
+  type ViewMode = "hubs" | "full" | "domain" | "focus";
+  const search = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
+  const domainParam = search.get("domain") ?? "";
+  const focusParam = search.get("focus") ?? "";
+  const [view, setView] = useState<ViewMode>(() => (search.get("focus") ? "focus" : search.get("domain") ? "domain" : "hubs"));
+
+  // 领域枢纽图数据（构建数据现算：15 领域一屏；跨领域边=领域间连线）
+  const hubs = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const n of data.nodes) counts.set(n.domain, (counts.get(n.domain) ?? 0) + 1);
+    return [...counts.entries()]
+      .map(([domain, count]) => ({ domain, count, color: domainColor(domain) }))
+      .sort((a, b) => b.count - a.count);
+  }, []);
+  const hubLinks = useMemo(() => {
+    const dOf = new Map(data.nodes.map((n) => [n.id, n.domain] as const));
+    const m = new Map<string, number>();
+    for (const e of data.edges) {
+      const a = dOf.get(e.source);
+      const b = dOf.get(e.target);
+      if (!a || !b || a === b) continue;
+      const k = a < b ? `${a}|${b}` : `${b}|${a}`;
+      m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return [...m.entries()].map(([k, n]) => {
+      const [a, b] = k.split("|");
+      return { a, b, n };
+    });
+  }, []);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -89,6 +122,7 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
     const settings = forceAtlas2.inferSettings(graph);
     let frames = 0;
     let layoutDone = false;
+    stopLayoutRef.current = () => { layoutDone = true; };
     const tick = () => {
       if (layoutDone) return;
       forceAtlas2.assign(graph, { iterations: 2, settings });
@@ -198,6 +232,72 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
     };
   }, []);
 
+  // ── 期 8 视图过滤：domain=领域子图 / focus=1 跳邻域（hidden 属性）；
+  //    过滤后对可见子图重跑一次 FA2（整库布局下小子图必然挤成一团，重布才是根治），
+  //    再相机对焦。hubs 模式 sigma 隐藏待命。 ──
+  const subActiveRef = useRef(false);
+  useEffect(() => {
+    const graph = graphRef.current;
+    const renderer = rendererRef.current;
+    if (!graph || !renderer) return;
+    if (view === "hubs") return;
+    stopLayoutRef.current?.(); // 子图要重布：渐进布局先停手，别每帧覆写坐标
+    let members: Set<string> | null = null;
+    if (view === "domain" && domainParam) {
+      members = new Set(graph.filterNodes((_, a) => a.domain === domainParam));
+    } else if (view === "focus" && focusParam && graph.hasNode(focusParam)) {
+      members = new Set([focusParam, ...graph.neighbors(focusParam)]);
+    }
+    graph.forEachNode((n) => {
+      const hidden = members ? !members.has(n) : false;
+      if (graph.getNodeAttribute(n, "hidden") !== hidden) graph.setNodeAttribute(n, "hidden", hidden);
+    });
+    // 需要重布的对象：子图，或从子图切回时的整库（否则混合坐标系）
+    const wasSub = subActiveRef.current;
+    subActiveRef.current = !!members;
+    const relayoutSet = members ?? (wasSub ? new Set(graph.nodes()) : null);
+    if (relayoutSet && relayoutSet.size > 1) {
+      const sub = graph.copy();
+      graph.forEachNode((n) => { if (!relayoutSet.has(n)) sub.dropNode(n); });
+      forceAtlas2.assign(sub, { iterations: 200, settings: forceAtlas2.inferSettings(sub) });
+      sub.forEachNode((n) => {
+        graph.setNodeAttribute(n, "x", sub.getNodeAttribute(n, "x"));
+        graph.setNodeAttribute(n, "y", sub.getNodeAttribute(n, "y"));
+      });
+    }
+    renderer.refresh();
+    const settle = setTimeout(() => {
+      if (view === "focus" && focusParam && members?.has(focusParam)) focusNode(focusParam);
+      else fitMembers(members ?? new Set(graph.nodes()));
+    }, 500);
+    return () => clearTimeout(settle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
+  // 相机对焦可见节点集合：算可见节点视口包围盒 → 中心 + 缩放比（留 28% 呼吸边距）
+  const fitMembers = (members: Set<string>) => {
+    const renderer = rendererRef.current;
+    const graph = graphRef.current;
+    if (!renderer || !graph) return;
+    const { width, height } = renderer.getDimensions();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    graph.forEachNode((n, a) => {
+      if (!members.has(n)) return;
+      const vp = renderer.graphToViewport({ x: a.x as number, y: a.y as number });
+      minX = Math.min(minX, vp.x); maxX = Math.max(maxX, vp.x);
+      minY = Math.min(minY, vp.y); maxY = Math.max(maxY, vp.y);
+    });
+    if (!isFinite(minX)) return;
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const span = Math.max(maxX - minX, maxY - minY, 90);
+    const cam = renderer.getCamera();
+    const ratio = Math.min(60, Math.max(0.15, cam.getState().ratio * (Math.min(width, height) * 0.72) / span));
+    cam.animate({ x: cx / width, y: cy / height, ratio }, { duration: 360 });
+  };
+
+  const goHub = (d: string) =>
+    navigate(`${document.documentElement.dataset.base ?? ""}/graph/?domain=${encodeURIComponent(d)}`);
+
   // 搜索聚焦：相机飞到节点，并把选中态标出
   const focusNode = (id: string) => {
     const renderer = rendererRef.current;
@@ -235,9 +335,44 @@ export default function GraphView({ height = "calc(100vh - 60px)" }: { height?: 
 
   return (
     <div style={{ position: "relative", width: "100%", height }}>
-      <div ref={ref} style={{ width: "100%", height: "100%" }} />
-      {/* 悬浮控制条：搜索 / 缩放 / 复位 */}
-      <div className="graph-ctrl">
+      {/* 领域枢纽图（期 8 默认视图）：环形布局 + 跨领域连线，点击枢纽进领域子图 */}
+      <div style={{ position: "absolute", inset: 0, display: view === "hubs" ? "grid" : "none", placeItems: "center" }}>
+        <svg viewBox="0 0 800 620" style={{ width: "min(100%, 860px)", height: "auto", maxHeight: "100%" }} role="img" aria-label="领域枢纽图：每个圆是一座领域，连线表示领域之间有笔记互链">
+          {hubLinks.map((l) => {
+            const ia = hubs.findIndex((h) => h.domain === l.a);
+            const ib = hubs.findIndex((h) => h.domain === l.b);
+            if (ia < 0 || ib < 0) return null;
+            const n = hubs.length;
+            const pa = { x: 400 + 210 * Math.cos(-Math.PI / 2 + (ia * 2 * Math.PI) / n), y: 310 + 210 * Math.sin(-Math.PI / 2 + (ia * 2 * Math.PI) / n) };
+            const pb = { x: 400 + 210 * Math.cos(-Math.PI / 2 + (ib * 2 * Math.PI) / n), y: 310 + 210 * Math.sin(-Math.PI / 2 + (ib * 2 * Math.PI) / n) };
+            return <line key={l.a + l.b} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="rgba(255,255,255,.13)" strokeWidth={1 + Math.min(l.n * 0.5, 3)} />;
+          })}
+          {hubs.map((h, i) => {
+            const n = hubs.length;
+            const p = { x: 400 + 210 * Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / n), y: 310 + 210 * Math.sin(-Math.PI / 2 + (i * 2 * Math.PI) / n) };
+            const r = 16 + h.count * 1.1;
+            return (
+              <g key={h.domain} className="hub-node" style={{ cursor: "pointer" }} onClick={() => goHub(h.domain)}>
+                <circle cx={p.x} cy={p.y} r={r} fill={h.color} fillOpacity={0.88} stroke="rgba(255,255,255,.25)" strokeWidth={1.4} />
+                <text x={p.x} y={p.y + 5} textAnchor="middle" fill="#16181d" style={{ font: "600 13px 'Noto Sans SC',sans-serif", pointerEvents: "none" }}>{h.count}</text>
+                <text x={p.x} y={p.y + r + 18} textAnchor="middle" fill="#9a968e" style={{ font: "500 12.5px 'Noto Sans SC',sans-serif", pointerEvents: "none" }}>{h.domain}</text>
+              </g>
+            );
+          })}
+        </svg>
+        <p style={{ position: "absolute", bottom: 10, left: 0, right: 0, textAlign: "center", margin: 0, font: "500 12px var(--font-body)", color: "#9a968e" }}>
+          一圈 = 一座领域 · 圆径 = 篇数 · 连线 = 领域间互链 · 点枢纽进入领域子图
+        </p>
+      </div>
+      <div ref={ref} style={{ width: "100%", height: "100%", display: view === "hubs" ? "none" : "block" }} />
+      {/* 模式切换 + 悬浮控制条 */}
+      <div className="gc-tabs">
+        {view !== "hubs" && <button type="button" onClick={() => setView("hubs")}>← 领域视图</button>}
+        {view === "hubs" && <button type="button" onClick={() => setView("full")}>全库图谱</button>}
+        {view === "domain" && <span className="gc-mode">{domainParam} · 领域子图</span>}
+        {view === "focus" && <span className="gc-mode">1 跳邻域</span>}
+      </div>
+      <div className="graph-ctrl" style={{ top: view === "hubs" ? -44 : 12 }}>
         <div className="gc-search">
           <input
             value={query}

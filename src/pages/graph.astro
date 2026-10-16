@@ -11,7 +11,7 @@ import stats from "../data/stats.json";
   <div class="map-stage">
     <div class="map-topline">
       <h1>✨ 知识星图</h1>
-      <span>{stats.notes} 节点 · {stats.edges} 边 · 悬停聚焦邻接 · 点击节点下钻进笔记</span>
+      <span>{stats.notes} 节点 · {stats.edges} 边 · 默认领域视图 · 点枢纽进子图 · 全库图谱随时可开</span>
     </div>
     <GraphView client:only="react" height="calc(100dvh - 130px)" />
   </div>
@@ -75,5 +75,19 @@ import stats from "../data/stats.json";
   }
   .gc-results button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .gc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  @media (max-width: 640px) { .gc-search input { width: 130px; } }
+  /* 模式切换条（期 8 收敛：领域视图/全库图谱/子图上下文） */
+  .gc-tabs {
+    position: absolute; top: 12px; left: 16px; z-index: 10;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .gc-tabs button {
+    height: 34px; padding: 0 14px; border-radius: 9px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+    font: 500 0.84rem var(--font-body);
+    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  }
+  .gc-tabs button:hover { color: var(--accent); border-color: var(--accent); }
+  .gc-mode { font: 500 0.8rem var(--font-body); color: var(--ink-2); }
+  .hub-node:hover circle { stroke: var(--accent); }
+  @media (max-width: 640px) { .gc-search input { width: 130px; } .gc-tabs { top: 8px; left: 10px; } }
 </style>
