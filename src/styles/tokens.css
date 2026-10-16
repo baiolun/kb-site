@@ -112,3 +112,21 @@
   /* 玻璃类回退实底 */
   .studio-header{backdrop-filter:none!important;background:var(--canvas)!important}
 }
+
+/* ═══ L3 · 材质参数包（期 5 / 转场方案 §2.2）：与领域色正交——领域给色相，材质给触感。
+   只作用于「物件」（书册/封面卡/架板），正文排版与间距不受材质影响。
+   领域级覆盖写在环境卡（docs/domain-env-cards.md），偏好存 localStorage(kb-material)。 ═══ */
+html{
+  --mat-sheen:rgba(255,255,255,.62); --mat-noise:.028; --mat-radius:10px; --mat-gloss:0; --mat-depth:14px;
+  --mat-weave:none; --mat-inner:none;
+}
+html[data-material="cloth"]{ /* 布面：织纹 + 无高光 + 内影 */
+  --mat-sheen:rgba(255,255,255,.22); --mat-noise:.05; --mat-radius:14px; --mat-gloss:0; --mat-depth:18px;
+  --mat-weave:repeating-linear-gradient(90deg,rgba(255,255,255,.30) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(20,26,38,.055) 0 1px,transparent 1px 3px);
+  --mat-inner:inset 0 0 0 1px rgba(255,255,255,.28),inset 2px 0 6px -3px rgba(20,26,38,.35);
+}
+html[data-material="glaze"]{ /* 釉：顶部高光带 + 深柔影 + 大圆角 */
+  --mat-sheen:rgba(255,255,255,.95); --mat-noise:0; --mat-radius:16px; --mat-gloss:.55; --mat-depth:30px;
+  --mat-weave:none;
+  --mat-inner:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 18px -14px rgba(20,26,38,.28);
+}

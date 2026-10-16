@@ -1,4 +1,5 @@
-// 研究桌三视图交互（期 3 沉淀首页版）。
+// 研究桌三视图交互（期 3 沉淀首页版；期 5 书架三形态×三材质+书展开 morph）。
+import { navigate } from "astro:transitions/client";
 // 壳级交互（搜索/快捷键/计时/沉浸态）在 scripts/desk-shell.ts —— 全站共用，本文件只管研究桌页。
 // ClientRouter 下模块每会话执行一次：document 级监听注册一次，元素级工作挂 astro:page-load 重做。
 // 出场/生长动效只在首次打开播（html.navigated = ClientRouter 回访 → 直接落定，长规划 D4/D5）。
@@ -150,6 +151,154 @@ function filterShelf() {
   byId("shelf-empty").hidden = count > 0;
 }
 
+/* ── 期 5：书架三形态 × 三材质 + 书展开 morph（转场方案 §2/§3）── */
+const SHELF_FORMS = ["spine", "wall", "list"];
+const shelfStore = {
+  get(k: string, d: string) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* 存储被禁：仅本会话生效 */ } },
+};
+let shelfForm = shelfStore.get("kb-shelf-form", "spine");
+if (!SHELF_FORMS.includes(shelfForm)) shelfForm = "spine";
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+function renderShelf() {
+  const host = byId("shelf-host");
+  const wall = byId("shelf-wall");
+  if (!host || !wall) return;
+  if (shelfForm === "wall") {
+    host.replaceChildren();
+    wall.hidden = false;
+    return;
+  }
+  wall.hidden = true;
+  const books = data.books;
+  const frag = document.createDocumentFragment();
+  if (shelfForm === "spine") {
+    // 4 本一架；厚度=篇数 22+n×1.15px（信息编码不是装饰），高度参差但同基线
+    for (let r = 0; r < Math.ceil(books.length / 4); r++) {
+      const wrap = document.createElement("div");
+      wrap.className = "rack-wrap";
+      const rack = document.createElement("div");
+      rack.className = "rack";
+      books.slice(r * 4, r * 4 + 4).forEach((b, i) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "spine grain";
+        el.dataset.bookDomain = b.domain;
+        el.dataset.bookMatch = b.title;
+        el.style.setProperty("--c", b.color);
+        el.style.setProperty("--th", `${(22 + b.count * 1.15).toFixed(1)}px`);
+        el.style.setProperty("--h", `${150 + ((b.count * 7 + i * 13) % 34)}px`);
+        el.title = `${b.title} · ${b.count} 篇`;
+        el.innerHTML = `<span>${b.title}</span><i class="page"></i><i class="gloss"></i><i class="mat"></i><i class="cover"><b>${b.title}</b></i>`;
+        el.addEventListener("click", () => openBook(b, el));
+        rack.appendChild(el);
+      });
+      const plank = document.createElement("div");
+      plank.className = "plank";
+      wrap.append(rack, plank);
+      frag.appendChild(wrap);
+    }
+  } else {
+    const list = document.createElement("div");
+    list.className = "shelf-list";
+    books.forEach((b) => {
+      const a = document.createElement("a");
+      a.href = b.href;
+      a.dataset.bookDomain = b.domain;
+      a.dataset.bookMatch = b.title;
+      a.style.setProperty("--c", b.color);
+      a.innerHTML = `<i></i><span class="n">${b.title}</span><span class="m">${b.count} 篇</span><span class="m">${b.latest || "—"}</span>`;
+      a.addEventListener("click", (e) => { e.preventDefault(); openBook(b, a); });
+      list.appendChild(a);
+    });
+    frag.appendChild(list);
+  }
+  host.replaceChildren(frag);
+}
+
+/* 书展开（方案 §3 三段时序）：抽书 140ms →（书脊架）翻开 320ms → 书矩形 morph 成领域页页头 400ms。
+   目标页头 .pv-mainline 在 board.css 静态挂 vt-book 名；合计 ≈620ms；reduced-motion 直接导航。 */
+async function openBook(b: ShelfBook, el: HTMLElement) {
+  const reduce = reduceMotion();
+  const canVT = !reduce && "startViewTransition" in document;
+  if (!reduce) {
+    el.classList.add("pulling");
+    await wait(140);
+    if (el.classList.contains("spine")) {
+      el.classList.add("opening");
+      await wait(220);
+    }
+  }
+  if (canVT) el.style.viewTransitionName = "vt-book";
+  navigate(b.href);
+}
+
+/* 材质切换：从按钮位置圆形揭幕（方案 §4-⑧——「质感可选」最合适的一次揭示） */
+function switchMaterial(mat: string, originEl: HTMLElement) {
+  const root = document.documentElement;
+  if (root.dataset.material === mat) return;
+  root.dataset.material = mat;
+  shelfStore.set("kb-material", mat);
+  type VT = { ready: Promise<unknown>; finished: Promise<unknown> };
+  const svt = (document as Document & { startViewTransition?: (cb: () => void) => VT }).startViewTransition;
+  if (!svt || reduceMotion()) return;
+  root.classList.add("vt-material");
+  const vt = svt.call(document, () => { /* data-material 已改，新快照即新材质 */ });
+  vt.ready
+    .then(() => {
+      const r = originEl.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const maxR = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+      root.animate(
+        { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${maxR}px at ${cx}px ${cy}px)`] },
+        { duration: 300, easing: "cubic-bezier(.2,0,0,1)", pseudoElement: "::view-transition-new(root)" },
+      );
+    })
+    .catch(() => { /* 快照失败：属性已生效，静态切换 */ })
+    .finally(() => { vt.finished.finally(() => root.classList.remove("vt-material")); });
+}
+
+function wireShelf() {
+  const formSeg = byId("shelf-form-seg");
+  const matSeg = byId("shelf-mat-seg");
+  if (!formSeg || !matSeg || formSeg.dataset.wired) return;
+  formSeg.dataset.wired = "1";
+  const paint = () => {
+    formSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.form === shelfForm)));
+    const mat = document.documentElement.dataset.material ?? "paper";
+    matSeg!.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mat === mat)));
+  };
+  formSeg.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-form]");
+    if (!b || b.dataset.form === shelfForm) return;
+    shelfForm = b.dataset.form!;
+    shelfStore.set("kb-shelf-form", shelfForm);
+    paint();
+    renderShelf();
+  });
+  matSeg.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mat]");
+    if (!b) return;
+    switchMaterial(b.dataset.mat!, b);
+    paint();
+  });
+  document.documentElement.dataset.material = shelfStore.get("kb-material", "paper");
+  paint();
+  renderShelf();
+}
+// 封面墙（服务端 <a>）点击同样走书展开 morph；reduced-motion / 无 VT 时放行默认导航。
+// 模块级注册一次（换页后 DOM 是新的，closest 现场取，与 free.ts 其他委托同纪律）。
+document.addEventListener("click", (e) => {
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a.shelf-book[data-book-domain]") : null;
+  if (!a || reduceMotion() || !("startViewTransition" in document)) return;
+  const b = data.books.find((x) => x.domain === a.dataset.bookDomain);
+  if (!b) return;
+  e.preventDefault();
+  openBook(b, a);
+});
+
 document.addEventListener("click", (event) => {
   const target = event.target instanceof Element ? event.target.closest<HTMLElement>("button,a") : null;
   if (!target) return;
@@ -195,8 +344,10 @@ document.addEventListener("astro:page-load", () => {
   route(true); // force：ClientRouter 换页回来 DOM 是新的，模块内 currentView 可能是旧值
   selectThread(0);
   initHome();
+  wireShelf();
 });
 history.scrollRestoration = "manual";
 route(true);
 selectThread(0);
 initHome();
+wireShelf();

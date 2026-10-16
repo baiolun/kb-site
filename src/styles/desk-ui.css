@@ -131,6 +131,8 @@ html:has(dialog[open]){overflow:hidden}
   ::view-transition-new(root){animation:vt-fade-in var(--dur-med) var(--ease) both}
 }
 @keyframes vt-fade-in{from{opacity:0}}
+/* 材质切换的圆形揭幕（期 5）：此路径下根快照不播默认动画，clip-path 由 JS 在 new 快照上展开 */
+html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 /* 跨页入场抑制：ClientRouter 换页后目标页自己的入场动画不再播（与根级 VT 叠加=双层动效重叠）。
    首次打开（直链/刷新）才播错峰出场；开关在 desk-shell.ts 的 astro:page-load 里挂 .navigated。 */

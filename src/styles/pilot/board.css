@@ -19,7 +19,8 @@
 .pv-peer{margin-left:auto}
 
 /* —— 主线区：板书大字 + 统计位 + 板擦槽 —— */
-.pv-mainline{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 26px 28px;margin:0 -26px 30px;border:1px solid transparent;text-align:center}
+/* vt-book：书架「书展开」morph 的静态落点（自由.finance/llm/default 三种 pack 同钩子；期 5） */
+.pv-mainline{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 26px 28px;margin:0 -26px 30px;border:1px solid transparent;text-align:center;view-transition-name:vt-book}
 .pv-mainline::after{ /* 板擦槽：实体搁笔条，给主线一个物理基座 */
   content:"";position:absolute;left:8px;right:8px;bottom:-12px;height:9px;border-radius:3px;
   background:var(--pv-tray,var(--pv-panel));
