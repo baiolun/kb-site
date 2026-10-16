@@ -1,66 +1,62 @@
-/* reading.css — 阅读纸层（B 壳上位 U1：从 global.css 迁移正文排版，token 全部映射到 desk-ui）
-   壳与 chrome 用研究桌语言（reader-* 来自 G1 阅读纸 demo）；正文排版保留既有中文长文决策
-   （首行缩进/领域色声部/callout/表格斑马纹），代码块固定暗底（Shiki github-dark 不随站点主题翻转）。 */
+/* reading.css — 阅读纸层（B 壳上位 U1；期 4 阅读环境改版）
+   期 4 变化：阅读 dock 退役（浮在正文列上=遮挡，诊断 §1.5）→ 进度条 2px 贴顶、今日时长上 topline、
+   批注锚点进右栏；<960px 侧栏从 display:none 改为 free-dialog 抽屉（目录/反链/进度各有入口）；
+   批注可发现=首访一次性 coach 条 + 批注区常驻提示；正文 text-autospace 原生中西间距。
+   token 全部消费 tokens.css L1/L2 名；正文排版参数跨领域恒定（长规划 §4）。 */
 
 /* ── 阅读纸 chrome：进入阅读时全页变纸面，顶栏落一条细线 ── */
-body:has(.reading-view:not([hidden])){background:var(--paper)}
-body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);border-bottom:1px solid var(--line)}
-.reading-view{padding-top:12px;padding-bottom:130px}
-.reader-topline{display:flex;align-items:center;gap:18px;font-size:11px;color:var(--muted);padding:0 5% 20px;border-bottom:1px solid var(--line)}
-.reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--muted);font-size:11px}
+body:has(.reading-view:not([hidden])){background:var(--surface)}
+body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);border-bottom:1px solid var(--line)}
+.reading-view{padding-top:12px;padding-bottom:110px}
+.reader-topline{display:flex;align-items:center;gap:18px;font-size:11px;color:var(--ink-3);padding:0 5% 20px;border-bottom:1px solid var(--line)}
+.reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--ink-3);font-size:11px}
 .reader-back svg{width:15px;height:15px}
-.reader-topline>span:last-child{margin-left:auto}
-.reader-category{color:var(--blue);font-size:12px}
-/* 死选择器清理（ui-forge 巡检 2026-10-11）：reader-paper/reader-heading 系类从未出现在 notes 页标记
-   （标题实际走 .note-col>h1，纸宽走 .note-col），其规则从未渲染过，删除零视觉变化。 */
+.reader-topline>span:last-of-type{margin-left:auto}
+.reader-time{font:11px var(--mono);color:var(--ink-3)}
+.reader-tools{display:none;gap:8px}
+/* 死选择器清理（ui-forge 巡检 2026-10-11）：reader-paper/reader-heading 系类从未出现在 notes 页标记。 */
 
-/* ── 阅读工具 dock：进度 / 时长 / 沉浸（页面提供元素，样式在此） ── */
-.reading-dock{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:13px;padding:9px 16px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #3a342a2b;max-width:calc(100% - 24px)}
-.reading-dock>button{display:flex;align-items:center;gap:7px;min-height:36px;font-size:12px;padding:5px}
-.reading-dock svg{width:16px;height:16px}
-.dock-divider{height:17px;width:1px;background:var(--line)}
-.type-mark{font:19px Georgia,serif}
-.dock-progress{display:flex;align-items:center;gap:8px;font:11px var(--mono);color:var(--muted);padding-left:8px}
-.dock-progress>i{display:block;width:43px;height:3px;background:var(--line);overflow:hidden}
-.dock-progress b{display:block;width:100%;height:100%;background:var(--blue);transform:scaleX(0);transform-origin:left}
-.reading-dock button>i{width:5px;height:5px;background:var(--orange);border-radius:50%}
-.reading-dock .dock-link{display:flex;align-items:center;gap:7px;min-height:36px;font-size:12px;color:var(--ink)}
-.reading-dock .dock-link:hover{color:var(--blue)}
-.reading-dock .dock-link svg{width:15px;height:15px}
-.reading-dock .dock-static{font:11px var(--mono);color:var(--muted)}
+/* ── 阅读进度：2px 贴顶（期 4，替代浮层 dock——正文区零遮挡） ── */
+.reading-progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;pointer-events:none}
+.reading-progress i{display:block;height:100%;background:var(--brand);transform:scaleX(0);transform-origin:left}
 
-/* ── 三栏骨架（树 / 正文 / TOC+反链）：迁移自 global.css，token 已映射 ── */
-/* ── 三栏骨架（树 / 正文 / TOC+反链）：迁移自 global.css，token 已映射 ──
-   P2 层次重排：两栏卡片化 + 分区标题 + 缩进导轨（此前裸列表无层次） */
+/* ── 三栏骨架（树 / 正文 / TOC+反链）：P2 层次重排（两栏卡片化+分区标题+缩进导轨） ── */
 .note-shell{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:1.6rem;align-items:start;max-width:1760px;margin:1rem auto;padding:0 1.5rem}
-.note-shell>aside{font-size:.86rem;color:var(--muted);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 2px 10px var(--shadow)}
-.note-shell aside h3{display:flex;align-items:center;gap:.45em;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:1.5em 0 .55em;padding-bottom:.5em;border-bottom:1px solid var(--line)}
-.note-shell aside h3:first-child{margin-top:.1em}
-.note-shell aside ul{list-style:none;margin:0;padding:0}
-.note-shell aside li{margin:.2em 0}
-.note-meta ul:not(.toc-list) a{display:block;padding:.26em .5em;border-radius:6px;color:var(--muted);transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
-.note-meta ul:not(.toc-list) a:hover{color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--paper));text-decoration:none}
-.toc-list a{color:var(--muted);display:block;padding:.2em .5em;border-left:2px solid transparent;padding-left:.6em;border-radius:0 6px 6px 0;transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
-.toc-list a:hover,.toc-list a.active{color:var(--blue);border-left-color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--paper))}
+.note-shell>aside{font-size:.86rem;color:var(--ink-3);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--sh-1)}
+.note-shell aside h3,.note-drawer h3{display:flex;align-items:center;gap:.45em;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:1.5em 0 .55em;padding-bottom:.5em;border-bottom:1px solid var(--line)}
+.note-shell aside h3:first-child,.note-drawer h3:first-child{margin-top:.1em}
+.note-shell aside ul,.note-drawer ul{list-style:none;margin:0;padding:0}
+.note-shell aside li,.note-drawer li{margin:.2em 0}
+.note-meta ul:not(.toc-list) a{display:block;padding:.26em .5em;border-radius:6px;color:var(--ink-3);transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
+.note-meta ul:not(.toc-list) a:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--surface));text-decoration:none}
+.toc-list a{color:var(--ink-3);display:block;padding:.2em .5em;border-left:2px solid transparent;padding-left:.6em;border-radius:0 6px 6px 0;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
+.toc-list a:hover,.toc-list a.active{color:var(--brand);border-left-color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
 .note-tree{font-size:.86rem}
-.tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.35em;color:var(--muted);padding:.22em .4em;border-radius:6px;font-size:.92em;font-weight:var(--w-item);transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.35em;color:var(--ink-3);padding:.22em .4em;border-radius:6px;font-size:.92em;font-weight:var(--w-item);transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
 .tree-dir summary::-webkit-details-marker{display:none}
-.tree-dir summary::before{content:"▸";flex-shrink:0;font-size:.78em;color:var(--muted);transition:transform var(--dur-fast) var(--ease)}
+.tree-dir summary::before{content:"▸";flex-shrink:0;font-size:.78em;color:var(--ink-3);transition:transform var(--dur-press) var(--ease)}
 .tree-dir[open]>summary::before{transform:rotate(90deg)}
-.tree-dir summary:hover{color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--paper))}
+.tree-dir summary:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
 .tree-children{padding-left:.45em;margin-left:.7em;border-left:1px solid var(--line)}
-.tree-note{display:block;color:var(--muted);padding:.22em .5em;border-radius:6px;line-height:1.5;transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
-.tree-note:hover{color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--paper));text-decoration:none}
-.tree-note.current{color:var(--blue);font-weight:var(--w-item);background:var(--blue-pale)}
+.tree-note{display:block;color:var(--ink-3);padding:.22em .5em;border-radius:6px;line-height:1.5;transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
+.tree-note:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface));text-decoration:none}
+.tree-note.current{color:var(--brand);font-weight:var(--w-item);background:var(--brand-soft)}
 .note-shell aside,.reader-topline{scrollbar-width:thin;scrollbar-color:transparent transparent}
 .note-shell aside:hover{scrollbar-color:var(--line) transparent}
-@media(max-width:960px){.note-shell{grid-template-columns:minmax(0,1fr)}.note-shell aside{display:none}}
+/* 期 4：窄屏侧栏不消失——收纳进 free-dialog 抽屉（topline 按钮 dot 唤起）；
+   display:none 只作用于「还在栅格里」的 aside——被 JS 挪进抽屉后选择器不再命中，抽屉内正常显示 */
+@media(max-width:960px){
+  .note-shell{grid-template-columns:minmax(0,1fr)}
+  .note-shell>aside{display:none}
+  .reader-tools{display:flex}
+  .reader-topline{flex-wrap:wrap;row-gap:6px}
+}
 
-/* ── 正文排版：行宽 25-35 字；阅读纸字号 18px/1.95（研究桌阅读档） ── */
+/* ── 正文排版：行宽 30-40 字；阅读纸字号 18px/1.95（跨领域恒定）；text-autospace 原生中西间距 ── */
 .note-col{max-width:720px;margin:0 auto}
 .note-col>h1{font-size:1.75rem;line-height:1.5;letter-spacing:-.5px;margin:.2em 0 .4em;font-weight:var(--w-strong)}
 @media(min-width:1500px){.note-col{max-width:760px}}
-.note-body{overflow-wrap:break-word;font-size:var(--read-size);line-height:1.95}
+.note-body{overflow-wrap:break-word;font-size:var(--fs-read);line-height:1.95;text-autospace:normal}
 /* vault 源文件自带 # 一级标题（=frontmatter title）：页头已排版标题，正文首个 H1 抑制防重复 */
 .note-body>h1:first-child{display:none}
 /* 双主题时代的装饰辉光随主题退役（纸面不需要） */
@@ -68,7 +64,7 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);bor
 .note-body>*:first-child{margin-top:0}
 .note-body img{max-width:100%;height:auto;border-radius:6px}
 .note-body h2{font-size:1.28em;margin:2em 0 .7em;padding-bottom:.3em;border-bottom:1px solid var(--line);font-weight:var(--w-strong)}
-.note-body h2::before{content:"";display:inline-block;width:.42em;height:.42em;border-radius:2px;background:var(--domain-c,var(--blue));opacity:.9;margin-right:.5em;vertical-align:.06em}
+.note-body h2::before{content:"";display:inline-block;width:.42em;height:.42em;border-radius:2px;background:var(--domain-c,var(--brand));opacity:.9;margin-right:.5em;vertical-align:.06em}
 .note-body h3{font-size:1.08em;margin:1.6em 0 .5em;font-weight:var(--w-strong)}
 .note-body p{margin:.9em 0;text-indent:2em}
 .note-body :is(blockquote,.callout-content,li,td,th) p{text-indent:0}
@@ -76,26 +72,26 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);bor
 .note-body>p:first-of-type{font-size:1.04em;line-height:1.85}
 .note-body ul,.note-body ol{padding-left:1.4em}
 .note-body li{margin:.35em 0}
-.note-body li::marker{color:var(--blue)}
+.note-body li::marker{color:var(--brand)}
 .note-body strong{font-weight:var(--w-strong);color:var(--ink)}
-.note-body a{color:var(--blue)}
+.note-body a{color:var(--brand)}
 .note-body a:hover{text-decoration:underline;text-underline-offset:3px}
 .note-body a[target="_blank"],.note-body a[href^="http"]{opacity:.92}
 .note-body a[href^="http"]::after{content:"↗";font-size:.72em;margin-left:.12em;opacity:.55;vertical-align:.12em}
-.note-body ::selection{background:color-mix(in srgb,var(--domain-c,var(--blue)) 30%,transparent)}
-.wikilink-broken{color:var(--muted);border-bottom:1px dashed var(--line);cursor:help}
+.note-body ::selection{background:color-mix(in srgb,var(--domain-c,var(--brand)) 30%,transparent)}
+.wikilink-broken{color:var(--ink-3);border-bottom:1px dashed var(--line);cursor:help}
 
 /* 表格：圆角容器 + 斑马纹（替代满框线） */
 .note-body table{border-collapse:separate;border-spacing:0;width:100%;margin:1em 0;font-size:.82em;border:1px solid var(--line);border-radius:10px;display:block;overflow-x:auto}
 .note-body th,.note-body td{border:none;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:.5em .85em;text-align:left}
 .note-body tr>*:last-child{border-right:none}
 .note-body tbody tr:last-child>*{border-bottom:none}
-.note-body th{background:color-mix(in srgb,var(--desk) 55%,var(--paper));font-weight:var(--w-item)}
-.note-body tbody tr:nth-child(even){background:color-mix(in srgb,var(--desk) 40%,var(--paper))}
+.note-body th{background:color-mix(in srgb,var(--canvas) 55%,var(--surface));font-weight:var(--w-item)}
+.note-body tbody tr:nth-child(even){background:color-mix(in srgb,var(--canvas) 40%,var(--surface))}
 
 /* 引文：文楷声部 + 领域色竖线 + 淡引号（版面声音，不做彩虹） */
-.note-body blockquote{position:relative;margin:30px 0;padding:6px 0 6px 24px;border-left:3px solid var(--domain-c,var(--blue));font-family:var(--font-quote);font-size:1.02em;color:var(--ink);line-height:1.9}
-.note-body blockquote::before{content:"“";position:absolute;left:-.32em;top:-.3em;font-size:2.4em;line-height:1;color:var(--domain-c,var(--blue));opacity:.16;pointer-events:none}
+.note-body blockquote{position:relative;margin:30px 0;padding:6px 0 6px 24px;border-left:3px solid var(--domain-c,var(--brand));font-family:var(--font-quote);font-size:1.02em;color:var(--ink);line-height:1.9}
+.note-body blockquote::before{content:"“";position:absolute;left:-.32em;top:-.3em;font-size:2.4em;line-height:1;color:var(--domain-c,var(--brand));opacity:.16;pointer-events:none}
 
 /* 代码：暗底墨块（Shiki github-dark 固定，不随纸面翻转） */
 .note-body pre{background:#1e2028;border:1px solid #14161b;border-radius:10px;color:#e2e2e2;font-size:.78em;line-height:1.7;overflow-x:auto;margin:1.2em 0}
@@ -105,12 +101,12 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);bor
 .note-body pre .line.add{background:rgba(63,185,80,.16)}
 .note-body pre .line.remove{background:rgba(248,81,73,.14);opacity:.85}
 .note-body pre .highlighted-word{background:rgba(255,199,0,.24);border-radius:.2em}
-.note-body pre.has-focused .line:not(.focused){opacity:.55;filter:blur(.08rem);transition:opacity var(--dur-view) var(--ease),filter var(--dur-view) var(--ease)}
+.note-body pre.has-focused .line:not(.focused){opacity:.55;filter:blur(.08rem);transition:opacity var(--dur-panel) var(--ease),filter var(--dur-panel) var(--ease)}
 .note-body pre.has-focused:hover .line:not(.focused){opacity:1;filter:none}
 
 /* Obsidian callout（DOM 侧转换，样式自 global.css 原样迁移） */
-.callout{border:1px solid var(--line);border-left:3px solid var(--co-c,var(--blue));background:color-mix(in srgb,var(--co-c,var(--blue)) 8%,var(--paper));border-radius:10px;padding:.75em 1.1em;margin:1.1em 0;font-size:.94em}
-.callout-title{display:flex;align-items:center;gap:.45em;font-family:var(--font-quote);font-weight:var(--w-strong);font-size:.92em;color:var(--co-c,var(--blue));margin-bottom:.25em}
+.callout{border:1px solid var(--line);border-left:3px solid var(--co-c,var(--brand));background:color-mix(in srgb,var(--co-c,var(--brand)) 8%,var(--surface));border-radius:10px;padding:.75em 1.1em;margin:1.1em 0;font-size:.94em}
+.callout-title{display:flex;align-items:center;gap:.45em;font-family:var(--font-quote);font-weight:var(--w-strong);font-size:.92em;color:var(--co-c,var(--brand));margin-bottom:.25em}
 .callout-content>*:first-child{margin-top:0}
 .callout-content>*:last-child{margin-bottom:0}
 .callout-tip{--co-c:var(--co-tip)}
@@ -119,26 +115,35 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--paper);bor
 .callout-danger,.callout-error{--co-c:var(--co-danger)}
 
 /* meta 行 / 徽章 / 标签（纸面化） */
-.meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:12px;color:var(--muted)}
-.badge{font-size:11px;padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--desk)}
+.meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:12px;color:var(--ink-3)}
+.badge{font-size:11px;padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--canvas)}
 .domain-dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--domain-c,var(--domain-default));margin-right:.35em}
-.tag{font-family:var(--mono);font-size:11px;color:color-mix(in oklab,var(--tag-c,var(--muted)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--muted)) 12%,var(--paper));border:1px solid color-mix(in srgb,var(--tag-c,var(--muted)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-fast) var(--ease)}
-a.tag:hover{border-color:var(--tag-c,var(--blue));text-decoration:none}
+.tag{font-family:var(--mono);font-size:11px;color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease)}
+a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none}
 
 /* 官网链接 chips */
 .official-links{display:flex;flex-wrap:wrap;gap:.5rem;margin:-.6rem 0 1.2rem}
-.official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:12px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:12px;color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease)}
 .official-links a svg{width:.85em;height:.85em}
-.official-links a:hover{color:var(--blue);border-color:var(--blue)}
+.official-links a:hover{color:var(--brand);border-color:var(--brand)}
+
+/* 批注 coach（期 4：划词入口可发现——首访一次性，常驻弱提示在批注区） */
+.anno-coach{display:flex;align-items:center;gap:12px;margin:1.4em 0 0;padding:10px 14px;border:1px solid color-mix(in srgb,var(--brand) 25%,var(--line));border-radius:var(--r-sm);background:color-mix(in srgb,var(--brand) 5%,var(--surface));font-size:12.5px;color:var(--ink-2)}
+.anno-coach svg{width:15px;height:15px;color:var(--brand)}
+.anno-coach .chip{margin-left:auto;flex:none}
+
+/* 抽屉（期 4）：窄屏侧栏的 free-dialog 形态——比搜索弹层窄一档 */
+.note-drawer{width:min(420px,calc(100% - 30px))}
+.note-drawer h3{margin-top:1.2em}
 
 /* 双链 popover */
-.wiki-popover{position:absolute;z-index:90;width:320px;max-width:80vw;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #3a342a1a;padding:.8rem 1rem;font-size:.86rem;line-height:1.7;opacity:0;transform:translateY(4px);transition:opacity var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);pointer-events:none}
+.wiki-popover{position:absolute;z-index:90;width:320px;max-width:80vw;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh-2);padding:.8rem 1rem;font-size:.86rem;line-height:1.7;opacity:0;transform:translateY(4px);transition:opacity var(--dur-press) var(--ease),transform var(--dur-press) var(--ease);pointer-events:none}
 .wiki-popover.show{opacity:1;transform:translateY(0);pointer-events:auto}
 .wiki-popover .p-title{font-weight:var(--w-item);margin-bottom:.3em}
-.wiki-popover .p-meta{font-size:.75rem;color:var(--muted);margin-top:.5em}
+.wiki-popover .p-meta{font-size:.75rem;color:var(--ink-3);margin-top:.5em}
 
 /* 阅读卡（ReadingCompanion 宿主样式；组件自带其内部样式）——与两侧栏同一卡片语言 */
-.reading-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;box-shadow:0 2px 10px var(--shadow)}
+.reading-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;box-shadow:var(--sh-1)}
 
 /* 动态节点容器（原 notes 页全局块迁移至此） */
 .note-body .mermaid-figure{margin:1.2rem 0;text-align:center;overflow-x:auto}
@@ -149,7 +154,7 @@ a.tag:hover{border-color:var(--tag-c,var(--blue));text-decoration:none}
 
 /* 阅读纸出场（.note-shell=实际内容壳；动画本体 view-in 在 desk-ui.css 壳层） */
 @media(prefers-reduced-motion:no-preference){
-.reading-view:not([hidden]) .note-shell{animation:view-in var(--dur-enter) var(--ease) both}
+.reading-view:not([hidden]) .note-shell{animation:view-in var(--dur-long1) var(--ease) both}
 }
 @media(max-width:900px){.reader-topline{font-size:10px}.note-body h2{scroll-margin-top:84px}}
-@media(max-width:600px){.reading-view{padding:13px 6% 125px}.reader-topline{flex-wrap:wrap;gap:10px;padding:0 0 12px}.reader-topline>span{margin-left:auto}.reader-back{font-size:10px}.note-body h2{font-size:1.2em;scroll-margin-top:120px}.reading-dock{bottom:16px;padding:7px 11px;gap:7px;border-radius:15px}.reading-dock>button{font-size:11px;gap:5px;min-height:36px;padding:4px}.reading-dock svg{width:15px;height:15px}.dock-progress{gap:5px;padding-left:2px;font-size:9px}.dock-progress>i{width:23px}.type-mark{font-size:17px}.note-body blockquote{padding-left:18px;font-size:1em}}
+@media(max-width:600px){.reading-view{padding:13px 6% 90px}.reader-topline{flex-wrap:wrap;gap:10px;padding:0 0 12px}.reader-topline>span{margin-left:auto}.reader-back{font-size:10px}.note-body h2{font-size:1.2em;scroll-margin-top:120px}.anno-coach{flex-wrap:wrap}}

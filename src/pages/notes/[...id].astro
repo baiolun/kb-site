@@ -44,10 +44,16 @@ const official = officialLinks(d.title, d.aliases);
 
 <DeskLayout title={d.title}>
   <div class="reading-view">
+  <div class="reading-progress" aria-hidden="true"><i id="reading-progress-bar"></i></div>
   <div class="reader-topline">
     <a class="reader-back" href={withBase(`/domains/${encodeURIComponent(d.domain)}/`)}><Icon name="lucide:arrow-left" /> 返回 {d.domain}</a>
     <span>{entry.id.split("/").slice(0, -1).join(" · ")}</span>
     <span>{d.created ?? ""}</span>
+    <span class="reader-time" id="kungfu-time">—</span>
+    <div class="reader-tools">
+      <button class="chip" data-drawer="drawer-tree">知识库</button>
+      <button class="chip" data-drawer="drawer-meta">目录 · 反链</button>
+    </div>
   </div>
   <div class="note-shell">
     <aside>
@@ -82,6 +88,12 @@ const official = officialLinks(d.title, d.aliases);
         <Content />
       </div>
 
+      <div class="anno-coach" id="anno-coach" hidden>
+        <Icon name="lucide:pen-line" />
+        <span>选中正文任意文字，就能写下批注。</span>
+        <button class="chip" id="anno-coach-ok">知道了</button>
+      </div>
+
       <section id="annotations-sec" style="margin-top:3rem">
         <h2 style="font-size:1.05rem;display:flex;align-items:center;gap:.4em"><Icon name="lucide:pen-line" /> 我的批注（本页 0 条）</h2>
         <div id="annotation-list" style="font-size:0.88rem;color:var(--ink-2)">选正文中任意文字即可写下批注。</div>
@@ -106,23 +118,23 @@ const official = officialLinks(d.title, d.aliases);
         ))}
       </ul>
       <h3>图谱</h3>
-      <ul><li><a href={withBase("/graph/")}>进入星图 →</a></li></ul>
+      <ul><li><a href={withBase("/graph/")}>进入星图 →</a></li><li><a href="#annotations-sec">我的批注 →</a></li></ul>
     </aside>
     {/* 阅读伴侣放在右栏之后：其内联脚本要把阅读卡 prepend 进 .note-meta，太早解析会抓不到目标 */}
     <ReadingCompanion noteId={entry.id} title={d.title} />
   </div>
   </div>
 
-  <div class="reading-dock" role="status" aria-label="阅读进度">
-    <span class="type-mark" aria-hidden="true">问</span>
-    <span class="dock-progress"><i><b id="dock-bar"></b></i><span id="dock-pct">0%</span></span>
-    <span class="dock-divider"></span>
-    <a class="dock-link" href="#annotations-sec"><Icon name="lucide:pen-line" />批注</a>
-    <span class="dock-divider"></span>
-    <span class="dock-link dock-static"><Icon name="lucide:timer" /><span id="dock-time">0m</span></span>
-  </div>
-
   <div class="wiki-popover" id="wiki-popover" role="tooltip"></div>
+
+  <dialog class="free-dialog note-drawer" id="drawer-tree" aria-label="知识库目录树">
+    <div class="dialog-top"><h2>知识库</h2><button class="round-button" data-close aria-label="关闭"><Icon name="lucide:x" /></button></div>
+    <div class="drawer-host"></div>
+  </dialog>
+  <dialog class="free-dialog note-drawer" id="drawer-meta" aria-label="本页结构">
+    <div class="dialog-top"><h2>本页结构</h2><button class="round-button" data-close aria-label="关闭"><Icon name="lucide:x" /></button></div>
+    <div class="drawer-host"></div>
+  </dialog>
 
   <script type="application/json" id="previews-data" set:html={JSON.stringify(previewsRaw).replace(/</g, "\\u003c")} />
 
@@ -438,36 +450,93 @@ const official = officialLinks(d.title, d.aliases);
       });
     }
 
-      // ── 阅读 dock：进度条随滚动更新（document 级监听只注册一次，元素每次现场取，换页不失效） ──
-    const fmtMin = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m` : `${s}s`);
-    const dockUpdate = () => {
-      const bar = document.getElementById("dock-bar");
+    // ── 期 4 阅读环境 chrome：TOC 跟随高亮 / 批注 coach（首访一次性）/ <960px 侧栏抽屉 ──
+    let tocIo: IntersectionObserver | null = null;
+    function setupReadingChrome() {
+      // 目录跟随高亮（长规划 §4 阅读器 chrome）：换页先断开上一页的观察器
+      tocIo?.disconnect();
+      tocIo = null;
+      const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc-list a")];
+      const heads = links
+        .map((l) => document.getElementById(decodeURIComponent(l.hash.slice(1))))
+        .filter((h): h is HTMLElement => !!h);
+      if (links.length && heads.length) {
+        tocIo = new IntersectionObserver(
+          (es) => {
+            for (const e of es)
+              if (e.isIntersecting)
+                links.forEach((l) => l.classList.toggle("active", l.hash === "#" + e.target.id));
+          },
+          { rootMargin: "-10% 0px -75% 0px" },
+        );
+        heads.forEach((h) => tocIo!.observe(h));
+      }
+      // 批注 coach：首访一次性；常驻弱提示=批注区固定说明 + 右栏「我的批注」入口
+      const coach = document.getElementById("anno-coach");
+      if (coach) {
+        let seen = false;
+        try { seen = localStorage.getItem("kb-anno-coach") === "1"; } catch {}
+        coach.hidden = seen;
+        coach.querySelector("#anno-coach-ok")?.addEventListener("click", () => {
+          coach.hidden = true;
+          try { localStorage.setItem("kb-anno-coach", "1"); } catch {}
+        });
+      }
+      // 抽屉：点 topline 按钮 → 把对应 aside 挪进弹层；关闭后由下方观察器放回栅格原位
+      document.querySelectorAll<HTMLButtonElement>("button[data-drawer]").forEach((btn) => {
+        if (btn.dataset.drawerWired) return;
+        btn.dataset.drawerWired = "1";
+        btn.addEventListener("click", () => {
+          const dlg = document.getElementById(btn.dataset.drawer!) as HTMLDialogElement | null;
+          const host = dlg?.querySelector<HTMLElement>(".drawer-host");
+          if (!dlg || !host || dlg.open) return;
+          const aside =
+            btn.dataset.drawer === "drawer-tree"
+              ? document.querySelector<HTMLElement>(".note-shell > aside:not(.note-meta)")
+              : document.querySelector<HTMLElement>(".note-shell > aside.note-meta");
+          if (!aside) return;
+          host.append(aside);
+          const before = document.body.getBoundingClientRect().width;
+          dlg.showModal();
+          const sw = document.body.getBoundingClientRect().width - before;
+          if (sw > 0) document.body.style.paddingRight = `${sw}px`; // 与壳层 openDialog 同款锁滚补偿
+        });
+      });
+    }
+    // 抽屉归还：close 事件在内嵌内核不派发（实测），照壳层做法盯 open 属性——弹层一关就把 aside 放回 .note-shell
+    if (!(window as any).__drawerReturnWired) {
+      (window as any).__drawerReturnWired = true;
+      new MutationObserver(() => {
+        document.querySelectorAll<HTMLDialogElement>(".note-drawer:not([open])").forEach((d) => {
+          const aside = d.querySelector<HTMLElement>(".drawer-host > *");
+          const shell = document.querySelector(".note-shell");
+          if (!aside || !shell) return;
+          if (aside.classList.contains("note-meta")) shell.appendChild(aside);
+          else shell.prepend(aside);
+        });
+      }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    }
+
+      // ── 阅读进度（期 4）：2px 贴顶条随滚动更新（document 级监听只注册一次，元素每次现场取，换页不失效）──
+    const progressUpdate = () => {
+      const bar = document.getElementById("reading-progress-bar");
       const nb = document.getElementById("note-body");
-      const pct = document.getElementById("dock-pct");
-      if (!bar || !nb || !pct) return;
+      if (!bar || !nb) return;
       const r = nb.getBoundingClientRect();
       const span = r.height - innerHeight * 0.4;
       const done = Math.min(1, Math.max(0, (innerHeight * 0.5 - r.top) / (span > 0 ? span : 1)));
       bar.style.transform = `scaleX(${done})`;
-      pct.textContent = `${Math.round(done * 100)}%`;
     };
-    if (!(window as any).__dockWired) {
-      (window as any).__dockWired = true;
-      document.addEventListener("scroll", dockUpdate, { passive: true });
-    }
-    const dockTime = document.getElementById("dock-time");
-    if (dockTime) {
-      try {
-        const dt = new Date();
-        const key = `kungfu-${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-        dockTime.textContent = fmtMin(parseInt(localStorage.getItem(key) ?? "0", 10) || 0);
-      } catch { dockTime.textContent = "—"; }
+    if (!(window as any).__progressWired) {
+      (window as any).__progressWired = true;
+      document.addEventListener("scroll", progressUpdate, { passive: true });
     }
     document.addEventListener("astro:page-load", () => {
       convertCallouts();
       wirePopovers();
       setupAnnotations();
-      dockUpdate();
+      setupReadingChrome();
+      progressUpdate();
     });
   </script>
 </DeskLayout>
