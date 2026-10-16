@@ -1,6 +1,8 @@
 // 字体调参小工具（维护者 2026-10-14：「干脆弄一个小工具，能在线调整字体大小种类还有位置」）
 // 右下角「字」按钮 → 面板实时调 H1 字号/字重/对齐、正文字号、字体族；
 // 值写进 localStorage 并落为 <html> 上的 --tuner-* 变量（board.css 与 body 消费），导出按钮复制 CSS。
+import "../styles/type-tuner.css";
+
 const KEY = "kb-type-tuner";
 type Conf = {
   h1Size: string; h1Weight: string; h1Align: string;

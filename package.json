@@ -7,6 +7,9 @@
     "pipeline": "node pipeline/parse-vault.mjs",
     "annotate": "node pipeline/annotate-server.mjs",
     "check": "astro check",
+    "lint:forge": "node pipeline/forge-lint.mjs src",
+    "audit:shots": "node pipeline/audit-shots.mjs",
+    "audit:motion": "node pipeline/audit-motion.mjs",
     "dev": "node pipeline/parse-vault.mjs && astro dev",
     "build": "node pipeline/parse-vault.mjs && astro check && astro build && pagefind --site dist",
     "preview": "astro preview"

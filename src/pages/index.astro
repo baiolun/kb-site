@@ -71,8 +71,6 @@ const threads: Adjacent[] = allAdjacent
       {current && (
       <article class="open-paper" style={`--c:${current.color}`}>
         <div class="paper-copy"><div class="paper-caption"><span></span>最近更新的这一页</div><h2>{current.title}</h2><p>{current.domain} · {current.date}</p><a class="ink-button" href={current.href}>打开这篇<Icon name="lucide:arrow-right"/></a></div>
-        <div class="paper-visual" aria-hidden="true"><div class="paper-stack"><i></i><i></i><i></i></div><span class="paper-ribbon" style={`background:${current.color}`}></span></div>
-        <div class="paper-edge" aria-hidden="true"></div>
       </article>
       )}
       <aside class="scratchpad"><div class="scratchpad-head"><Icon name="lucide:pen-line"/><h2>还没想通的事</h2></div><div class="scratch-questions">{threads.slice(0,3).map((t,i)=><a href="#threads" data-thread-pick={i}><span class="unfinished-dot"></span><span>{t.question}</span><Icon name="lucide:arrow-right"/></a>)}</div><a href="#threads" class="scratch-link">沿着这些线索走<Icon name="lucide:arrow-right"/></a></aside>

@@ -1,0 +1,114 @@
+/* tokens.css —— 问野设计系统的唯一数值来源（长期规划 期 0）
+   ═══════════════════════════════════════════════════════════════════════
+   分层：
+     L1 骨架 token —— 间距/字号/行高/圆角/动效/层级。全站冻结，不随页面与领域变。
+     L2 语义 token —— 画布/面/线/墨/主色/柔影。全站唯一。
+     L3 领域 token —— 由页面注入 --dm-*（见 domains.ts / board.css），本文件不定义值。
+   兼容：旧名（--desk/--paper/--muted/--blue…）全部保留为别名，存量页面零改动接管。
+
+   动效数值出处：E:\ai\ui-forge\ui-forge\library\tokens.css
+     · 时长档 = Material Design 3（12 档）
+     · 缓动 = IBM Carbon（productive/expressive/exit/emphasized）
+   本文件是该数值在 kb-site 的落地副本（CI 不带 ui-forge，故不跨仓引用）。
+   改动动效数值前先改 ui-forge 的 tokens.css，再同步这里，避免两套账。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root{
+  color-scheme: light;
+
+  /* ── L1 · 间距阶梯（4 的倍数，全站只用这些） ── */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+  --s8:32px; --s10:40px; --s12:48px; --s16:64px;
+
+  /* ── L1 · 字号阶梯（界面 5 档 + 阅读 1 档 + 展示 2 档） ── */
+  --fs-micro:11px; --fs-small:12px; --fs-ui:13px; --fs-body:14px;
+  --fs-h3:17px; --fs-h2:22px; --fs-h1:32px; --fs-display:34px;
+  --fs-read:18px;                     /* 阅读纸正文，跨领域恒定 */
+
+  /* ── L1 · 行高与字重梯度 ── */
+  --lh-tight:1.35; --lh-base:1.7; --lh-loose:1.85; --lh-read:1.95;
+  --w-strong:700; --w-head:600; --w-item:600; --w-aux:500; --w-body:400;
+
+  /* ── L1 · 圆角三档 ── */
+  --r-sm:8px; --r-md:14px; --r-lg:18px; --r-pill:999px;
+
+  /* ── L1 · 动效（ui-forge tokens.css 落地副本） ── */
+  --dur-short1:50ms;  --dur-short2:100ms; --dur-short3:150ms; --dur-short4:200ms;
+  --dur-med1:250ms;   --dur-med2:300ms;   --dur-med3:350ms;   --dur-med4:400ms;
+  --dur-long1:450ms;  --dur-long2:500ms;  --dur-xlong1:700ms; --dur-xlong2:800ms;
+  --dur-press:var(--dur-short3);      /* 按下反馈 150ms */
+  --dur-pop:var(--dur-med1);          /* 气泡/指示器 250ms */
+  --dur-panel:var(--dur-med2);        /* 面板/抽屉 300ms */
+  --dur-page:var(--dur-med4);         /* 整页切换 400ms */
+  --dur-exit-base:var(--dur-short4);  /* 退出 ≈ 进入的 60–70% */
+  --dur-stagger:60ms;                 /* 首次进入逐项间隔，总长 ≤600ms */
+  --ease-productive:cubic-bezier(0.2,0,0.38,0.9);  /* 工具型：面板/控件 */
+  --ease-expressive:cubic-bezier(0.4,0.14,0.3,1);  /* 表达型：品牌/出场 */
+  --ease-exit:cubic-bezier(0.4,0,1,0.9);           /* 退出加速 */
+  --ease-emphasized:cubic-bezier(0.2,0,0,1);       /* MD3 emphasized */
+
+  /* ── L1 · 层级 ── */
+  --z-header:20; --z-dock:25; --z-overlay:60; --z-dialog:70; --z-popover:90;
+
+  /* ── L2 · 画布与面（期 1：去米黄。卡面永不用 #FFFFFF） ── */
+  --canvas:#E8ECF3;                   /* 页面底：冷中性，不是米黄也不是纯白 */
+  --surface:#FAFBFD;                  /* 卡片面 */
+  --surface-2:#F2F5FA;                /* 面内分区/弱底 */
+  --surface-3:#E9EEF6;                /* 轨道/进度槽/hover 底 */
+
+  /* ── L2 · 线与墨 ── */
+  --line:#D7DEE9;                     /* 常态分隔线与卡片边线 */
+  --line-strong:#C3CDDD;              /* 交互组件/焦点邻近 */
+  --ink:#141A26; --ink-2:#3E4859; --ink-3:#66707F;
+  /* 弱文字 --ink-3 对 --surface-2 实测 4.54:1，达 WCAG AA */
+
+  /* ── L2 · 主色与语义色 ── */
+  --brand:#2457D6; --brand-strong:#1B44AE; --brand-soft:#EAF0FD; --brand-line:#C9D8FA;
+  --warm:#C2603A; --warm-soft:#FBEDE6;
+  --ok:#177E52; --ok-soft:#E6F5EE;
+  --warn:#8A6414; --warn-soft:#F7EFDC;
+  --danger:#B3403A; --danger-soft:#FBEAE8;
+
+  /* ── L2 · 卡片语言：边线负责分层，阴影只负责"浮起" ── */
+  --card-tint:11%;                    /* 内容卡按领域色微染的第一档 */
+  --card-tint-2:6%;                   /* 渐变第二档 */
+  --card-highlight:inset 0 1px 0 rgba(255,255,255,.8);
+  --sh-1:var(--card-highlight), 0 1px 2px rgba(23,28,45,.035), 0 12px 26px -18px rgba(23,28,45,.22);
+  --sh-2:var(--card-highlight), 0 2px 4px rgba(23,28,45,.05), 0 20px 40px -20px rgba(23,28,45,.28);
+  --sh-3:var(--card-highlight), 0 4px 10px rgba(23,28,45,.07), 0 30px 60px -24px rgba(23,28,45,.3);
+
+  /* ── 字体 ── */
+  --font:'Noto Sans SC','Microsoft YaHei',sans-serif;
+  --mono:'Geist Mono',Consolas,monospace;
+  --font-quote:'LXGW WenKai Screen','Noto Sans SC',serif;
+
+  /* ═══ 兼容别名（存量页面零改动接管；新代码请用上面的新名） ═══ */
+  --desk:var(--canvas); --paper:var(--surface);
+  --muted:var(--ink-3); --blue:var(--brand); --blue-dark:var(--brand-strong); --blue-pale:var(--brand-soft);
+  --yellow:#FFE9A8; --yellow-line:#D9BD72; --orange:#E2825A; --orange-pale:#FBEDE6;
+  --overlay:rgba(26,32,48,.38);
+  --radius:var(--r-md); --small-radius:var(--r-sm);
+  --read-size:var(--fs-read);
+  --ease:var(--ease-expressive); --ease-out:var(--ease-expressive);
+  --dur:var(--dur-short4);
+  --dur-fast:var(--dur-short3); --dur-med:var(--dur-short4);
+  --dur-slide:var(--dur-med1); --dur-view:var(--dur-med2); --dur-enter:var(--dur-long1);
+  --stagger:var(--dur-stagger);
+  --bg:var(--canvas); --surface-hi:var(--surface); --accent:var(--brand); --link:var(--brand);
+  --font-heading:var(--font); --font-body:var(--font); --font-mono:var(--mono);
+  --edge-light:inset 0 1px 0 rgba(255,255,255,.85);
+  --shadow:rgba(23,28,45,.10);
+  --shadow-1:var(--sh-1); --shadow-2:var(--sh-2); --shadow-3:var(--sh-3);
+  --graph-dim:#14161B; --domain-default:#8C95A8;
+  --co-tip:var(--ok); --co-note:#2C5E8A; --co-warning:var(--warn); --co-danger:var(--danger);
+}
+
+/* ── 全局降级（WCAG 2.3.3 / 2.2.x）：动效与透明一次到位 ── */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+@media (prefers-reduced-transparency: reduce){
+  /* 玻璃类回退实底 */
+  .studio-header{backdrop-filter:none!important;background:var(--canvas)!important}
+}

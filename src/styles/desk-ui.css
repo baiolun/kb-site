@@ -6,37 +6,9 @@
 @import '@fontsource/noto-sans-sc/700.css';
 @import '@fontsource/geist-mono/400.css';
 @import '@fontsource/geist-mono/500.css';
-
-:root{
-  color-scheme:light;
-  /* 纸面色板（校准值见 .audit/B上位-壳统一-2026-10-11/盘点-U0.md；回退=换回冷调四值） */
-  --desk:#e8e4da; --paper:#faf7f1; --ink:#26343d; --muted:#67625a;
-  --blue:#2457d6; --blue-dark:#1e43a0; --blue-pale:#e3e9f8;
-  --line:#d9d3c6;
-  --yellow:#ffe7a1; --yellow-line:#d9bd72; --orange:#eb825d; --orange-pale:#f8e9e0;
-  --shadow:#5a4a331a; --overlay:#3a342a59;
-  --radius:16px; --small-radius:8px;
-  --font:'Noto Sans SC','Microsoft YaHei',sans-serif;
-  --mono:'Geist Mono',Consolas,monospace;
-  --read-size:18px; --dur:180ms; --ease:cubic-bezier(.22,1,.36,1);
-  /* 动效时长阶梯（DESIGN.md 数值层）：微交互150/弹层与退出200/指示器260/视图切换320/首次入场400；错峰步进45 */
-  --dur-fast:150ms; --dur-med:200ms; --dur-slide:260ms; --dur-view:320ms; --dur-enter:400ms; --stagger:45ms;
-  /* N2 字重梯度：研究桌标题 600 为冻结形态（N3）；阅读纸主线/正文强调用 700 */
-  --w-head:600; --w-strong:700; --w-item:600; --w-aux:500; --w-body:400;
-  /* ── 旧 token 兼容别名：批注浮窗内联样式、meds 页、ReadingCompanion 等既有片段不改照用；
-     取 study 亮色档数值（为亮底调过），色相映射到纸面 token ── */
-  --bg:var(--desk); --surface:var(--paper); --surface-hi:var(--paper);
-  --ink-2:var(--muted); --accent:var(--blue); --link:var(--blue);
-  --font-heading:var(--font); --font-body:var(--font); --font-mono:var(--mono);
-  --font-quote:'LXGW WenKai Screen','Noto Sans SC',serif;
-  --ease-out:var(--ease);
-  --edge-light:inset 0 1px 0 rgba(255,255,255,.85);
-  --shadow-1:0 1px 2px rgba(96,74,48,.08),0 6px 16px rgba(96,74,48,.09);
-  --shadow-2:0 2px 6px rgba(96,74,48,.10),0 14px 36px rgba(96,74,48,.13);
-  --shadow-3:0 4px 12px rgba(96,74,48,.12),0 28px 72px rgba(96,74,48,.18);
-  --graph-dim:#14161b; --domain-default:#8a857b;
-  --co-tip:#2e7d43; --co-note:#2c5e8a; --co-warning:#9a6d1a; --co-danger:#b34a3e;
-}
+/* 期 0：token 层上移到 tokens.css（L1 骨架 / L2 语义 / L3 领域三层）。
+   本文件从此只放壳组件语言，不再持有任何 token 值。 */
+@import './tokens.css';
 *{box-sizing:border-box}[hidden]{display:none!important}
 /* 常驻滚动条轨道：长/短页与弹层锁滚之间内容宽度恒定（实测本内核 gutter:stable
    对视口全场景不生效，仅 overflow:scroll 保留 10px；轨道色透明故短页零视觉成本） */
@@ -87,7 +59,7 @@ input,textarea{caret-color:var(--blue)}
 .domain-cover b{font-size:44px;line-height:1;font-weight:700;letter-spacing:.02em}
 .domain-cover span{font-size:11px;color:var(--muted)}
 .paper-list{display:grid;gap:14px}
-.paper-row{position:relative;display:block;background:var(--paper);border:1px solid transparent;border-radius:14px;padding:15px 20px;box-shadow:0 2px 10px var(--shadow);transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.paper-row{position:relative;display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:15px 20px;box-shadow:var(--sh-1);transition:transform var(--dur-short4) var(--ease),box-shadow var(--dur-short4) var(--ease),border-color var(--dur-short4) var(--ease)}
 .paper-row:hover{transform:translateY(-2px);box-shadow:0 8px 20px var(--shadow);border-color:color-mix(in srgb,var(--row-c,var(--blue)) 45%,transparent);color:inherit}
 .paper-row:active{transform:translateY(0) scale(.995)}
 .paper-row h3{font-size:14px;font-weight:var(--w-item);line-height:1.6}
@@ -113,7 +85,7 @@ input,textarea{caret-color:var(--blue)}
 /* ── 弹层：free-dialog（全站唯一弹层语言：焦点困住/ESC/点外关闭） ── */
 /* 弹层打开锁滚动：锁在 html 层（scrollbar-gutter 才能守住滚动条槽，页面不抖 10px） */
 html:has(dialog[open]){overflow:hidden}
-.free-dialog{border:1px solid var(--line);border-radius:20px;padding:27px;background:var(--paper);color:var(--ink);width:min(620px,calc(100% - 30px));max-height:calc(100dvh - 40px);overflow:auto;box-shadow:0 20px 70px #3a342a26}
+.free-dialog{border:1px solid var(--line);border-radius:var(--r-lg);padding:27px;background:var(--surface);color:var(--ink);width:min(620px,calc(100% - 30px));max-height:calc(100dvh - 40px);overflow:auto;box-shadow:var(--sh-3)}
 .free-dialog::backdrop{background:var(--overlay)}
 /* 弹层入场：从原点落下（原生 dialog 不支持动画时自然落瞬开） */
 .free-dialog[open]{animation:dialog-in var(--dur-med) var(--ease)}
