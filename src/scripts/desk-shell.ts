@@ -49,7 +49,9 @@ export async function search() {
     const title = document.createElement("strong");
     title.textContent = h.meta?.title ?? h.url ?? "";
     const excerpt = document.createElement("small");
-    excerpt.innerHTML = h.excerpt;
+    // 摘要只保留 <mark> 命中高亮：剥掉 pagefind 片段里的其余标签（p/span 等），
+    // 元数据噪音由 notes 页 data-pagefind-ignore 从索引源头排除（期 7）
+    excerpt.innerHTML = h.excerpt.replace(/<(?!\/?mark\b)[^>]+>/g, "");
     body.append(title, excerpt);
     a.append(mark, body);
     host.append(a);

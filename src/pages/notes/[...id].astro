@@ -45,7 +45,7 @@ const official = officialLinks(d.title, d.aliases);
 <DeskLayout title={d.title}>
   <div class="reading-view">
   <div class="reading-progress" aria-hidden="true"><i id="reading-progress-bar"></i></div>
-  <div class="reader-topline">
+  <div class="reader-topline" data-pagefind-ignore>
     <a class="reader-back" href={withBase(`/domains/${encodeURIComponent(d.domain)}/`)}><Icon name="lucide:arrow-left" /> 返回 {d.domain}</a>
     <span>{entry.id.split("/").slice(0, -1).join(" · ")}</span>
     <span>{d.created ?? ""}</span>
@@ -68,7 +68,7 @@ const official = officialLinks(d.title, d.aliases);
       <span class="reader-category">{d.domain}</span>
       <h1 transition:name="vt-note">{d.title}</h1>
       <span hidden data-pagefind-meta="crumb">{entry.id.split("/").slice(0, -1).join(" · ")}</span>
-      <div class="meta-row">
+      <div class="meta-row" data-pagefind-ignore>
         <span><span class="domain-dot" style={`--domain-c:${domainC}`}></span><a href={withBase(`/domains/${encodeURIComponent(d.domain)}/`)} data-pagefind-filter="domain">{d.domain}</a></span>
         {d.created && <span>{d.created}</span>}
         {d.status && <span class="badge">{d.status}</span>}
@@ -76,7 +76,7 @@ const official = officialLinks(d.title, d.aliases);
         {d.aliases.length > 0 && <span>别名：{d.aliases.join("、")}</span>}
       </div>
       {official.length > 0 && (
-        <div class="official-links">
+        <div class="official-links" data-pagefind-ignore>
           {official.map((l) => (
             <a href={l.url} target="_blank" rel="noopener noreferrer">
               <Icon name="lucide:external-link" /> {l.name} 官网
@@ -94,7 +94,7 @@ const official = officialLinks(d.title, d.aliases);
         <button class="chip" id="anno-coach-ok">知道了</button>
       </div>
 
-      <section id="annotations-sec" style="margin-top:3rem">
+      <section id="annotations-sec" style="margin-top:3rem" data-pagefind-ignore>
         <h2 style="font-size:1.05rem;display:flex;align-items:center;gap:.4em"><Icon name="lucide:pen-line" /> 我的批注（本页 0 条）</h2>
         <div id="annotation-list" style="font-size:0.88rem;color:var(--ink-2)">选正文中任意文字即可写下批注。</div>
         <button id="export-annotations" class="tag" style="margin-top:0.6rem;cursor:pointer">复制为批注 md（存入 vault）</button>

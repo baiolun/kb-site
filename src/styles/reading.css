@@ -59,8 +59,6 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .note-body{overflow-wrap:break-word;font-size:var(--fs-read);line-height:1.95;text-autospace:normal}
 /* vault 源文件自带 # 一级标题（=frontmatter title）：页头已排版标题，正文首个 H1 抑制防重复 */
 .note-body>h1:first-child{display:none}
-/* 双主题时代的装饰辉光随主题退役（纸面不需要） */
-.rc-glow{display:none}
 .note-body>*:first-child{margin-top:0}
 .note-body img{max-width:100%;height:auto;border-radius:6px}
 .note-body h2{font-size:1.28em;margin:2em 0 .7em;padding-bottom:.3em;border-bottom:1px solid var(--line);font-weight:var(--w-strong)}
