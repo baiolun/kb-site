@@ -47,10 +47,8 @@ a.book-tile:active{transform:translateY(-1px) scale(.995)}
 /* ── 书架视图 ── */
 .shelf-heading{margin:14px 0 30px}
 .shelf-controls{display:flex;align-items:center;justify-content:flex-end}
-.shelf-search{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--muted);max-width:240px;width:100%}
-.shelf-search svg{width:15px;height:15px}
-.shelf-search input{background:none;border:0;outline:0;width:100%;font-size:12px;min-height:25px} /* forge-ignore: b1-focus-none — 焦点环由 .shelf-search:focus-within 的 2px 蓝环等效补偿 */
-.shelf-search:focus-within{outline:2px solid var(--blue)}
+/* 输入场本体走壳层 .field（期 2 统一：唯一下划线输入形态）；这里只留栏位布局 */
+.shelf-search{max-width:240px;width:100%}
 .shelf-count{font-size:11px;color:var(--muted);margin:18px 0}
 .shelf-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px}
 /* 册 = 封面朝外的书：竖版 5:7、领域色 10% 染纸、书头带+装订边内影，hover 抽书（个人站书架通行做法） */
@@ -84,9 +82,8 @@ a.shelf-book:active{transform:translateY(-2px) scale(.99)}
 .thread-links{display:flex;align-items:center;gap:14px;margin-top:26px;padding-top:20px;border-top:1px dotted var(--line)}
 .thread-links-label{font-size:11px;color:var(--muted);flex:none}
 .thread-links-row{display:flex;gap:10px;flex-wrap:wrap}
-.thread-link-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:20px;font-size:12px;color:var(--muted)}
-.thread-link-chip .unfinished-dot{width:6px;height:6px;margin-top:0}
-.thread-link-chip:hover{color:var(--blue);border-color:var(--blue)}
+/* 胶囊 chip 本体在壳层 desk-ui.css（期 2 统一：线索切换/打卡/时长同族）；这里只留点径覆盖 */
+.chip .unfinished-dot{width:6px;height:6px;margin-top:0}
 .thread-board>p{font-size:14px;color:var(--muted);line-height:2;max-width:620px}
 .thread-board{max-width:880px}
 .thread-connection{display:flex;align-items:center;margin:30px 0 0;gap:0;flex-wrap:wrap}

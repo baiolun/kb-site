@@ -33,7 +33,7 @@ const home = withBase("/");
         <h1>学习状态</h1>
         <p>{due.length} 个到期 · 共 {reviews.length} 个知识点</p>
       </div>
-      <span class="kungfu-pill" title="今日学习时长（本机活动估计，闲置 60 秒暂停）"><Icon name="lucide:timer" />今日 <b id="kungfu-time">—</b></span>
+      <span class="kungfu-pill chip" title="今日学习时长（本机活动估计，闲置 60 秒暂停）"><Icon name="lucide:timer" />今日 <b id="kungfu-time">—</b></span>
     </header>
 
     <div class="learn-grid">
@@ -50,7 +50,7 @@ const home = withBase("/");
                     <span>· {stageLabel(r)}</span>
                   </div>
                 </div>
-                <button class="q-done" data-review={ `${r.notePath ?? ""}::${r.question}` } title="本机打卡，仅影响本页展示，明天恢复">
+                <button class="q-done chip" data-review={ `${r.notePath ?? ""}::${r.question}` } title="本机打卡，仅影响本页展示，明天恢复">
                   <Icon name="lucide:check" /> 已复习
                 </button>
               </li>
@@ -136,7 +136,7 @@ const home = withBase("/");
   .empty a { color: var(--blue); }
   .q-lines li { display: flex; gap: 14px; align-items: center; }
   .q-main { flex: 1; min-width: 0; }
-  .q-done { flex: none; display: inline-flex; align-items: center; gap: 0.3em; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.3em 0.85em; opacity: 0; transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+  .q-done { flex: none; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity var(--dur-press) var(--ease); }
   .q-lines li:hover .q-done, .q-done:focus-visible { opacity: 1; }
   .q-done svg { width: 11px; height: 11px; }
   .q-done:hover { color: var(--co-tip); border-color: var(--co-tip); background: color-mix(in srgb, var(--co-tip) 8%, var(--paper)); }
@@ -148,7 +148,7 @@ const home = withBase("/");
   .weak-list li { display: flex; align-items: baseline; gap: 0.45em; padding: 0.28em 0.3em; border-radius: 6px; }
   .w-name { font-size: 13px; }
   .w-note { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: auto; }
-  .kungfu-pill { display: inline-flex; align-items: center; gap: 0.32em; font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.35em 0.8em; margin-left: auto; align-self: flex-start; }
+  .kungfu-pill { font: 11px var(--mono); color: var(--muted); margin-left: auto; align-self: flex-start; }
   .kungfu-pill svg { width: 13px; height: 13px; }
   @media (max-width: 800px) { .learn-grid { grid-template-columns: 1fr; } .kungfu-pill { display: none; } }
 </style>

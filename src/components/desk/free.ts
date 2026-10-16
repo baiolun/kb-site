@@ -77,7 +77,7 @@ function selectThread(index: number) {
   go.setAttribute("href", t.targetHref ?? t.fromHref);
   go.childNodes[0].textContent = t.resolved ? "打开点亮的笔记" : "回到来源笔记";
   const others = data.threads.filter((_, k) => k !== index);
-  many<HTMLButtonElement>("#thread-links .thread-link-chip").forEach((chip, j) => {
+  many<HTMLButtonElement>("#thread-links .chip").forEach((chip, j) => {
     const other = others[j];
     if (!other) return;
     chip.dataset.threadPick = String(data.threads.indexOf(other));
