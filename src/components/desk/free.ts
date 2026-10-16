@@ -44,23 +44,24 @@ function initHome() {
   if (reduceMotion() || !firstVisit()) anims.forEach((e) => e.classList.add("in"));
   else requestAnimationFrame(() => requestAnimationFrame(() => anims.forEach((e) => e.classList.add("in"))));
   const t = data.totals ?? { notes: 0, domains: 0, edges: 0 };
-  countTo(byId("n-notes"), t.notes, 800);
-  countTo(byId("n-domains"), t.domains, 800, 80);
-  countTo(byId("n-edges"), t.edges, 900, 160);
-  countTo(byId("n-edges2"), t.edges, 900, 240);
+  // D4 数据有生长 + 期 6 首屏 ≤700ms：时长统一 500ms 档，错峰 ≤180ms，最迟 680ms 落定
+  countTo(byId("n-notes"), t.notes, 500);
+  countTo(byId("n-domains"), t.domains, 500, 60);
+  countTo(byId("n-edges"), t.edges, 500, 120);
+  countTo(byId("n-edges2"), t.edges, 500, 180);
   const bars = byId("home-bars");
   if (bars) {
     const items = Array.from(bars.querySelectorAll<HTMLElement>("i"));
-    const go = () => items.forEach((b, i) => { b.style.transitionDelay = `${i * 70 + 120}ms`; b.classList.add("go"); });
+    const go = () => items.forEach((b, i) => { b.style.transitionDelay = `${i * 40}ms`; b.classList.add("go"); });
     if (reduceMotion() || !firstVisit()) items.forEach((b) => { b.style.transition = "none"; b.classList.add("go"); });
     else {
       new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { go(); o.disconnect(); } }, { threshold: 0.3 }).observe(bars);
-      setTimeout(go, 900); // 兜底：整页截图/无滚动场景下观察器可能不触发
+      setTimeout(go, 700); // 兜底：整页截图/无滚动场景下观察器可能不触发
     }
   }
   many(".home-view .cluster a").forEach((a, i) => {
     if (reduceMotion() || !firstVisit()) a.classList.add("in");
-    else setTimeout(() => a.classList.add("in"), 200 + i * 35);
+    else setTimeout(() => a.classList.add("in"), 80 + i * 20);
   });
 }
 

@@ -13,7 +13,7 @@
 
 /* —— 面包屑 —— */
 .pv-crumb{display:flex;justify-content:space-between;align-items:baseline;gap:20px;font-size:12px;color:var(--pv-muted);margin-bottom:26px}
-.pv-crumb a{color:var(--pv-muted);text-decoration:none;border-bottom:1px dashed var(--pv-line);padding-bottom:2px;transition:color .18s,border-color .18s}
+.pv-crumb a{color:var(--pv-muted);text-decoration:none;border-bottom:1px dashed var(--pv-line);padding-bottom:2px;transition:color var(--dur-press) var(--ease-productive),border-color var(--dur-press) var(--ease-productive)}
 .pv-crumb a:hover{color:var(--pv-ink);border-color:var(--pv-accent)}
 .pv-crumb b{color:var(--pv-ink);font-weight:700}
 .pv-peer{margin-left:auto}
@@ -42,7 +42,7 @@
 .pv-entry .pv-tag{font-family:var(--pv-mono);font-size:11px;letter-spacing:.16em;color:var(--pv-accent);margin-bottom:10px}
 .pv-entry h2{font:700 21px/1.6 var(--pv-display);margin:0 0 2px}
 .pv-entry p{font-size:13.5px;color:var(--pv-muted);margin:8px 0 0;max-width:560px}
-.pv-go{display:inline-block;margin-top:14px;color:var(--pv-accent);font-size:13px;text-decoration:none;border-bottom:1px dashed var(--pv-accent);padding:2px 2px 3px;transition:transform .15s cubic-bezier(.22,1,.36,1)}
+.pv-go{display:inline-block;margin-top:14px;color:var(--pv-accent);font-size:13px;text-decoration:none;border-bottom:1px dashed var(--pv-accent);padding:2px 2px 3px;transition:transform var(--dur-press) var(--ease-productive)}
 .pv-go:active{transform:scale(.97)}
 
 /* —— 链条节点（双层框，不扁平） —— */
@@ -65,11 +65,11 @@
 .pv-seghead .pv-n{font-family:var(--pv-mono);font-size:11.5px;color:var(--pv-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .pv-rows{list-style:none;margin:0;padding:0}
-.pv-rows li{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:baseline;padding:16px 10px;border-bottom:1px solid color-mix(in srgb,var(--pv-line) 72%,transparent);border-radius:6px;transition:background .25s}
+.pv-rows li{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:baseline;padding:16px 10px;border-bottom:1px solid color-mix(in srgb,var(--pv-line) 72%,transparent);border-radius:6px;transition:background var(--dur-pop) var(--ease-productive)}
 .pv-rows li:hover{background:var(--pv-row-hover,rgba(255,255,255,.028))}
 .pv-rows .pv-no{font-family:var(--pv-mono);font-size:12px;color:var(--pv-muted);font-variant-numeric:tabular-nums}
 .pv-rows .pv-t{font-size:15px;font-weight:600}
-.pv-rows .pv-t a{color:var(--pv-ink);text-decoration:none;background:linear-gradient(var(--pv-accent),var(--pv-accent)) no-repeat left bottom / 0 1px;transition:background-size .28s cubic-bezier(.22,1,.36,1)}
+.pv-rows .pv-t a{color:var(--pv-ink);text-decoration:none;background:linear-gradient(var(--pv-accent),var(--pv-accent)) no-repeat left bottom / 0 1px;transition:background-size var(--dur-pop) var(--ease-productive)}
 .pv-rows .pv-t a:hover{background-size:100% 1px} /* 下划线从左生长：hover 的来路 */
 .pv-rows .pv-t em{font-style:normal;font-size:11px;color:var(--pv-accent);border:1px solid var(--pv-line);border-radius:4px;padding:1px 7px;margin-left:10px;letter-spacing:.08em;vertical-align:2px}
 .pv-rows .pv-d{grid-column:2;font-size:12px;font-weight:500;color:var(--pv-muted)}
@@ -78,7 +78,7 @@
 .pv-src-t{text-wrap:pretty;orphans:2;widows:2}
 .pv-rows .pv-src b{color:var(--pv-accent);font-weight:600}
 .pv-nexthint{font-size:12px;color:var(--pv-muted);padding:10px 10px 0}
-.pv-nexthint a,.pv-nexthint button{color:var(--pv-accent);text-decoration:none;border-bottom:1px dashed var(--pv-accent);padding:0 0 1px;background:none;border-top:0;border-left:0;border-right:0;font:inherit;font-size:12px;cursor:pointer;transition:transform .15s}
+.pv-nexthint a,.pv-nexthint button{color:var(--pv-accent);text-decoration:none;border-bottom:1px dashed var(--pv-accent);padding:0 0 1px;background:none;border-top:0;border-left:0;border-right:0;font:inherit;font-size:12px;cursor:pointer;transition:transform var(--dur-press) var(--ease-productive)}
 .pv-nexthint a:active{transform:scale(.97)}
 .pv-nexthint i{font-style:normal;color:var(--pv-accent)}
 
@@ -106,7 +106,7 @@
 /* —— 概念图纸（大模型 pack 的结构级原语；骨架层只管布局） —— */
 .pv-map{position:relative;height:400px;margin-top:20px;border:1px solid var(--pv-line);border-radius:12px;background:var(--pv-map-bg,var(--pv-panel));box-shadow:inset 0 2px 14px rgba(0,0,0,.35),0 22px 44px -26px rgba(0,0,0,.6)}
 .pv-map svg.pv-edges{position:absolute;inset:0;width:100%;height:100%}
-.pv-node{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;gap:5px;padding:10px 14px;border-radius:9px;background:var(--pv-bg);border:1px solid var(--pv-accent);color:var(--pv-ink);font-size:12.5px;white-space:nowrap;box-shadow:0 10px 22px -12px rgba(0,0,0,.65),inset 0 1px 0 var(--pv-panel-hi,rgba(255,255,255,.05));text-decoration:none;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.pv-node{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;gap:5px;padding:10px 14px;border-radius:9px;background:var(--pv-bg);border:1px solid var(--pv-accent);color:var(--pv-ink);font-size:12.5px;white-space:nowrap;box-shadow:0 10px 22px -12px rgba(0,0,0,.65),inset 0 1px 0 var(--pv-panel-hi,rgba(255,255,255,.05));text-decoration:none;transition:transform var(--dur-press) var(--ease-productive)}
 .pv-node:hover{transform:translate(-50%,-50%) translateY(-2px)}
 .pv-node:active{transform:translate(-50%,-50%) scale(.97)}
 .pv-node strong{font-weight:700}
@@ -123,7 +123,7 @@
 
 /* —— 概念条目行（地图下方的图例目录） —— */
 .pv-mapindex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin-top:18px}
-.pv-mapindex a{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-bottom:1px dashed var(--pv-line);color:var(--pv-ink);text-decoration:none;border-radius:6px;transition:background .25s}
+.pv-mapindex a{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-bottom:1px dashed var(--pv-line);color:var(--pv-ink);text-decoration:none;border-radius:6px;transition:background var(--dur-pop) var(--ease-productive)}
 .pv-mapindex a:hover{background:var(--pv-row-hover,rgba(255,255,255,.028))}
 .pv-mapindex .pv-rel{margin-left:auto;font-size:11px;color:var(--pv-accent);white-space:nowrap}
 
@@ -133,16 +133,20 @@
    ② 状态切换来路：hover 下划线从左生长 / 行背景淡入（上文 transition）
    ③ 首次出场：主线→入口→段落→速查 错峰上浮落定
    ============================================================ */
+/* 三处基本动效数值统一到 tokens（期 6 清 b9）：出场 300ms 档 + 60ms 错峰（封顶 5 步），
+   总长 ≤600ms（长规划 D5）；缓动走 --ease（expressive=品牌/出场）；reduced-motion 直接到位 */
 @media (prefers-reduced-motion: no-preference){
   @keyframes pv-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-  .pv-mainline{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) backwards}
-  .pv-lede{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) .08s backwards}
-  .pv-entry{animation:pv-rise .55s cubic-bezier(.22,1,.36,1) .16s backwards}
-  .pv-seg{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) backwards}
-  .pv-seg:nth-of-type(1){animation-delay:.24s}.pv-seg:nth-of-type(2){animation-delay:.32s}
-  .pv-seg:nth-of-type(3){animation-delay:.4s}.pv-seg:nth-of-type(4){animation-delay:.48s}
-  .pv-glossary{animation:pv-rise .5s cubic-bezier(.22,1,.36,1) .56s backwards}
-  .pv-map{animation:pv-rise .55s cubic-bezier(.22,1,.36,1) .2s backwards}
+  .pv-mainline{animation:pv-rise var(--dur-panel) var(--ease) backwards}
+  .pv-lede{animation:pv-rise var(--dur-panel) var(--ease) var(--dur-stagger) backwards}
+  .pv-entry{animation:pv-rise var(--dur-panel) var(--ease) calc(var(--dur-stagger)*2) backwards}
+  .pv-seg{animation:pv-rise var(--dur-panel) var(--ease) backwards}
+  .pv-seg:nth-of-type(1){animation-delay:calc(var(--dur-stagger)*2)}
+  .pv-seg:nth-of-type(2){animation-delay:calc(var(--dur-stagger)*3)}
+  .pv-seg:nth-of-type(3){animation-delay:calc(var(--dur-stagger)*4)}
+  .pv-seg:nth-of-type(4){animation-delay:calc(var(--dur-stagger)*5)}
+  .pv-glossary{animation:pv-rise var(--dur-panel) var(--ease) calc(var(--dur-stagger)*5) backwards}
+  .pv-map{animation:pv-rise var(--dur-panel) var(--ease) calc(var(--dur-stagger)*3) backwards}
 }
 
 /* —— 右侧目录轨：≥1720px 宽屏出现（版心右外侧），滚动spy高亮当前节 —— */

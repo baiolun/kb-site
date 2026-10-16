@@ -173,8 +173,8 @@ a.shelf-book:active{transform:translateY(-2px) scale(.99)}
 .free-view[data-view]:not([hidden]):not(.home-view):not(.shelf-view){animation:view-in var(--dur-enter) var(--ease) both}
 .shelf-view:not([hidden]) a.shelf-book{animation:view-in var(--dur-enter) var(--ease) both;animation-delay:calc(min(var(--i,0),5)*var(--stagger))}
 html:not(.navigated) .home-view [data-anim]{opacity:0;transform:translateY(12px);transition:opacity var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger)),transform var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger))}
-html:not(.navigated) .home-view .cluster a{opacity:0;transform:translateY(6px) scale(.96);transition:opacity var(--dur-long1) var(--ease),transform var(--dur-long1) var(--ease),background var(--dur-press) var(--ease)}
-html:not(.navigated) .home-view .bars i{transform:scaleY(0);transform-origin:bottom;transition:transform var(--dur-xlong2) var(--ease)}
+html:not(.navigated) .home-view .cluster a{opacity:0;transform:translateY(6px) scale(.96);transition:opacity var(--dur-panel) var(--ease),transform var(--dur-panel) var(--ease),background var(--dur-press) var(--ease)}
+html:not(.navigated) .home-view .bars i{transform:scaleY(0);transform-origin:bottom;transition:transform var(--dur-long2) var(--ease)}
 }
 /* 落定态带 html 前缀对齐隐藏态特异性（html:not(.navigated)… = 0,3,1），靠源顺序靠后取胜 */
 html .home-view [data-anim].in{opacity:1;transform:none}

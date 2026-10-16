@@ -113,6 +113,10 @@ function wireShortcuts() {
     if (!hit) return;
     if (hit.classList.contains("free-skip")) { event.preventDefault(); byId("free-main")?.focus(); return; }
     if (hit.hasAttribute("data-close")) { hit.closest<HTMLDialogElement>("dialog")?.close(); return; }
+    // 形态④搜索命中 → 目标页：命中行与阅读纸头 morph（目标为笔记页时）；reduced-motion 放行默认导航
+    if (hit.classList.contains("search-hit") && "startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      hit.style.viewTransitionName = "vt-note";
+    }
     if (hit.dataset.action === "search") { search(); openDialog("free-search"); byId<HTMLInputElement>("search-query")?.focus(); }
   });
   document.addEventListener("keydown", (event) => {
@@ -244,6 +248,22 @@ function wirePvToc() {
   document.addEventListener("astro:page-load", build);
 }
 
+// 方向性位移（期 6 / 转场方案 §5）：前进=层级深入（书架→领域→笔记），后退=逐级返回，平级=默认淡化。
+// 判定=路径前缀关系；data-dir 供 desk-ui.css 的 ::view-transition 规则消费（位移 ≤20px，方案 §5.2 红线）。
+function wireDirection() {
+  document.addEventListener("astro:before-preparation", (event) => {
+    const ev = event as unknown as { from: URL; to: URL };
+    const from = ev.from?.pathname ?? new URL(location.href).pathname;
+    const to = ev.to?.pathname ?? "";
+    const root = document.documentElement;
+    delete root.dataset.dir;
+    if (from === to) return;
+    if (to.startsWith(from)) root.dataset.dir = "forward";
+    else if (from.startsWith(to)) root.dataset.dir = "back";
+    // 平级（金融⇄大模型、笔记⇄笔记）：不设 dir，走默认交叉淡化
+  });
+}
+
 if (!(window as any).__deskShell) {
   (window as any).__deskShell = true;
   wireDialogs();
@@ -251,4 +271,5 @@ if (!(window as any).__deskShell) {
   wireKungfu();
   wireImmersive();
   wirePvToc();
+  wireDirection();
 }

@@ -131,6 +131,16 @@ html:has(dialog[open]){overflow:hidden}
   ::view-transition-new(root){animation:vt-fade-in var(--dur-med) var(--ease) both}
 }
 @keyframes vt-fade-in{from{opacity:0}}
+/* 方向性位移（期 6 / 转场方案 §5）：前进/后退各 16-20px（位移红线 ≤20px——大位移=翻页动画，人会晕），
+   旧页 --ease-exit 加速离场、新页 --ease-productive 减速入场，一快一慢才有「来路」；平级不设 dir=默认淡化 */
+html[data-dir="forward"]::view-transition-old(root){animation:vt-out-left var(--dur-panel) var(--ease-exit) both}
+html[data-dir="forward"]::view-transition-new(root){animation:vt-in-right var(--dur-panel) var(--ease-productive) both}
+html[data-dir="back"]::view-transition-old(root){animation:vt-out-right var(--dur-panel) var(--ease-exit) both}
+html[data-dir="back"]::view-transition-new(root){animation:vt-in-left var(--dur-panel) var(--ease-productive) both}
+@keyframes vt-out-left{to{opacity:0;transform:translateX(-16px)}}
+@keyframes vt-in-right{from{opacity:0;transform:translateX(20px)}}
+@keyframes vt-out-right{to{opacity:0;transform:translateX(16px)}}
+@keyframes vt-in-left{from{opacity:0;transform:translateX(-20px)}}
 /* 材质切换的圆形揭幕（期 5）：此路径下根快照不播默认动画，clip-path 由 JS 在 new 快照上展开 */
 html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
