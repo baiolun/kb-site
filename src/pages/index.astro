@@ -3,6 +3,7 @@ import { Icon } from 'astro-icon/components';
 import { withBase } from '../lib/base';
 import { getCollection } from 'astro:content';
 import DeskLayout from '../layouts/DeskLayout.astro';
+import ShelfScene from '../components/desk/ShelfScene.astro';
 import { domainColor } from '../lib/domains';
 import { noteHref } from '../lib/noteHref';
 import adjacentData from '../data/adjacent.json';
@@ -152,7 +153,7 @@ const threads: Adjacent[] = allAdjacent
     <div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">把看过的，放在手边。</h1></div>
     <div class="shelf-ctrls">
       <div class="seg" id="shelf-form-seg" role="group" aria-label="陈列形态">
-        <button type="button" data-form="spine">书脊架</button><button type="button" data-form="wall">封面墙</button><button type="button" data-form="list">平摊</button>
+        <button type="button" data-form="spine">书脊</button><button type="button" data-form="wall">书柜</button><button type="button" data-form="list">平摊</button>
       </div>
       <div class="seg" id="shelf-mat-seg" role="group" aria-label="书册材质">
         <button type="button" data-mat="paper">纸</button><button type="button" data-mat="cloth">布面</button><button type="button" data-mat="glaze">釉</button>
@@ -161,7 +162,7 @@ const threads: Adjacent[] = allAdjacent
     </div>
     <p class="shelf-count" id="shelf-count" role="status">{shelfBooks.length} 个领域 · 书册厚度 = 篇数</p>
     <div class="shelf-rack-area" id="shelf-host"></div>
-    <div class="shelf-books" id="shelf-wall" hidden>{shelfBooks.map((b,i)=><a class:list={["shelf-book","grain",{ "is-collection": isCollectionDomain(b.domain) }]} href={b.href} data-book-domain={b.domain} data-book-match={`${b.title}`} style={`--c:${b.color};--i:${i}`}><span class="cover-head" aria-hidden="true"></span><h2 class="cover-title">{b.title}</h2><span class="cover-meta"><b>{b.count} 篇</b><i>最近更新 {b.latest || "—"}</i></span></a>)}</div>
+    <ShelfScene books={shelfBooks.map((b) => ({ ...b, collection: isCollectionDomain(b.domain) }))} />
     <div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，再试一次。</p><button class="ink-button" data-action="clear-shelf">清空搜索</button></div>
   </section>
 

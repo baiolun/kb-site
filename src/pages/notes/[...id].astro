@@ -465,7 +465,7 @@ const official = officialLinks(d.title, d.aliases);
           (es) => {
             for (const e of es)
               if (e.isIntersecting)
-                links.forEach((l) => l.classList.toggle("active", l.hash === "#" + e.target.id));
+                links.forEach((l) => l.classList.toggle("active", decodeURIComponent(l.hash).slice(1) === e.target.id));
           },
           { rootMargin: "-10% 0px -75% 0px" },
         );

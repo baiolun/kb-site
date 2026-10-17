@@ -1,0 +1,68 @@
+---
+// 书柜（书架 2.0，2026-10-17）：真书站在架板上 —— 封面 + 书脊 + 书口三个面，厚度=篇数。
+// 服务端渲染：无 JS 时它仍是完整语义（每本一个 <a>），JS 只负责翻开/搜索/换形态。
+import { bookArt, coverOf } from "../../lib/bookCovers";
+
+type ShelfBook = {
+  domain: string;
+  title: string;
+  count: number;
+  href: string;
+  color: string;
+  latest?: string;
+  collection?: boolean;
+};
+
+const { books, perRow = 5 } = Astro.props as { books: ShelfBook[]; perRow?: number };
+
+const rows: ShelfBook[][] = [];
+for (let i = 0; i < books.length; i += perRow) rows.push(books.slice(i, i + perRow));
+
+// 书厚 = 篇数（信息编码，不是装饰）；高度轻微参差，但同基线（站在板上）。
+const thickness = (n: number) => `--th:${(26 + n * 0.9).toFixed(1)}px`;
+const ratios = [1.44, 1.48, 1.42, 1.5, 1.45];
+---
+
+<div class="bk-scene" id="shelf-wall" hidden>
+  <div class="bk-units">
+    {rows.map((row, r) => (
+      <div class="bk-unit">
+        <div class="bk-row">
+          {row.map((b, i) => {
+            const c = coverOf(b.domain);
+            const ratio = ratios[(i + r) % ratios.length];
+            return (
+              <a
+                class:list={["bk", { "is-collection": b.collection }]}
+                href={b.href}
+                data-book-domain={b.domain}
+                data-book-match={b.title}
+                style={`--cloth:${c.cloth};--foil:${c.foil};--on:${c.on};${thickness(b.count)};--ratio:${ratio};--i:${r * perRow + i}`}
+                aria-label={`${b.title}　${b.count} 篇 · ${c.sub}`}
+              >
+                <span class="bk-pages" aria-hidden="true" />
+                <span class="bk-inner" aria-hidden="true" />
+                <span class="bk-spine">
+                  <b>{b.title}</b>
+                  <i>{c.no}</i>
+                </span>
+                <span class="bk-face">
+                  <i class="bk-band" aria-hidden="true" />
+                  <span class="bk-no">{c.no} · {c.sub}</span>
+                  <span class="bk-art" aria-hidden="true" set:html={bookArt(c.art)} />
+                  <b class="bk-title">{b.title}</b>
+                  <i class="bk-sub">{c.sub}</i>
+                  <span class="bk-count">{b.count}<small>篇</small></span>
+                  <i class="bk-foot" aria-hidden="true">问野 · WENYE</i>
+                </span>
+              </a>
+            );
+          })}
+        </div>
+        <div class="bk-plank" aria-hidden="true" />
+      </div>
+    ))}
+  </div>
+  <p class="bk-note">书厚 = 篇数 · 每册一个签名元素 · 点击翻开</p>
+  <p class="bk-hint">← 左右滑动这一排书架 →</p>
+</div>

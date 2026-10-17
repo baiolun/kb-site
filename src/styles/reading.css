@@ -8,11 +8,11 @@
 body:has(.reading-view:not([hidden])){background:var(--surface)}
 body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);border-bottom:1px solid var(--line)}
 .reading-view{padding-top:12px;padding-bottom:110px}
-.reader-topline{display:flex;align-items:center;gap:18px;font-size:11px;color:var(--ink-3);padding:0 5% 20px;border-bottom:1px solid var(--line)}
-.reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--ink-3);font-size:11px}
+.reader-topline{display:flex;align-items:center;gap:18px;font-size:12px;color:var(--ink-3);padding:0 5% 20px;border-bottom:1px solid var(--line)}
+.reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--ink-3);font-size:12px}
 .reader-back svg{width:15px;height:15px}
 .reader-topline>span:last-of-type{margin-left:auto}
-.reader-time{font:11px var(--mono);color:var(--ink-3)}
+.reader-time{font:12px var(--mono);color:var(--ink-3)}
 .reader-tools{display:none;gap:8px}
 /* 死选择器清理（ui-forge 巡检 2026-10-11）：reader-paper/reader-heading 系类从未出现在 notes 页标记。 */
 
@@ -22,19 +22,21 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 
 /* ── 三栏骨架（树 / 正文 / TOC+反链）：P2 层次重排（两栏卡片化+分区标题+缩进导轨） ── */
 /* ── 三栏骨架（树 / 正文 / TOC+反链）：侧栏重做（五件套 D）——栏宽 230/250→260、字号上调；
-   竖线语言全部退役（缩进导轨、TOC 激活线）换药丸高亮；行 hover 轻放大右移（emphasized 曲线）；
-   树展开走 ::details-content 块高动画（Chrome 131+，其余浏览器瞬开瞬合无碍） ── */
+   竖线语言全部退役（缩进导轨、TOC 激活线）；2026-10-17 起行 hover 改为「文字型」（见下方 33-39 行），
+   不再用药丸底/放大；树展开走 ::details-content 块高动画（Chrome 131+，其余浏览器瞬开瞬合无碍） ── */
 .note-shell{display:grid;grid-template-columns:260px minmax(0,1fr) 260px;gap:1.6rem;align-items:start;max-width:1760px;margin:1rem auto;padding:0 1.5rem}
-.note-shell>aside{font-size:.92rem;color:var(--ink-3);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;box-shadow:var(--sh-1);interpolate-size:allow-keywords}
-.note-shell aside h3,.note-drawer h3{display:flex;align-items:center;gap:.45em;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:1.5em 0 .55em;padding-bottom:.5em;border-bottom:1px solid var(--line)}
+.note-shell>aside{font-size:.96rem;color:var(--ink-3);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;box-shadow:var(--sh-1);interpolate-size:allow-keywords}
+.note-shell aside h3,.note-drawer h3{display:flex;align-items:center;gap:.45em;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:1.5em 0 .55em;padding-bottom:.5em;border-bottom:1px solid var(--line)}
 .note-shell aside h3:first-child,.note-drawer h3:first-child{margin-top:.1em}
 .note-shell aside ul,.note-drawer ul{list-style:none;margin:0;padding:0}
 .note-shell aside li,.note-drawer li{margin:.25em 0}
-/* 侧栏行统一语言：药丸底 + hover 轻放大右移 2px；TOC 激活=brand-soft 药丸（不再用左竖线） */
-.note-meta ul:not(.toc-list) a,.toc-list a,.tree-note{display:block;padding:.28em .6em;border-radius:8px;color:var(--ink-3);line-height:1.5;transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
-.note-meta ul:not(.toc-list) a:hover,.toc-list a:hover,.tree-dir summary:hover,.tree-note:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--surface));text-decoration:none;transform:translateX(2px) scale(1.02)}
-.toc-list a.active{color:var(--brand);background:var(--brand-soft);font-weight:var(--w-item)}
-.tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.4em;color:var(--ink-3);padding:.28em .6em;border-radius:8px;font-weight:var(--w-item);transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
+/* 侧栏行统一语言（2026-10-17「文字型」）：只让字变——颜色 + 一个字重档。
+   不铺底色、不缩放、不位移；中文全角字宽不随字重变，不会抖动。
+   进入 150 / 离开 200：离开慢一点，像墨收。reduced-motion 由全局直跳。 */
+.note-meta ul:not(.toc-list) a,.toc-list a,.tree-note{display:block;padding:.28em .6em;color:var(--ink-3);line-height:1.5;font-weight:400;transition:color var(--dur-short4) var(--ease-productive),font-weight var(--dur-short3) var(--ease-productive)}
+.note-meta ul:not(.toc-list) a:hover,.toc-list a:hover,.tree-dir summary:hover,.tree-note:hover{color:var(--ink);font-weight:var(--w-item);text-decoration:none;transition-duration:var(--dur-short3)}
+.toc-list a.active{color:var(--brand);font-weight:var(--w-item)}
+.tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.4em;color:var(--ink-2);padding:.28em .6em;font-weight:var(--w-item);transition:color var(--dur-short4) var(--ease-productive)}
 .tree-dir summary::-webkit-details-marker{display:none}
 /* 箭头：lucide chevron-right mask（▸ 字符退役，图标语言统一） */
 .tree-dir summary::before{content:"";flex-shrink:0;width:.85em;height:.85em;opacity:.65;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform var(--dur-press) var(--ease-emphasized)}
@@ -43,7 +45,7 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .tree-dir[open]::details-content{block-size:auto;content-visibility:visible}
 /* 缩进导轨竖线退役：纯缩进 */
 .tree-children{padding-left:.7em;margin-left:.65em}
-.tree-note.current{color:var(--brand);font-weight:var(--w-item);background:var(--brand-soft)}
+.tree-note.current{color:var(--brand);font-weight:var(--w-item)}
 .note-shell aside,.reader-topline{scrollbar-width:thin;scrollbar-color:transparent transparent}
 .note-shell aside:hover{scrollbar-color:var(--line) transparent}
 /* 期 4：窄屏侧栏不消失——收纳进 free-dialog 抽屉（topline 按钮 dot 唤起）；
@@ -118,10 +120,10 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .callout-danger,.callout-error{--co-c:var(--co-danger)}
 
 /* meta 行 / 徽章 / 标签（纸面化） */
-.meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:12px;color:var(--ink-3)}
-.badge{font-size:11px;padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--canvas)}
+.meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:13px;color:var(--ink-3)}
+.badge{font-size:12px;padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--canvas)}
 .domain-dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--domain-c,var(--domain-default));margin-right:.35em}
-.tag{font-family:var(--mono);font-size:11px;color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
+.tag{font-family:var(--mono);font-size:12px;color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
 a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none;transform:translateY(-1px)}
 
 /* 官网链接 chips */

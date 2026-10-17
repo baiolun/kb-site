@@ -106,20 +106,75 @@ button.spine{position:relative;flex:none;width:var(--th,26px);height:var(--h,164
 .spine>.cover b{position:absolute;inset:0;display:grid;place-items:center;writing-mode:vertical-rl;text-orientation:upright;font-size:12.5px;letter-spacing:.14em;color:var(--ink)}
 .spine.opening>.cover{transform:rotateY(-152deg)}
 
-/* 形态 2 · 封面墙：竖版 5:7 封面（服务端渲染，也是无 JS 的兜底形态），材质消费 --mat-* */
-.shelf-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px}
-a.shelf-book{position:relative;display:flex;flex-direction:column;aspect-ratio:5/7;border-radius:var(--mat-radius,var(--r-md));padding:20px 18px 16px;border:1px solid color-mix(in oklab,var(--c,var(--brand)) 20%,var(--line));background:linear-gradient(158deg,color-mix(in oklab,var(--c,var(--brand)) var(--card-tint),var(--surface)),color-mix(in oklab,var(--c,var(--brand)) var(--card-tint-2),var(--surface)));box-shadow:inset 0 1px 0 var(--mat-sheen),0 10px var(--mat-depth) -12px rgba(20,26,38,.4);color:inherit;text-decoration:none;transition:transform var(--dur-short4) var(--ease),box-shadow var(--dur-short4) var(--ease),border-color var(--dur-short4) var(--ease)}
-a.shelf-book::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;border-radius:12px 0 0 12px;background:linear-gradient(90deg,rgba(0,0,0,.14),rgba(0,0,0,.03));pointer-events:none}
-a.shelf-book:hover{transform:translateY(-6px);box-shadow:inset 0 1px 0 var(--mat-sheen),0 18px var(--mat-depth) -12px rgba(20,26,38,.45);border-color:color-mix(in oklab,var(--c,var(--brand)) 30%,var(--line))}
-a.shelf-book:active{transform:translateY(-2px) scale(.99)}
-.cover-head{width:38px;height:7px;border-radius:4px;background:var(--c,var(--brand));flex:none}
-.cover-title{font-size:17px;line-height:1.55;font-weight:var(--w-head);letter-spacing:-.3px;margin:14px 0 0;text-wrap:balance;color:var(--ink)}
-.cover-meta{margin-top:auto;display:flex;flex-direction:column;gap:2px;font-size:11px}
-.cover-meta b{font-family:var(--mono);font-weight:600;color:var(--ink);opacity:.82}
-.cover-meta i{font-style:normal;color:var(--ink-3)}
-/* 集合册（目录型）：第二道书头带 + 纸感淡化，与知识领域册区分 */
-.shelf-book.is-collection{background:color-mix(in srgb,var(--c,var(--brand)) 5%,var(--surface))}
-.shelf-book.is-collection .cover-head{box-shadow:0 11px 0 -4px color-mix(in srgb,var(--c,var(--brand)) 45%,var(--surface))}
+/* 形态 2 · 书柜（书架 2.0）：真书站在架板上——封面 / 书脊 / 书口三个面，厚=篇数，每册一个签名元素。
+   3D 只在 .bk 这一层开 preserve-3d；hover 抽书 = translateZ 前移 + 轻微归正（rotateY 16°→6°）。
+   数据（布面/烫印/图形）在 lib/bookCovers.ts，本文件只管“怎么立起来”。 */
+.bk-scene{--bkw:clamp(112px,10.4vw,150px);position:relative;max-width:1040px;margin:0 auto;padding:30px clamp(16px,3vw,34px) 20px;border-radius:var(--r-lg);border:1px solid var(--line);box-shadow:var(--sh-1);overflow:visible;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 9%,var(--canvas)) 0%,color-mix(in srgb,var(--ink) 3.5%,var(--canvas)) 46%,color-mix(in srgb,var(--ink) 6%,var(--canvas)) 100%);
+  perspective:1900px;perspective-origin:50% 8%}
+.bk-scene::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.5;
+  background:radial-gradient(48% 42% at 26% -4%,color-mix(in srgb,var(--surface) 55%,transparent),transparent 72%)}
+.bk-units{position:relative;display:flex;flex-direction:column;gap:clamp(26px,3.4vw,40px);transform-style:preserve-3d}
+.bk-unit{position:relative;transform-style:preserve-3d}
+.bk-row{display:flex;align-items:flex-end;justify-content:center;gap:clamp(14px,2.2vw,28px);min-height:calc(var(--bkw) * 1.52);padding-bottom:10px;transform-style:preserve-3d}
+.bk-plank{position:relative;height:13px;margin:0 -6px;border-radius:2px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 10%,var(--surface-2)),color-mix(in srgb,var(--ink) 24%,var(--surface-2)));
+  box-shadow:0 18px 26px -18px rgba(10,14,22,.5),inset 0 1px 0 color-mix(in srgb,var(--surface) 62%,transparent)}
+.bk-plank::after{content:"";position:absolute;left:0;right:0;top:100%;height:9px;border-radius:0 0 2px 2px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 18%,var(--surface-2)),color-mix(in srgb,var(--ink) 32%,var(--surface-2)))}
+.bk-note{position:relative;margin:20px 0 0;font:500 11px var(--mono);letter-spacing:.14em;color:var(--ink-3);opacity:.72;text-align:center}
+.bk-hint{display:none}
+
+.bk{position:relative;width:var(--bkw);height:calc(var(--bkw) * var(--ratio,1.46));flex:none;color:inherit;text-decoration:none;border-radius:2px;
+  transform-style:preserve-3d;transform-origin:50% 100%;transform:rotateY(16deg);
+  transition:transform var(--dur-panel) var(--ease-emphasized)}
+.bk:hover,.bk:focus-visible{transform:rotateY(5deg) translateZ(58px) translateY(-10px);z-index:8}
+.bk:hover .bk-face,.bk:focus-visible .bk-face{box-shadow:0 2px 0 color-mix(in srgb,#000 28%,transparent),0 40px 54px -34px rgba(8,12,20,.85)}
+.bk:focus-visible{outline:2px solid var(--brand);outline-offset:10px}
+.bk.opening{transform:rotateY(2deg) translateZ(64px) translateY(-10px);z-index:20}
+
+/* 内页：封面翻开后露出的是纸，不是空槽（310ms 的翻开窗口里也要能看到东西） */
+.bk-inner{position:absolute;inset:0;border-radius:2px 3px 3px 2px;transform:translateZ(calc(var(--th) / 2 - 2px));overflow:hidden;
+  background:linear-gradient(180deg,#FCF8EE,#F0E7D3 72%,#E7DCC6);box-shadow:inset 0 0 0 1px rgba(20,26,38,.08),inset -12px 0 18px -14px rgba(20,26,38,.35)}
+.bk-inner::before{content:"";position:absolute;inset:14% 9% 34%;opacity:.32;
+  background:repeating-linear-gradient(180deg,color-mix(in srgb,#3A3428 30%,transparent) 0 1px,transparent 1px 9px)}
+.bk-inner::after{content:"";position:absolute;left:9%;right:44%;bottom:14%;height:1px;background:color-mix(in srgb,#3A3428 30%,transparent);opacity:.3}
+
+/* 封面（正面）。布纹 2%、烫印线两条——这两样是“书”的语汇，不是装饰。 */
+.bk-face{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:calc(var(--bkw)*.13) calc(var(--bkw)*.13) calc(var(--bkw)*.11);color:var(--on);
+  border-radius:2px 3px 3px 2px;transform:translateZ(calc(var(--th) / 2));transform-origin:0 50%;backface-visibility:hidden;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--cloth) 86%,#000),var(--cloth) 52%,color-mix(in srgb,var(--cloth) 80%,#000));
+  box-shadow:0 2px 0 color-mix(in srgb,#000 28%,transparent),0 30px 40px -30px rgba(8,12,20,.78);
+  transition:transform var(--dur-page) var(--ease-emphasized)}
+.bk.opening .bk-face{transform:translateZ(calc(var(--th) / 2)) rotateY(-152deg)}
+.bk-face::before{content:"";position:absolute;left:calc(var(--bkw)*.13);right:calc(var(--bkw)*.13);top:calc(var(--bkw)*.30);height:1px;z-index:2;
+  background:color-mix(in srgb,var(--foil) 44%,transparent);box-shadow:0 0 0 .5px color-mix(in srgb,#000 14%,transparent)}
+.bk-face::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;mix-blend-mode:overlay;
+  background:repeating-linear-gradient(46deg,color-mix(in srgb,var(--foil) 34%,transparent) 0 1px,transparent 1px 4px)}
+.bk-no{position:relative;z-index:3;font:600 9px/1 var(--mono);letter-spacing:.2em;color:var(--foil);opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-art{position:absolute;left:0;right:0;top:calc(var(--bkw)*.34);height:calc(var(--bkw)*.40);z-index:1;color:var(--foil);opacity:.68;pointer-events:none}
+.bk-art svg{display:block;width:100%;height:100%}
+.bk-title{position:relative;z-index:3;margin-top:auto;font-size:clamp(14px,1.15vw,18px);line-height:1.26;font-weight:700;letter-spacing:.01em;text-shadow:0 1px 0 rgba(0,0,0,.26);text-wrap:balance}
+.bk-sub{position:relative;z-index:3;margin-top:6px;font-style:normal;font-size:10.5px;letter-spacing:.14em;color:var(--foil);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-count{position:relative;z-index:3;align-self:flex-end;margin-top:10px;font:600 11px var(--mono);color:var(--foil);opacity:.9}
+.bk-count small{font-size:8px;letter-spacing:.1em;margin-left:2px;opacity:.7}
+.bk-foot{position:absolute;left:calc(var(--bkw)*.13);bottom:calc(var(--bkw)*.055);z-index:3;font-style:normal;font:500 7.5px var(--mono);letter-spacing:.2em;color:var(--foil);opacity:.42}
+
+/* 书脊（左侧面）*/
+.bk-spine{position:absolute;left:0;top:0;width:var(--th);height:100%;transform:translateZ(calc(var(--th) / -2)) rotateY(-90deg);transform-origin:0 50%;
+  display:grid;place-items:center;border-radius:2px 0 0 2px;backface-visibility:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,#000 26%,var(--cloth)),var(--cloth) 42%,color-mix(in srgb,#000 10%,var(--cloth)));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--foil) 20%,transparent)}
+.bk-spine b{writing-mode:vertical-rl;text-orientation:upright;max-height:64%;overflow:hidden;font-size:clamp(9px,1vw,10.5px);letter-spacing:.16em;color:var(--foil);text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.bk-spine i{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);font-style:normal;font:600 7.5px var(--mono);letter-spacing:.06em;color:var(--foil);opacity:.6}
+
+/* 书口（右侧面，纸页纹）*/
+.bk-pages{position:absolute;left:100%;top:2px;width:calc(var(--th) - 2px);height:calc(100% - 4px);transform:translateZ(calc(var(--th) / 2)) rotateY(90deg);transform-origin:0 50%;
+  border-radius:0 2px 2px 0;background:repeating-linear-gradient(90deg,#F7F2E6 0 1px,#E6DDC8 1px 2px,#FBF7EC 2px 3px);box-shadow:inset 0 0 8px rgba(20,26,38,.28)}
+
+/* 集合册（目录型）：第二道书头带，和知识领域册区分（不靠换色） */
+.bk-band{position:absolute;left:calc(var(--bkw)*.13);right:calc(var(--bkw)*.13);top:calc(var(--bkw)*.075);height:5px;border-radius:1px;z-index:3;background:var(--foil);opacity:0}
+.bk.is-collection .bk-band{opacity:.42}
 
 /* 形态 3 · 平摊：清单行（扫读/窄屏/键盘），点击同样走书展开 morph */
 .shelf-list{display:grid}
@@ -164,15 +219,23 @@ a.shelf-book:active{transform:translateY(-2px) scale(.99)}
 @media(min-width:1600px){.free-view{padding-top:32px}}
 @media(max-width:1150px){.thread-workspace{grid-template-columns:250px minmax(0,1fr);gap:24px}.thread-board{padding:30px}.thread-board>h2{font-size:24px}}
 @media(max-width:1080px){.b-hero,.b-wide{grid-column:span 12}.b-s5,.b-s3,.b-s4{grid-column:span 6}.b-hero{grid-row:auto}}
-@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.shelf-books{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:12px}.thread-rail button>svg{display:none}.threads-heading{display:block}}
-@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}}
-@media(max-width:600px){.shelf-heading{margin-top:5px;margin-bottom:23px}.shelf-heading h1,.threads-heading h1{font-size:26px;letter-spacing:-1px}.shelf-books{gap:20px}.thread-rail{grid-template-columns:1fr;gap:10px}.thread-rail button{grid-template-columns:58px minmax(0,1fr) 15px;align-items:center;padding:15px;gap:10px}.thread-rail button>span{grid-column:1;font-size:9px}.thread-rail button>strong{grid-column:2;font-size:12px}.thread-rail button>svg{display:block;grid-column:3;width:12px;height:12px}.thread-board{padding:24px}.thread-board>h2{font-size:23px;letter-spacing:-.8px;margin:20px 0 13px}.connection-book{padding:15px 10px;gap:6px;font-size:11px;min-width:0}.connection-book>svg:first-child{width:15px;height:15px}.connection-book>svg:last-child{display:none}.connection-line{width:30px}.thread-board .ink-button{font-size:12px;gap:12px}}
+@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.bk-scene{--bkw:clamp(104px,15vw,132px);padding:22px 18px 14px}.bk-row{gap:16px}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:12px}.thread-rail button>svg{display:none}.threads-heading{display:block}}
+@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}
+  /* 书柜：≤720 一排放不下 5 本，改「一排长书架左右拨」；同时关掉 3D（窄屏 3D 没有价值，还容易误触） */
+  .bk-scene{--bkw:clamp(104px,17vw,132px)}
+  .bk{transform:none;scroll-snap-align:center}
+  .bk:hover,.bk:focus-visible,.bk.opening{transform:translateY(-4px)}
+  .bk-row{justify-content:flex-start;gap:12px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 12px;scroll-snap-type:x proximity;min-height:calc(var(--bkw) * 1.62)}
+  .bk-plank{margin:0}
+  .bk-hint{display:block;margin:10px 0 0;text-align:center;font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--ink-3);opacity:.66}
+  .bk-scene::after{content:"";position:absolute;right:1px;top:52px;bottom:52px;width:30px;pointer-events:none;border-radius:0 var(--r-lg) var(--r-lg) 0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 7%,var(--canvas)))}}
+@media(max-width:600px){.shelf-heading{margin-top:5px;margin-bottom:23px}.shelf-heading h1,.threads-heading h1{font-size:26px;letter-spacing:-1px}.bk-scene{--bkw:104px}.bk-no{font-size:8px;letter-spacing:.14em}.bk-sub{font-size:9.5px;letter-spacing:.1em}.bk-title{font-size:14px}.thread-rail{grid-template-columns:1fr;gap:10px}.thread-rail button{grid-template-columns:58px minmax(0,1fr) 15px;align-items:center;padding:15px;gap:10px}.thread-rail button>span{grid-column:1;font-size:9px}.thread-rail button>strong{grid-column:2;font-size:12px}.thread-rail button>svg{display:block;grid-column:3;width:12px;height:12px}.thread-board{padding:24px}.thread-board>h2{font-size:23px;letter-spacing:-.8px;margin:20px 0 13px}.connection-book{padding:15px 10px;gap:6px;font-size:11px;min-width:0}.connection-book>svg:first-child{width:15px;height:15px}.connection-book>svg:last-child{display:none}.connection-line{width:30px}.thread-board .ink-button{font-size:12px;gap:12px}}
 
 /* 出场动效（D5 首次有出场：错峰 60ms/项、位移 ≤12px、总长 ≤600ms；ClientRouter 回访（html.navigated）
    与 reduced-motion 直接落定，不重播；View Transition 进行中全关避免双重动效） */
 @media(prefers-reduced-motion:no-preference){
 .free-view[data-view]:not([hidden]):not(.home-view):not(.shelf-view){animation:view-in var(--dur-enter) var(--ease) both}
-.shelf-view:not([hidden]) a.shelf-book{animation:view-in var(--dur-enter) var(--ease) both;animation-delay:calc(min(var(--i,0),5)*var(--stagger))}
+.shelf-view:not([hidden]) .bk-unit{animation:view-in var(--dur-enter) var(--ease) both;animation-delay:calc(min(var(--i,0),5)*var(--stagger))}
 html:not(.navigated) .home-view [data-anim]{opacity:0;transform:translateY(12px);transition:opacity var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger)),transform var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger))}
 html:not(.navigated) .home-view .cluster a{opacity:0;transform:translateY(6px) scale(.96);transition:opacity var(--dur-panel) var(--ease),transform var(--dur-panel) var(--ease),background var(--dur-press) var(--ease)}
 html:not(.navigated) .home-view .bars i{transform:scaleY(0);transform-origin:bottom;transition:transform var(--dur-long2) var(--ease)}

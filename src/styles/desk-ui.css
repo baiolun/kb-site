@@ -27,7 +27,9 @@ input,textarea{min-width:0;max-width:100%}button:disabled{cursor:not-allowed}
 input,textarea{caret-color:var(--brand)}
 *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink-3) 40%,transparent) transparent}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}
+  /* 跨页 View Transition 的伪元素不受上面 * 选择器管辖（审计 B17）：RM 下切页必须零动画 */
+  ::view-transition-old(*),::view-transition-new(*),::view-transition-group(*){animation:none!important;transition:none!important}}
 
 /* ── 壳：跳转链接 / 顶栏（与研究桌逐字节同构） ── */
 .free-skip{position:fixed;top:-80px;left:20px;background:var(--surface);padding:10px;z-index:90}.free-skip:focus{top:10px}
@@ -132,20 +134,23 @@ html:has(dialog[open]){overflow:hidden}
 }
 @keyframes vt-fade-in{from{opacity:0}}
 /* 方向性位移（期 6 / 转场方案 §5）：前进/后退各 16-20px（位移红线 ≤20px——大位移=翻页动画，人会晕），
-   旧页 --ease-exit 加速离场、新页 --ease-productive 减速入场，一快一慢才有「来路」；平级不设 dir=默认淡化 */
-html[data-dir="forward"]::view-transition-old(root){animation:vt-out-left var(--dur-panel) var(--ease-exit) both}
-html[data-dir="forward"]::view-transition-new(root){animation:vt-in-right var(--dur-panel) var(--ease-productive) both}
-html[data-dir="back"]::view-transition-old(root){animation:vt-out-right var(--dur-panel) var(--ease-exit) both}
-html[data-dir="back"]::view-transition-new(root){animation:vt-in-left var(--dur-panel) var(--ease-productive) both}
+   旧页 --ease-exit 加速离场、新页 --ease-productive 减速入场，一快一慢才有「来路」；平级不设 dir=默认淡化。
+   属性名用 Astro 自己的 `data-astro-transition`（router.js 写、swap-functions.js 白名单保留）；
+   旧的 data-dir 会被 swapRootAttributes 清掉，已弃用（审计 B3）。 */
+html[data-astro-transition="forward"]::view-transition-old(root){animation:vt-out-left var(--dur-panel) var(--ease-exit) both}
+html[data-astro-transition="forward"]::view-transition-new(root){animation:vt-in-right var(--dur-panel) var(--ease-productive) both}
+html[data-astro-transition="back"]::view-transition-old(root){animation:vt-out-right var(--dur-panel) var(--ease-exit) both}
+html[data-astro-transition="back"]::view-transition-new(root){animation:vt-in-left var(--dur-panel) var(--ease-productive) both}
 @keyframes vt-out-left{to{opacity:0;transform:translateX(-16px)}}
 @keyframes vt-in-right{from{opacity:0;transform:translateX(20px)}}
 @keyframes vt-out-right{to{opacity:0;transform:translateX(16px)}}
 @keyframes vt-in-left{from{opacity:0;transform:translateX(-20px)}}
 /* 材质切换的圆形揭幕（期 5）：此路径下根快照不播默认动画，clip-path 由 JS 在 new 快照上展开 */
-html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
 /* 沉浸切换专用通道：伪元素动画全关，揭幕交给右下角按钮的圆形揭幕（ReadingCompanion WAAPI）——
-   否则全局淡入与内部栏宽/顶栏过渡两套动画打架，切换一顿一顿（vt-material 同款教训） */
-html.vt-immersive::view-transition-old(root),html.vt-immersive::view-transition-new(root){animation:none;mix-blend-mode:normal}
+   否则全局淡入与内部栏宽/顶栏过渡两套动画打架，切换一顿一顿（vt-material 同款教训）。
+   !important 用于压过 html[data-astro-transition=…] 的方向位移（特异性更高）。 */
+html.vt-immersive::view-transition-old(root),html.vt-immersive::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
 
 /* 跨页入场抑制：ClientRouter 换页后目标页自己的入场动画不再播（与根级 VT 叠加=双层动效重叠）。
    首次打开（直链/刷新）才播错峰出场；开关在 desk-shell.ts 的 astro:page-load 里挂 .navigated。 */

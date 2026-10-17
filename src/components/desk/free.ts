@@ -108,10 +108,14 @@ function route(force = false) {
   const raw = location.hash.slice(1);
   const view = ["home", "shelf", "threads"].includes(raw) ? raw : "home";
   if (!force && view === currentView) return;
+  // 跨页 View Transition 进行中（Astro 在 html 上挂 data-astro-transition）不启动页内视图 VT：
+  // 换页时 pushState→locationchange、astro:page-load 都会跑到这里，第二个 VT 会被浏览器跳过
+  // （"Transition was skipped. New ViewTransition started"）。
+  if (!force && document.documentElement.hasAttribute("data-astro-transition")) { applyRoute(view); return; }
   // 同页视图切换走 View Transition（旧保持全亮、新淡入交叉）；不支持/减弱动效=直接换。
-  // 首次进入页面不做过渡。
+  // force（换页后重新落定）直接应用：此时 DOM 刚换来，再开 VT 没有「旧视图」可交叉。
   const svt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } }).startViewTransition;
-  if (currentView && svt && !reduceMotion()) {
+  if (!force && currentView && svt && !reduceMotion()) {
     document.documentElement.classList.add("vt-running"); // 交叉淡化期间关掉页内入场动画，避免双重动效
     const vt = svt.call(document, () => applyRoute(view));
     vt.finished.finally(() => document.documentElement.classList.remove("vt-running"));
@@ -154,6 +158,11 @@ function filterShelf() {
   });
   byId("shelf-count").textContent = `${count} 个领域`;
   byId("shelf-empty").hidden = count > 0;
+  // 书柜：整排书都被过滤掉时把那排也收起来，否则空架板会撑出一片空白（书脊架/平摊不受影响）
+  many(".bk-unit").forEach((u) => {
+    u.hidden = !u.querySelector("a.bk:not([hidden])");
+  });
+  if (shelfForm === "wall") byId("shelf-wall").hidden = count === 0; // 一本不剩：整个柜子收起，只留空状态
 }
 
 /* ── 期 5：书架三形态 × 三材质 + 书展开 morph（转场方案 §2/§3）── */
@@ -162,8 +171,8 @@ const shelfStore = {
   get(k: string, d: string) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* 存储被禁：仅本会话生效 */ } },
 };
-let shelfForm = shelfStore.get("kb-shelf-form", "spine");
-if (!SHELF_FORMS.includes(shelfForm)) shelfForm = "spine";
+let shelfForm = shelfStore.get("kb-shelf-form-v2", "wall"); // 2026-10-17：默认换成书柜（真书），旧键保留不迁移
+if (!SHELF_FORMS.includes(shelfForm)) shelfForm = "wall";
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function renderShelf() {
@@ -242,9 +251,12 @@ function renderShelf() {
 async function openBook(b: ShelfBook, el: HTMLElement) {
   const reduce = reduceMotion();
   const canVT = !reduce && "startViewTransition" in document;
-  // 只有书脊架有「抽书→翻开」两段动作（.pulling/.opening 只定义在 .spine 上）；
-  // 封面墙/平摊直接挂名导航，避免白等 140ms。
-  if (!reduce && el.classList.contains("spine")) {
+  // 书柜（真书）：封面绕书脊翻开（420ms 曲线），310ms 时拍快照——在翻开途中切入领域页，
+  // 比等它合上再跳更连续；书脊架仍是「抽书 → 翻开」两段；平摊直接导航。
+  if (!reduce && el.classList.contains("bk")) {
+    el.classList.add("opening");
+    await wait(310);
+  } else if (!reduce && el.classList.contains("spine")) {
     el.classList.add("pulling");
     await wait(140);
     el.classList.add("opening");
@@ -298,7 +310,7 @@ function wireShelf() {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-form]");
     if (!b || b.dataset.form === shelfForm) return;
     shelfForm = b.dataset.form!;
-    shelfStore.set("kb-shelf-form", shelfForm);
+    shelfStore.set("kb-shelf-form-v2", shelfForm);
     paint();
     renderShelf();
   });
@@ -326,16 +338,19 @@ function wireShelf() {
     }, 150) as unknown as number;
   });
 }
-// 封面墙（服务端 <a>）点击同样走书展开 morph；reduced-motion / 无 VT 时放行默认导航。
-// 模块级注册一次（换页后 DOM 是新的，closest 现场取，与 free.ts 其他委托同纪律）。
+// 书柜（服务端 <a>）点击：先翻开，再挂名 morph。
+// 必须走捕获阶段并 stopPropagation —— ClientRouter 在 document 冒泡阶段拦截内部链接，
+// 若让它先跑，它会立刻启动一次 VT 并导航，我们的「翻开 310ms」就白等了（还会报
+// “Transition was skipped. New ViewTransition started”）。
 document.addEventListener("click", (e) => {
-  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a.shelf-book[data-book-domain]") : null;
-  if (!a || reduceMotion() || !("startViewTransition" in document)) return;
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a.bk[data-book-domain]") : null;
+  if (!a || reduceMotion() || !("startViewTransition" in document)) return; // 放行默认导航（无 VT / RM）
   const b = data.books.find((x) => x.domain === a.dataset.bookDomain);
   if (!b) return;
   e.preventDefault();
+  e.stopPropagation();
   openBook(b, a);
-});
+}, true);
 
 document.addEventListener("click", (event) => {
   const target = event.target instanceof Element ? event.target.closest<HTMLElement>("button,a") : null;

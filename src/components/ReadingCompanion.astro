@@ -153,26 +153,44 @@ const { noteId, title } = Astro.props;
   });
 
   // ---- 滚轮阻尼（维护者反馈「滚动生硬」）----
-  // 只接管「行模式滚轮」（物理鼠标 deltaMode=LINE，一格一跳的生硬来源）；触摸板/触屏/键盘/滚动条全走原生。
+  // 2026-10-17 修：旧实现只接 deltaMode=LINE（只有 Firefox 物理滚轮是行模式），
+  // Chrome/Edge 滚轮是 PIXEL 模式，等于没接。现在两种都接；触控板细滚（|Δ|<24）仍走原生。
+  // 全局 html{scroll-behavior:smooth} 会与逐帧 scrollTo 互搏：接管期间临时置 auto，结束还原。
   // reduced-motion、粗指针（触屏）、弹层打开（搜索/抽屉）时直通；换页经 AbortController 整体作废。
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
+    const html = document.documentElement;
     let target = scrollY, raf = 0, animating = false;
-    const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
+    const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const tick = () => {
       const cur = scrollY;
-      const next = cur + (target - cur) * 0.16;
-      if (Math.abs(target - next) < 0.5) { scrollTo(0, target); animating = false; return; }
+      const next = cur + (target - cur) * 0.14;
+      if (Math.abs(target - next) < 0.5) {
+        scrollTo(0, target);
+        animating = false;
+        html.style.scrollBehavior = "";
+        return;
+      }
       scrollTo(0, next);
       raf = requestAnimationFrame(tick);
     };
     on(window, "wheel", (e) => {
-      if (e.deltaMode !== WheelEvent.DOM_DELTA_LINE || e.ctrlKey || document.querySelector("dialog[open]")) return;
+      if (e.ctrlKey || e.metaKey || document.querySelector("dialog[open]")) return;
+      const lineMode = e.deltaMode === WheelEvent.DOM_DELTA_LINE;
+      // 触控板：小 delta 不接管（原生惯性比 JS 好）；物理滚轮 Chrome≈100px/格，Firefox=行模式
+      if (!lineMode && Math.abs(e.deltaY) < 24) return;
       e.preventDefault();
+      html.style.scrollBehavior = "auto";
       if (!animating) target = scrollY; // 键盘/滚动条产生过原生滚动，先重同步再叠加
-      target = Math.max(0, Math.min(target + e.deltaY * 40, maxScroll()));
+      const step = lineMode ? e.deltaY * 40 : e.deltaY;
+      target = Math.max(0, Math.min(target + step, maxScroll()));
       if (!animating) { animating = true; raf = requestAnimationFrame(tick); }
     }, { passive: false });
-    on(document, "astro:before-swap", () => { cancelAnimationFrame(raf); animating = false; });
+    on(document, "astro:before-swap", () => {
+      cancelAnimationFrame(raf);
+      animating = false;
+      html.style.scrollBehavior = "";
+      target = scrollY;
+    });
   }
 </script>
 
