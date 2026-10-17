@@ -21,25 +21,28 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .reading-progress i{display:block;height:100%;background:var(--brand);transform:scaleX(0);transform-origin:left}
 
 /* ── 三栏骨架（树 / 正文 / TOC+反链）：P2 层次重排（两栏卡片化+分区标题+缩进导轨） ── */
-.note-shell{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:1.6rem;align-items:start;max-width:1760px;margin:1rem auto;padding:0 1.5rem}
-.note-shell>aside{font-size:.86rem;color:var(--ink-3);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--sh-1)}
+/* ── 三栏骨架（树 / 正文 / TOC+反链）：侧栏重做（五件套 D）——栏宽 230/250→260、字号上调；
+   竖线语言全部退役（缩进导轨、TOC 激活线）换药丸高亮；行 hover 轻放大右移（emphasized 曲线）；
+   树展开走 ::details-content 块高动画（Chrome 131+，其余浏览器瞬开瞬合无碍） ── */
+.note-shell{display:grid;grid-template-columns:260px minmax(0,1fr) 260px;gap:1.6rem;align-items:start;max-width:1760px;margin:1rem auto;padding:0 1.5rem}
+.note-shell>aside{font-size:.92rem;color:var(--ink-3);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;box-shadow:var(--sh-1);interpolate-size:allow-keywords}
 .note-shell aside h3,.note-drawer h3{display:flex;align-items:center;gap:.45em;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:1.5em 0 .55em;padding-bottom:.5em;border-bottom:1px solid var(--line)}
 .note-shell aside h3:first-child,.note-drawer h3:first-child{margin-top:.1em}
 .note-shell aside ul,.note-drawer ul{list-style:none;margin:0;padding:0}
-.note-shell aside li,.note-drawer li{margin:.2em 0}
-.note-meta ul:not(.toc-list) a{display:block;padding:.26em .5em;border-radius:6px;color:var(--ink-3);transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
-.note-meta ul:not(.toc-list) a:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--surface));text-decoration:none}
-.toc-list a{color:var(--ink-3);display:block;padding:.2em .5em;border-left:2px solid transparent;padding-left:.6em;border-radius:0 6px 6px 0;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
-.toc-list a:hover,.toc-list a.active{color:var(--brand);border-left-color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
-.note-tree{font-size:.86rem}
-.tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.35em;color:var(--ink-3);padding:.22em .4em;border-radius:6px;font-size:.92em;font-weight:var(--w-item);transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
+.note-shell aside li,.note-drawer li{margin:.25em 0}
+/* 侧栏行统一语言：药丸底 + hover 轻放大右移 2px；TOC 激活=brand-soft 药丸（不再用左竖线） */
+.note-meta ul:not(.toc-list) a,.toc-list a,.tree-note{display:block;padding:.28em .6em;border-radius:8px;color:var(--ink-3);line-height:1.5;transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
+.note-meta ul:not(.toc-list) a:hover,.toc-list a:hover,.tree-dir summary:hover,.tree-note:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--surface));text-decoration:none;transform:translateX(2px) scale(1.02)}
+.toc-list a.active{color:var(--brand);background:var(--brand-soft);font-weight:var(--w-item)}
+.tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.4em;color:var(--ink-3);padding:.28em .6em;border-radius:8px;font-weight:var(--w-item);transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
 .tree-dir summary::-webkit-details-marker{display:none}
-.tree-dir summary::before{content:"▸";flex-shrink:0;font-size:.78em;color:var(--ink-3);transition:transform var(--dur-press) var(--ease)}
+/* 箭头：lucide chevron-right mask（▸ 字符退役，图标语言统一） */
+.tree-dir summary::before{content:"";flex-shrink:0;width:.85em;height:.85em;opacity:.65;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform var(--dur-press) var(--ease-emphasized)}
 .tree-dir[open]>summary::before{transform:rotate(90deg)}
-.tree-dir summary:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
-.tree-children{padding-left:.45em;margin-left:.7em;border-left:1px solid var(--line)}
-.tree-note{display:block;color:var(--ink-3);padding:.22em .5em;border-radius:6px;line-height:1.5;transition:color var(--dur-press) var(--ease),background var(--dur-press) var(--ease)}
-.tree-note:hover{color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface));text-decoration:none}
+.tree-dir::details-content{block-size:0;overflow:clip;content-visibility:hidden;transition:block-size var(--dur-panel) var(--ease-productive),content-visibility var(--dur-panel) allow-discrete}
+.tree-dir[open]::details-content{block-size:auto;content-visibility:visible}
+/* 缩进导轨竖线退役：纯缩进 */
+.tree-children{padding-left:.7em;margin-left:.65em}
 .tree-note.current{color:var(--brand);font-weight:var(--w-item);background:var(--brand-soft)}
 .note-shell aside,.reader-topline{scrollbar-width:thin;scrollbar-color:transparent transparent}
 .note-shell aside:hover{scrollbar-color:var(--line) transparent}
@@ -118,14 +121,14 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:12px;color:var(--ink-3)}
 .badge{font-size:11px;padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--canvas)}
 .domain-dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--domain-c,var(--domain-default));margin-right:.35em}
-.tag{font-family:var(--mono);font-size:11px;color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease)}
-a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none}
+.tag{font-family:var(--mono);font-size:11px;color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
+a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none;transform:translateY(-1px)}
 
 /* 官网链接 chips */
 .official-links{display:flex;flex-wrap:wrap;gap:.5rem;margin:-.6rem 0 1.2rem}
-.official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:12px;color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease)}
+.official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:12px;color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
 .official-links a svg{width:.85em;height:.85em}
-.official-links a:hover{color:var(--brand);border-color:var(--brand)}
+.official-links a:hover{color:var(--brand);border-color:var(--brand);transform:translateY(-1px) scale(1.03)}
 
 /* 批注 coach（期 4：划词入口可发现——首访一次性，常驻弱提示在批注区） */
 .anno-coach{display:flex;align-items:center;gap:12px;margin:1.4em 0 0;padding:10px 14px;border:1px solid color-mix(in srgb,var(--brand) 25%,var(--line));border-radius:var(--r-sm);background:color-mix(in srgb,var(--brand) 5%,var(--surface));font-size:12.5px;color:var(--ink-2)}
