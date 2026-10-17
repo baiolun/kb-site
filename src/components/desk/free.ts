@@ -86,10 +86,12 @@ function placeThumb(instant = false) {
 
 const VIEW_TITLES: Record<string, string> = { home: "问野 · 研究桌", shelf: "书架 · 问野研究桌", threads: "线索 · 问野研究桌" };
 
-function applyRoute(view: string) {
+function applyRoute(view: string): boolean {
   // 研究桌三视图只存在于首页；ClientRouter 换页后本模块仍存活，astro:page-load 会在
   // 笔记/领域页再跑一次——没有这个守卫会把内页 <title> 改成「问野 · 研究桌」。
-  if (!document.querySelector("[data-view]")) return;
+  // 返回是否真的切换了视图：调用方据此决定要不要回顶（在非桌面页回顶会把 Astro
+  // 已保存的滚动 state 覆写成 0，后退恢复失败——B2 回归教训）。
+  if (!document.querySelector("[data-view]")) return false;
   many("[data-view]").forEach((p) => (p.hidden = p.dataset.view !== view));
   many<HTMLAnchorElement>("[data-nav]").forEach((a) => {
     if (a.dataset.nav === view) a.setAttribute("aria-current", "page");
@@ -100,9 +102,7 @@ function applyRoute(view: string) {
   document.title = VIEW_TITLES[view] ?? `${heading?.textContent ?? ""} · 问野研究桌`;
   if (heading) heading.focus({ preventScroll: true });
   placeThumb(true);
-  // 回顶不在这里做（B2/S2）：page-load 的 force 路径也会走 applyRoute——traverse 后退时
-  // Astro 已按 history.state 恢复滚动，这里再回顶会把恢复吃掉（「首页返回回顶」根因）。
-  // 用户主动切视图的回顶在 route() 里，与 VT 快照同帧。
+  return true;
 }
 
 function route(force = false) {
@@ -113,18 +113,21 @@ function route(force = false) {
   // 换页时 pushState→locationchange、astro:page-load 都会跑到这里，第二个 VT 会被浏览器跳过
   // （"Transition was skipped. New ViewTransition started"）。
   if (!force && document.documentElement.hasAttribute("data-astro-transition")) { applyRoute(view); return; }
+  // 桌面不在场（换页途中 locationchange 先于 swap 到达）不VT不回顶：applyRoute 自己会守卫返回 false
+  const onDesk = !!document.querySelector("[data-view]");
   // 同页视图切换走 View Transition（旧保持全亮、新淡入交叉）；不支持/减弱动效=直接换。
   // force（换页后重新落定）直接应用：此时 DOM 刚换来，再开 VT 没有「旧视图」可交叉，也不回顶。
   const svt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } }).startViewTransition;
-  if (!force && currentView && svt && !reduceMotion()) {
+  if (!force && onDesk && currentView && svt && !reduceMotion()) {
     document.documentElement.classList.add("vt-running"); // 交叉淡化期间关掉页内入场动画，避免双重动效
     // 回顶与视图切换放进同一个 VT 回调（快照拍的是新状态，滚动跳变用户看不到）；
     // 不用 rAF：新状态快照在回调返回时拍，滚动必须同步完成
-    const vt = svt.call(document, () => { applyRoute(view); window.scrollTo(0, 0); });
+    const vt = svt.call(document, () => { if (applyRoute(view)) window.scrollTo(0, 0); });
     vt.finished.finally(() => document.documentElement.classList.remove("vt-running"));
   } else {
-    applyRoute(view);
-    if (!force) window.scrollTo(0, 0); // 无 VT/减弱动效的视图切换：直跳（RM 本就不要滚动动画）
+    // 回顶只在「真的切换了视图」时做（B2）：traverse 后退由 Astro 按 history.state 恢复滚动，
+    // 无差别回顶会把恢复吃掉；非桌面页 applyRoute 返回 false 也不回
+    if (applyRoute(view) && !force) window.scrollTo(0, 0);
   }
 }
 
@@ -435,14 +438,17 @@ window.addEventListener("locationchange", queueRoute);
 window.addEventListener("resize", () => placeThumb(true));
 if (document.fonts?.ready) document.fonts.ready.then(() => placeThumb(true));
 document.addEventListener("astro:page-load", () => {
+  // 顺序有讲究（B2）：traverse 后退时 Astro 在 swap 后按 state 恢复滚动，page-load 随后到——
+  // 若先 route() 切视图，shelf 视图此刻书柜仍 hidden 等 renderShelf 填充，文档瞬态塌缩，
+  // 恢复的滚动位置被钳到 0；先 wireShelf()（renderShelf 撑起书架）再切视图，塌缩窗口不存在
+  wireShelf();
   route(true); // force：ClientRouter 换页回来 DOM 是新的，模块内 currentView 可能是旧值
   selectThread(0);
   initHome();
-  wireShelf();
 });
 // scrollRestoration 由 Astro ClientRouter 自己管理（router.js 按状态恢复 traverse 滚动），
 // 全局手动设置是多余的死代码，已删（S2）
+wireShelf();
 route(true);
 selectThread(0);
 initHome();
-wireShelf();

@@ -312,22 +312,30 @@ function wireDirection() {
 // ── 页内锚点平滑（滚动 A 档 / 总纲 §7.2）────────────────────────────────
 // 全局 scroll-behavior:smooth 退役后（B16），TOC/目录轨/批注区这类页内锚点在点击处
 // 显式声明平滑；reduced-motion 直跳。修饰键/非左键放行给浏览器（Ctrl 点=新开标签页）。
+// 必须走捕获阶段：Astro ClientRouter 对同页锚点用自己的 document 冒泡监听接管成
+// location.href 原生跳转（瞬时），它先注册先执行——不拦在捕获阶段，平滑永远轮不到。
 function wireSmoothAnchors() {
-  document.addEventListener("click", (event) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!(event.target instanceof Element)) return;
-    const a = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
-    const hash = a?.getAttribute("href") ?? "";
-    if (!a || hash === "#") return;
-    const target = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (!target) return; // #home/#shelf 等视图路由锚点无同名元素：交回 ClientRouter/free.ts
-    event.preventDefault();
-    target.scrollIntoView({
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      block: "start",
-    });
-    history.replaceState(null, "", hash);
-  });
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.defaultPrevented) return;
+      if (!(event.target instanceof Element)) return;
+      const a = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+      const hash = a?.getAttribute("href") ?? "";
+      if (!a || hash === "#") return;
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!target) return; // #home/#shelf 等视图路由锚点无同名元素：交回 ClientRouter/free.ts
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      target.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+      history.replaceState(null, "", hash);
+    },
+    true,
+  );
 }
 
 if (!(window as any).__deskShell) {
