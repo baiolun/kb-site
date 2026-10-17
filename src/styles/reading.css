@@ -75,7 +75,9 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .note-body a{color:var(--brand)}
 .note-body a:hover{text-decoration:underline;text-underline-offset:3px}
 .note-body a[target="_blank"],.note-body a[href^="http"]{opacity:.92}
-.note-body a[href^="http"]::after{content:"↗";font-size:.72em;margin-left:.12em;opacity:.55;vertical-align:.12em}
+/* 外链图标：lucide external-link 的 CSS mask（正字 emoji/字符图标退役，图标语言全站统一 lucide） */
+.note-body a[href^="http"]::after{content:"";display:inline-block;width:.72em;height:.72em;margin-left:.2em;vertical-align:-.04em;opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center/contain no-repeat;transition:opacity var(--dur-press) var(--ease)}
+.note-body a[href^="http"]:hover::after{opacity:.9}
 .note-body ::selection{background:color-mix(in srgb,var(--domain-c,var(--brand)) 30%,transparent)}
 .wikilink-broken{color:var(--ink-3);border-bottom:1px dashed var(--line);cursor:help}
 
@@ -154,5 +156,13 @@ a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none}
 @media(prefers-reduced-motion:no-preference){
 .reading-view:not([hidden]) .note-shell{animation:view-in var(--dur-long1) var(--ease) both}
 }
+
+/* ── 值得读原文：文献行（vault 模板该节为末节；单链接=网页版全文，lucide file-text 行图标） ── */
+.note-body h2#值得读原文 ~ ul:has(> li > a[href*="arxiv"]){list-style:none;padding-left:0}
+.note-body h2#值得读原文 ~ ul:has(> li > a[href*="arxiv"]) > li{position:relative;margin:.5em 0;padding-left:1.6em}
+.note-body h2#值得读原文 ~ ul:has(> li > a[href*="arxiv"]) > li::before{content:"";position:absolute;left:.1em;top:.36em;width:1em;height:1em;background:var(--ink-3);transition:background var(--dur-press) var(--ease);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E") center/contain no-repeat}
+.note-body h2#值得读原文 ~ ul:has(> li > a[href*="arxiv"]) > li:hover::before{background:var(--brand)}
+/* 「近年延伸（…）」说明行：退成小注Caption */
+.note-body h2#值得读原文 ~ p:has(+ ul){font-size:.88em;color:var(--ink-3);text-indent:0;margin:1.3em 0 .45em}
 @media(max-width:900px){.reader-topline{font-size:10px}.note-body h2{scroll-margin-top:84px}}
 @media(max-width:600px){.reading-view{padding:13px 6% 90px}.reader-topline{flex-wrap:wrap;gap:10px;padding:0 0 12px}.reader-topline>span{margin-left:auto}.reader-back{font-size:10px}.note-body h2{font-size:1.2em;scroll-margin-top:120px}.anno-coach{flex-wrap:wrap}}
