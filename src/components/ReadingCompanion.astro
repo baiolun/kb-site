@@ -155,10 +155,10 @@ const { noteId, title } = Astro.props;
   // ---- 滚轮阻尼（维护者反馈「滚动生硬」）----
   // 2026-10-17 修：旧实现只接 deltaMode=LINE（只有 Firefox 物理滚轮是行模式），
   // Chrome/Edge 滚轮是 PIXEL 模式，等于没接。现在两种都接；触控板细滚（|Δ|<24）仍走原生。
-  // 全局 html{scroll-behavior:smooth} 会与逐帧 scrollTo 互搏：接管期间临时置 auto，结束还原。
+  // 全局 html{scroll-behavior:smooth} 已随滚动 A 档退役（desk-ui.css），与逐帧 scrollTo 的
+  // 互搏补丁（接管期间临时置 auto）一并移除。
   // reduced-motion、粗指针（触屏）、弹层打开（搜索/抽屉）时直通；换页经 AbortController 整体作废。
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
-    const html = document.documentElement;
     let target = scrollY, raf = 0, animating = false;
     const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
     const tick = () => {
@@ -167,7 +167,6 @@ const { noteId, title } = Astro.props;
       if (Math.abs(target - next) < 0.5) {
         scrollTo(0, target);
         animating = false;
-        html.style.scrollBehavior = "";
         return;
       }
       scrollTo(0, next);
@@ -179,7 +178,6 @@ const { noteId, title } = Astro.props;
       // 触控板：小 delta 不接管（原生惯性比 JS 好）；物理滚轮 Chrome≈100px/格，Firefox=行模式
       if (!lineMode && Math.abs(e.deltaY) < 24) return;
       e.preventDefault();
-      html.style.scrollBehavior = "auto";
       if (!animating) target = scrollY; // 键盘/滚动条产生过原生滚动，先重同步再叠加
       const step = lineMode ? e.deltaY * 40 : e.deltaY;
       target = Math.max(0, Math.min(target + step, maxScroll()));
@@ -188,7 +186,6 @@ const { noteId, title } = Astro.props;
     on(document, "astro:before-swap", () => {
       cancelAnimationFrame(raf);
       animating = false;
-      html.style.scrollBehavior = "";
       target = scrollY;
     });
   }

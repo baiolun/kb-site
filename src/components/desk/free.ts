@@ -99,9 +99,9 @@ function applyRoute(view: string) {
   document.title = VIEW_TITLES[view] ?? `${heading?.textContent ?? ""} · 问野研究桌`;
   if (heading) heading.focus({ preventScroll: true });
   placeThumb(true);
-  // 跨视图一律回顶（平级空间）：记忆位置会在 VT 新旧快照间制造视口跳切（「抽搐」来源之一）。
-  // 不用 rAF：View Transition 的新状态快照在回调返回时拍，滚动必须同步完成。
-  window.scrollTo({ top: 0, behavior: "instant" });
+  // 回顶不在这里做（B2/S2）：page-load 的 force 路径也会走 applyRoute——traverse 后退时
+  // Astro 已按 history.state 恢复滚动，这里再回顶会把恢复吃掉（「首页返回回顶」根因）。
+  // 用户主动切视图的回顶在 route() 里，与 VT 快照同帧。
 }
 
 function route(force = false) {
@@ -113,14 +113,17 @@ function route(force = false) {
   // （"Transition was skipped. New ViewTransition started"）。
   if (!force && document.documentElement.hasAttribute("data-astro-transition")) { applyRoute(view); return; }
   // 同页视图切换走 View Transition（旧保持全亮、新淡入交叉）；不支持/减弱动效=直接换。
-  // force（换页后重新落定）直接应用：此时 DOM 刚换来，再开 VT 没有「旧视图」可交叉。
+  // force（换页后重新落定）直接应用：此时 DOM 刚换来，再开 VT 没有「旧视图」可交叉，也不回顶。
   const svt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } }).startViewTransition;
   if (!force && currentView && svt && !reduceMotion()) {
     document.documentElement.classList.add("vt-running"); // 交叉淡化期间关掉页内入场动画，避免双重动效
-    const vt = svt.call(document, () => applyRoute(view));
+    // 回顶与视图切换放进同一个 VT 回调（快照拍的是新状态，滚动跳变用户看不到）；
+    // 不用 rAF：新状态快照在回调返回时拍，滚动必须同步完成
+    const vt = svt.call(document, () => { applyRoute(view); window.scrollTo(0, 0); });
     vt.finished.finally(() => document.documentElement.classList.remove("vt-running"));
   } else {
     applyRoute(view);
+    if (!force) window.scrollTo(0, 0); // 无 VT/减弱动效的视图切换：直跳（RM 本就不要滚动动画）
   }
 }
 
@@ -399,7 +402,8 @@ document.addEventListener("astro:page-load", () => {
   initHome();
   wireShelf();
 });
-history.scrollRestoration = "manual";
+// scrollRestoration 由 Astro ClientRouter 自己管理（router.js 按状态恢复 traverse 滚动），
+// 全局手动设置是多余的死代码，已删（S2）
 route(true);
 selectThread(0);
 initHome();

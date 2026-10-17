@@ -10,8 +10,10 @@
 @import './tokens.css';
 *{box-sizing:border-box}[hidden]{display:none!important}
 /* 常驻滚动条轨道：长/短页与弹层锁滚之间内容宽度恒定（实测本内核 gutter:stable
-   对视口全场景不生效，仅 overflow:scroll 保留 10px；轨道色透明故短页零视觉成本） */
-html{scroll-behavior:smooth;scrollbar-gutter:stable;overflow-y:scroll}
+   对视口全场景不生效，仅 overflow:scroll 保留 10px；轨道色透明故短页零视觉成本）。
+   全局 scroll-behavior:smooth 已退役（滚动 A 档/B16）：traverse 的滚动恢复会被平滑成
+   「慢慢滑过去」、与滚轮阻尼的逐帧 scrollTo 互搏；锚点平滑改由 desk-shell 显式 scrollIntoView */
+html{scrollbar-gutter:stable;overflow-y:scroll}
 h2,h3{scroll-margin-top:88px}
 body{margin:0;background:var(--canvas);font:var(--tuner-body-size,14px)/1.7 var(--tuner-body-font,var(--font));color:var(--ink);-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
