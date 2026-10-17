@@ -5,12 +5,12 @@
 .free-view{max-width:1472px;padding:24px 5% 28px;margin:auto}
 
 /* ── 沉淀视图 ── */
-/* 首屏节奏（维护者反馈：元信息占屏，有用的东西被压到下面）：intro 压到最小，卡片提前进第一屏 */
+/* 首屏节奏（维护者反馈：元信息占屏，有用的东西被压到下面）：intro 压到最小，卡片提前进第一屏。
+   2026-10-17 二次反馈：标语 h1「读过的，都留在这里。」整句删除，intro 只剩统计行 */
 .home-view{padding-top:14px}
 .intro{padding:0 0 14px}
-.intro h1{font-size:clamp(24px,2.1vw,30px);line-height:1.36;font-weight:var(--w-strong);letter-spacing:-.022em}
-.intro h1:focus{outline:none} /* forge-ignore: b1-focus-none — route() 对 h1 编程聚焦用于读屏播报视图切换，非交互元素；交互元素焦点环不受影响 */
-.intro .lede{margin-top:6px;color:var(--ink-2);font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.home-view:focus{outline:none} /* forge-ignore: b1-focus-none — route() 视图切换时对视图根编程聚焦用于读屏播报（h1 删除后回退到 section），非交互元素；交互元素焦点环不受影响 */
+.intro .lede{color:var(--ink-2);font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .intro .lede b{font-family:var(--mono);font-weight:600;color:var(--ink)}
 .intro .sep{width:3px;height:3px;border-radius:50%;background:var(--line-strong)}
 /* 隐形栅格：12 列视觉上不出现，卡片按内容跨列（7/5、5/3/4） */
@@ -91,7 +91,7 @@ a.row .g{font-size:11px;color:var(--ink-3);flex:none;width:90px;overflow:hidden;
 .shelf-rack-area{perspective:1200px;max-width:920px;border:1px solid var(--line);border-radius:var(--r-lg);background:color-mix(in srgb,var(--surface) 55%,var(--canvas));padding:24px 28px 10px;box-shadow:var(--sh-1)}
 .rack-wrap{margin-bottom:26px}
 .rack{display:flex;align-items:flex-end;gap:5px;min-height:200px;padding:0 22px 0 26px}
-.plank{height:9px;width:fit-content;min-width:120px;margin:0;border-radius:0 3px 3px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 16%,var(--surface-2)),color-mix(in srgb,var(--ink) 26%,var(--surface-2)));box-shadow:0 6px 14px -8px rgba(20,26,38,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.plank{height:9px;width:100%;min-width:120px;margin:0;border-radius:0 3px 3px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 16%,var(--surface-2)),color-mix(in srgb,var(--ink) 26%,var(--surface-2)));box-shadow:0 6px 14px -8px rgba(20,26,38,.5),inset 0 1px 0 rgba(255,255,255,.5)}
 button.spine{position:relative;flex:none;width:var(--th,26px);height:var(--h,164px);border-radius:var(--mat-radius) var(--mat-radius) 3px 3px;border:1px solid color-mix(in oklab,var(--c,var(--brand)) 26%,var(--line));background:linear-gradient(90deg,color-mix(in oklab,var(--c,var(--brand)) 26%,var(--surface)) 0 6px,color-mix(in oklab,var(--c,var(--brand)) 62%,var(--surface)) 6px 100%);transform-style:preserve-3d;transform-origin:bottom center;transition:transform var(--dur-pop) var(--ease-emphasized),box-shadow var(--dur-pop) var(--ease-emphasized);box-shadow:0 8px var(--mat-depth) -6px rgba(20,26,38,.42),inset 0 1px 0 var(--mat-sheen),var(--mat-inner)}
 .spine>span{position:absolute;inset:8px 0 10px;writing-mode:vertical-rl;text-orientation:upright;display:grid;place-items:center;font-size:12.5px;letter-spacing:.14em;color:color-mix(in oklab,var(--c,var(--brand)) 22%,var(--ink));white-space:nowrap;overflow:hidden}
 .spine>.page{position:absolute;inset:3px 4px;border-radius:6px;background:linear-gradient(180deg,#FFFFFF,var(--surface-2));border:1px solid var(--line);opacity:0;transition:opacity var(--dur-short4) var(--ease-productive)}
@@ -164,8 +164,8 @@ a.shelf-book:active{transform:translateY(-2px) scale(.99)}
 @media(min-width:1600px){.free-view{padding-top:32px}}
 @media(max-width:1150px){.thread-workspace{grid-template-columns:250px minmax(0,1fr);gap:24px}.thread-board{padding:30px}.thread-board>h2{font-size:24px}}
 @media(max-width:1080px){.b-hero,.b-wide{grid-column:span 12}.b-s5,.b-s3,.b-s4{grid-column:span 6}.b-hero{grid-row:auto}}
-@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.shelf-books{grid-template-columns:1fr}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:12px}.thread-rail button>svg{display:none}.threads-heading{display:block}}
-@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.intro h1{font-size:26px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}}
+@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.shelf-books{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:12px}.thread-rail button>svg{display:none}.threads-heading{display:block}}
+@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}}
 @media(max-width:600px){.shelf-heading{margin-top:5px;margin-bottom:23px}.shelf-heading h1,.threads-heading h1{font-size:26px;letter-spacing:-1px}.shelf-books{gap:20px}.thread-rail{grid-template-columns:1fr;gap:10px}.thread-rail button{grid-template-columns:58px minmax(0,1fr) 15px;align-items:center;padding:15px;gap:10px}.thread-rail button>span{grid-column:1;font-size:9px}.thread-rail button>strong{grid-column:2;font-size:12px}.thread-rail button>svg{display:block;grid-column:3;width:12px;height:12px}.thread-board{padding:24px}.thread-board>h2{font-size:23px;letter-spacing:-.8px;margin:20px 0 13px}.connection-book{padding:15px 10px;gap:6px;font-size:11px;min-width:0}.connection-book>svg:first-child{width:15px;height:15px}.connection-book>svg:last-child{display:none}.connection-line{width:30px}.thread-board .ink-button{font-size:12px;gap:12px}}
 
 /* 出场动效（D5 首次有出场：错峰 60ms/项、位移 ≤12px、总长 ≤600ms；ClientRouter 回访（html.navigated）

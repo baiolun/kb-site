@@ -86,13 +86,16 @@ function placeThumb(instant = false) {
 const VIEW_TITLES: Record<string, string> = { home: "问野 · 研究桌", shelf: "书架 · 问野研究桌", threads: "线索 · 问野研究桌" };
 
 function applyRoute(view: string) {
+  // 研究桌三视图只存在于首页；ClientRouter 换页后本模块仍存活，astro:page-load 会在
+  // 笔记/领域页再跑一次——没有这个守卫会把内页 <title> 改成「问野 · 研究桌」。
+  if (!document.querySelector("[data-view]")) return;
   many("[data-view]").forEach((p) => (p.hidden = p.dataset.view !== view));
   many<HTMLAnchorElement>("[data-nav]").forEach((a) => {
     if (a.dataset.nav === view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
   currentView = view;
-  const heading = document.querySelector<HTMLElement>(`[data-view="${view}"] h1`);
+  const heading = document.querySelector<HTMLElement>(`[data-view="${view}"] h1`) ?? document.querySelector<HTMLElement>(`[data-view="${view}"]`);
   document.title = VIEW_TITLES[view] ?? `${heading?.textContent ?? ""} · 问野研究桌`;
   if (heading) heading.focus({ preventScroll: true });
   placeThumb(true);
@@ -120,6 +123,7 @@ function route(force = false) {
 function selectThread(index: number) {
   const t = data.threads[index];
   if (!t) return;
+  if (!byId("thread-title")) return; // 研究桌外没有这套节点（换页后仍会走到这里）
   many("[data-thread]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.thread) === index)));
   byId("thread-title").textContent = t.question;
   byId("thread-from").textContent = t.from;
@@ -168,20 +172,35 @@ function renderShelf() {
   if (!host || !wall) return;
   if (shelfForm === "wall") {
     host.replaceChildren();
+    host.hidden = true; // 空架板壳还留在文档里会露出一条白框（封面墙上方的空胶囊）
     wall.hidden = false;
     return;
   }
   wall.hidden = true;
+  host.hidden = false;
   const books = data.books;
   const frag = document.createDocumentFragment();
   if (shelfForm === "spine") {
-    // 4 本一架；厚度=篇数 22+n×1.15px（信息编码不是装饰），高度参差但同基线
-    for (let r = 0; r < Math.ceil(books.length / 4); r++) {
+    // 厚度=篇数 22+n×1.15px（信息编码不是装饰），高度参差但同基线。
+    // 每架容量按当前可用宽度算（旧版固定 4 本一架：15 个领域在 1440 下会摊成四层空架，
+    // 架板满宽后更明显）。装满才换下一架。
+    const avail = Math.max(240, (host.clientWidth || 920) - 56);
+    const rows: (typeof books)[] = [];
+    let row: typeof books = [];
+    let used = 0;
+    for (const b of books) {
+      const w = 22 + b.count * 1.15 + 5;
+      if (row.length && used + w > avail) { rows.push(row); row = []; used = 0; }
+      row.push(b);
+      used += w;
+    }
+    if (row.length) rows.push(row);
+    rows.forEach((rowBooks) => {
       const wrap = document.createElement("div");
       wrap.className = "rack-wrap";
       const rack = document.createElement("div");
       rack.className = "rack";
-      books.slice(r * 4, r * 4 + 4).forEach((b, i) => {
+      rowBooks.forEach((b, i) => {
         const el = document.createElement("button");
         el.type = "button";
         el.className = "spine grain";
@@ -199,7 +218,7 @@ function renderShelf() {
       plank.className = "plank";
       wrap.append(rack, plank);
       frag.appendChild(wrap);
-    }
+    });
   } else {
     const list = document.createElement("div");
     list.className = "shelf-list";
@@ -223,13 +242,13 @@ function renderShelf() {
 async function openBook(b: ShelfBook, el: HTMLElement) {
   const reduce = reduceMotion();
   const canVT = !reduce && "startViewTransition" in document;
-  if (!reduce) {
+  // 只有书脊架有「抽书→翻开」两段动作（.pulling/.opening 只定义在 .spine 上）；
+  // 封面墙/平摊直接挂名导航，避免白等 140ms。
+  if (!reduce && el.classList.contains("spine")) {
     el.classList.add("pulling");
     await wait(140);
-    if (el.classList.contains("spine")) {
-      el.classList.add("opening");
-      await wait(220);
-    }
+    el.classList.add("opening");
+    await wait(300); // 与 .spine>.cover 的 --dur-panel 一致；旧值 220 会在封面翻到一半时拍快照
   }
   if (canVT) el.style.viewTransitionName = "vt-book";
   navigate(b.href);
@@ -239,13 +258,17 @@ async function openBook(b: ShelfBook, el: HTMLElement) {
 function switchMaterial(mat: string, originEl: HTMLElement) {
   const root = document.documentElement;
   if (root.dataset.material === mat) return;
-  root.dataset.material = mat;
-  shelfStore.set("kb-material", mat);
+  const apply = () => {
+    root.dataset.material = mat;
+    shelfStore.set("kb-material", mat);
+  };
   type VT = { ready: Promise<unknown>; finished: Promise<unknown> };
   const svt = (document as Document & { startViewTransition?: (cb: () => void) => VT }).startViewTransition;
-  if (!svt || reduceMotion()) return;
+  if (!svt || reduceMotion()) { apply(); return; }
   root.classList.add("vt-material");
-  const vt = svt.call(document, () => { /* data-material 已改，新快照即新材质 */ });
+  // 关键：状态必须在 VT 回调里改。先改再 startViewTransition，旧快照已经含新材质，
+  // 新旧快照完全相同 → 圆形揭幕覆盖的是一模一样的图，视觉上等于瞬切（审计 B9）。
+  const vt = svt.call(document, apply);
   vt.ready
     .then(() => {
       const r = originEl.getBoundingClientRect();
@@ -257,7 +280,7 @@ function switchMaterial(mat: string, originEl: HTMLElement) {
         { duration: 300, easing: "cubic-bezier(.2,0,0,1)", pseudoElement: "::view-transition-new(root)" },
       );
     })
-    .catch(() => { /* 快照失败：属性已生效，静态切换 */ })
+    .catch(() => { /* 快照失败：但 apply 已在回调里执行，材质仍会生效 */ })
     .finally(() => { vt.finished.finally(() => root.classList.remove("vt-material")); });
 }
 
@@ -288,6 +311,20 @@ function wireShelf() {
   document.documentElement.dataset.material = shelfStore.get("kb-material", "paper");
   paint();
   renderShelf();
+  // 架内容量按可用宽度算：窗口宽度变化超过一档就重排（否则桌面→窄窗会横向溢出）
+  let rackWidth = byId("shelf-host")?.clientWidth ?? 0;
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    if (shelfForm !== "spine") return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const w = byId("shelf-host")?.clientWidth ?? 0;
+      if (!w || Math.abs(w - rackWidth) < 40) return;
+      rackWidth = w;
+      renderShelf();
+      filterShelf();
+    }, 150) as unknown as number;
+  });
 }
 // 封面墙（服务端 <a>）点击同样走书展开 morph；reduced-motion / 无 VT 时放行默认导航。
 // 模块级注册一次（换页后 DOM 是新的，closest 现场取，与 free.ts 其他委托同纪律）。
