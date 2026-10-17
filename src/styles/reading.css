@@ -8,11 +8,11 @@
 body:has(.reading-view:not([hidden])){background:var(--surface)}
 body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);border-bottom:1px solid var(--line)}
 .reading-view{padding-top:12px;padding-bottom:110px}
-.reader-topline{display:flex;align-items:center;gap:18px;font-size:12px;color:var(--ink-3);padding:0 5% 20px;border-bottom:1px solid var(--line)}
-.reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--ink-3);font-size:12px}
+.reader-topline{display:flex;align-items:center;gap:18px;font-size:var(--fs-small);color:var(--ink-3);padding:0 5% 20px;border-bottom:1px solid var(--line)}
+.reader-back{display:flex;align-items:center;gap:7px;min-height:36px;color:var(--ink-3);font-size:var(--fs-small)}
 .reader-back svg{width:15px;height:15px}
 .reader-topline>span:last-of-type{margin-left:auto}
-.reader-time{font:12px var(--mono);color:var(--ink-3)}
+.reader-time{font:var(--fs-small) var(--mono);color:var(--ink-3)}
 .reader-tools{display:none;gap:8px}
 /* 死选择器清理（ui-forge 巡检 2026-10-11）：reader-paper/reader-heading 系类从未出现在 notes 页标记。 */
 
@@ -61,7 +61,7 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .note-col{max-width:720px;margin:0 auto}
 .note-col>h1{font-size:1.75rem;line-height:1.5;letter-spacing:-.5px;margin:.2em 0 .4em;font-weight:var(--w-strong)}
 @media(min-width:1500px){.note-col{max-width:760px}}
-.note-body{overflow-wrap:break-word;font-size:var(--fs-read);line-height:1.95;text-autospace:normal}
+.note-body{overflow-wrap:break-word;font-size:var(--fs-read);line-height:var(--lh-read);text-autospace:normal}
 /* vault 源文件自带 # 一级标题（=frontmatter title）：页头已排版标题，正文首个 H1 抑制防重复 */
 .note-body>h1:first-child{display:none}
 .note-body>*:first-child{margin-top:0}
@@ -120,20 +120,20 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
 .callout-danger,.callout-error{--co-c:var(--co-danger)}
 
 /* meta 行 / 徽章 / 标签（纸面化） */
-.meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:13px;color:var(--ink-3)}
-.badge{font-size:12px;padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--canvas)}
+.meta-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 1.2rem;font-size:var(--fs-small);color:var(--ink-3)}
+.badge{font-size:var(--fs-micro);padding:.1em .6em;border-radius:999px;border:1px solid var(--line);background:var(--canvas)}
 .domain-dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--domain-c,var(--domain-default));margin-right:.35em}
-.tag{font-family:var(--mono);font-size:12px;color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
+.tag{font-family:var(--mono);font-size:var(--fs-micro);color:color-mix(in oklab,var(--tag-c,var(--ink-3)) 62%,var(--ink));background:color-mix(in srgb,var(--tag-c,var(--ink-3)) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tag-c,var(--ink-3)) 35%,transparent);border-radius:4px;padding:.05em .5em;transition:border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
 a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none;transform:translateY(-1px)}
 
 /* 官网链接 chips */
 .official-links{display:flex;flex-wrap:wrap;gap:.5rem;margin:-.6rem 0 1.2rem}
-.official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:12px;color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
+.official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:var(--fs-small);color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
 .official-links a svg{width:.85em;height:.85em}
 .official-links a:hover{color:var(--brand);border-color:var(--brand);transform:translateY(-1px) scale(1.03)}
 
 /* 批注 coach（期 4：划词入口可发现——首访一次性，常驻弱提示在批注区） */
-.anno-coach{display:flex;align-items:center;gap:12px;margin:1.4em 0 0;padding:10px 14px;border:1px solid color-mix(in srgb,var(--brand) 25%,var(--line));border-radius:var(--r-sm);background:color-mix(in srgb,var(--brand) 5%,var(--surface));font-size:12.5px;color:var(--ink-2)}
+.anno-coach{display:flex;align-items:center;gap:12px;margin:1.4em 0 0;padding:10px 14px;border:1px solid color-mix(in srgb,var(--brand) 25%,var(--line));border-radius:var(--r-sm);background:color-mix(in srgb,var(--brand) 5%,var(--surface));font-size:var(--fs-small);color:var(--ink-2)}
 .anno-coach svg{width:15px;height:15px;color:var(--brand)}
 .anno-coach .chip{margin-left:auto;flex:none}
 
@@ -169,5 +169,5 @@ a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none;transfor
 .note-body h2#值得读原文 ~ ul:has(> li > a[href*="arxiv"]) > li:hover::before{background:var(--brand)}
 /* 「近年延伸（…）」说明行：退成小注Caption */
 .note-body h2#值得读原文 ~ p:has(+ ul){font-size:.88em;color:var(--ink-3);text-indent:0;margin:1.3em 0 .45em}
-@media(max-width:900px){.reader-topline{font-size:10px}.note-body h2{scroll-margin-top:84px}}
-@media(max-width:600px){.reading-view{padding:13px 6% 90px}.reader-topline{flex-wrap:wrap;gap:10px;padding:0 0 12px}.reader-topline>span{margin-left:auto}.reader-back{font-size:10px}.note-body h2{font-size:1.2em;scroll-margin-top:120px}.anno-coach{flex-wrap:wrap}}
+@media(max-width:900px){.reader-topline{font-size:var(--fs-micro)}.note-body h2{scroll-margin-top:84px}}
+@media(max-width:600px){.reading-view{padding:13px 6% 90px}.reader-topline{flex-wrap:wrap;gap:10px;padding:0 0 12px}.reader-topline>span{margin-left:auto}.reader-back{font-size:var(--fs-micro)}.note-body h2{font-size:1.2em;scroll-margin-top:120px}.anno-coach{flex-wrap:wrap}}

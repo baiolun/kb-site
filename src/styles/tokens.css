@@ -20,13 +20,13 @@
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
   --s8:32px; --s10:40px; --s12:48px; --s16:64px;
 
-  /* ── L1 · 字号阶梯（界面 5 档 + 阅读 1 档 + 展示 2 档） ── */
-  --fs-micro:11px; --fs-small:12px; --fs-ui:13px; --fs-body:14px;
-  --fs-h3:17px; --fs-h2:22px; --fs-h1:32px; --fs-display:34px;
-  --fs-read:18px;                     /* 阅读纸正文，跨领域恒定 */
+  /* ── L1 · 字号阶梯（风格总纲 v3 §4.2：下限抬 12、原 11-14 四级收成 12-15、级差拉开） ── */
+  --fs-micro:12px; --fs-small:13px; --fs-ui:14px; --fs-body:15px;
+  --fs-h3:18px; --fs-h2:24px; --fs-h1:34px; --fs-display:40px;
+  --fs-read:18.5px;                   /* 阅读纸正文，跨领域恒定 */
 
   /* ── L1 · 行高与字重梯度 ── */
-  --lh-tight:1.35; --lh-base:1.7; --lh-loose:1.85; --lh-read:1.95;
+  --lh-tight:1.35; --lh-base:1.7; --lh-loose:1.85; --lh-read:1.88; /* v3：1.95 在 18px+ 下行距偏散 */
   --w-strong:700; --w-head:600; --w-item:600; --w-aux:500; --w-body:400;
 
   /* ── L1 · 圆角三档 ── */
