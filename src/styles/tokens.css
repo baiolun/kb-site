@@ -46,6 +46,7 @@
   --ease-expressive:cubic-bezier(0.4,0.14,0.3,1);  /* 表达型：品牌/出场 */
   --ease-exit:cubic-bezier(0.4,0,1,0.9);           /* 退出加速 */
   --ease-emphasized:cubic-bezier(0.2,0,0,1);       /* MD3 emphasized */
+  --ease-decelerate:cubic-bezier(0.16,1,0.3,1);    /* 指数减速族（2026-10-17 增补，维护者指定书册抽放手感；非 Carbon 四条，落库于此）：前 ~20% 走完大半位移，长尾收势；进与出同曲线 */
 
   /* ── L1 · 层级 ── */
   --z-header:20; --z-dock:25; --z-overlay:60; --z-dialog:70; --z-popover:90;
