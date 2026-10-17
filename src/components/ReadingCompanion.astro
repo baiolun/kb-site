@@ -151,6 +151,29 @@ const { noteId, title } = Astro.props;
   on(document, "keydown", (e) => {
     if (e.key === "Escape" && document.documentElement.hasAttribute("data-immersive")) setImmersive(false);
   });
+
+  // ---- 滚轮阻尼（维护者反馈「滚动生硬」）----
+  // 只接管「行模式滚轮」（物理鼠标 deltaMode=LINE，一格一跳的生硬来源）；触摸板/触屏/键盘/滚动条全走原生。
+  // reduced-motion、粗指针（触屏）、弹层打开（搜索/抽屉）时直通；换页经 AbortController 整体作废。
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
+    let target = scrollY, raf = 0, animating = false;
+    const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
+    const tick = () => {
+      const cur = scrollY;
+      const next = cur + (target - cur) * 0.16;
+      if (Math.abs(target - next) < 0.5) { scrollTo(0, target); animating = false; return; }
+      scrollTo(0, next);
+      raf = requestAnimationFrame(tick);
+    };
+    on(window, "wheel", (e) => {
+      if (e.deltaMode !== WheelEvent.DOM_DELTA_LINE || e.ctrlKey || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      if (!animating) target = scrollY; // 键盘/滚动条产生过原生滚动，先重同步再叠加
+      target = Math.max(0, Math.min(target + e.deltaY * 40, maxScroll()));
+      if (!animating) { animating = true; raf = requestAnimationFrame(tick); }
+    }, { passive: false });
+    on(document, "astro:before-swap", () => { cancelAnimationFrame(raf); animating = false; });
+  }
 </script>
 
 <style>
