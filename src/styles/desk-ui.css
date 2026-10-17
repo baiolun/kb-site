@@ -143,6 +143,9 @@ html[data-dir="back"]::view-transition-new(root){animation:vt-in-left var(--dur-
 @keyframes vt-in-left{from{opacity:0;transform:translateX(-20px)}}
 /* 材质切换的圆形揭幕（期 5）：此路径下根快照不播默认动画，clip-path 由 JS 在 new 快照上展开 */
 html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none;mix-blend-mode:normal}
+/* 沉浸切换专用通道：伪元素动画全关，揭幕交给右下角按钮的圆形揭幕（ReadingCompanion WAAPI）——
+   否则全局淡入与内部栏宽/顶栏过渡两套动画打架，切换一顿一顿（vt-material 同款教训） */
+html.vt-immersive::view-transition-old(root),html.vt-immersive::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 /* 跨页入场抑制：ClientRouter 换页后目标页自己的入场动画不再播（与根级 VT 叠加=双层动效重叠）。
    首次打开（直链/刷新）才播错峰出场；开关在 desk-shell.ts 的 astro:page-load 里挂 .navigated。 */

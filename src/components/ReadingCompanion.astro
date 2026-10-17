@@ -125,11 +125,28 @@ const { noteId, title } = Astro.props;
   }
   on(immBtn, "click", () => {
     const next = !document.documentElement.hasAttribute("data-immersive");
-    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.startViewTransition(() => setImmersive(next));
-    } else {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setImmersive(next);
+      return;
     }
+    // 专用通道 vt-immersive（desk-ui.css）：伪元素默认动画全关，揭幕由这里按按钮圆心做——
+    // 进入=从按钮绽开，退出=向按钮收拢；切 membrane 的原点就是手按的位置
+    const root = document.documentElement;
+    root.classList.add("vt-immersive");
+    const vt = document.startViewTransition(() => setImmersive(next));
+    vt.ready.then(() => {
+      const r = immBtn.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const maxR = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+      const frames = next
+        ? [`circle(0px at ${cx}px ${cy}px)`, `circle(${maxR}px at ${cx}px ${cy}px)`]
+        : [`circle(${maxR}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`];
+      root.animate(
+        { clipPath: frames },
+        { duration: 380, easing: "cubic-bezier(.2,0,0,1)", pseudoElement: "::view-transition-new(root)" }
+      );
+    }).catch(() => { /* 快照失败：属性已生效，静态切换 */ });
+    vt.finished.finally(() => root.classList.remove("vt-immersive"));
   });
   on(document, "keydown", (e) => {
     if (e.key === "Escape" && document.documentElement.hasAttribute("data-immersive")) setImmersive(false);
@@ -249,17 +266,18 @@ const { noteId, title } = Astro.props;
   @media (min-width: 961px) {
     :root[data-immersive] .note-shell { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; }
   }
-  /* 沉浸 ≠ 只藏侧栏：正文升一张 surface「稿纸」承住版心，字号 17→18px（规范 17-18 档），
-     两侧留白从"UI 被拿走"变成"书桌摊开一页纸"——中列更大，空侧也有了边界 */
+  /* 沉浸 ≠ 只藏侧栏：正文升一张 surface「稿纸」承住版心，字号 19px/行高 2.05、段距加大——
+     中列整体进入更慢的阅读排版，两侧留白从"UI 被拿走"变成"书桌摊开一页纸" */
   :root[data-immersive] .note-col {
-    font-size: 18px;
     background: var(--surface);
     border: 1px solid var(--line); border-radius: 16px;
     padding: 2.2rem 3rem 2.6rem;
     box-shadow: var(--edge-light), var(--shadow-1);
   }
+  :root[data-immersive] .note-body { font-size: 19px; line-height: 2.05; }
+  :root[data-immersive] .note-body p { margin: 1.05em 0; }
   @media (min-width: 961px) {
-    :root[data-immersive] .note-col { max-width: 880px; } /* 880 - 2×3rem ≈ 43 字/行，与常态 720/17px 相当 */
+    :root[data-immersive] .note-col { max-width: 880px; } /* 880 - 2×3rem ≈ 41 字/行 @19px */
   }
   @media (max-width: 960px) {
     :root[data-immersive] .note-col { padding: 1rem 1.1rem 1.3rem; border-radius: 12px; }
