@@ -300,8 +300,9 @@ const official = officialLinks(d.title, d.aliases);
     // 批注服务只存在于维护者本机：公网环境（github.io 等）不发注定连接失败的请求，直接走本地降级
     const ANNO = /^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "http://127.0.0.1:4322" : null;
     const KEY = "kb-annotations";
-    const loadAll = (): any[] => JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    const saveAll = (a: any[]) => localStorage.setItem(KEY, JSON.stringify(a));
+    // ── 批注存储兜底（B25）：loadAll/saveAll 走 try——存储被禁或脏数据时批注区仍可渲染 ──
+    const loadAll = (): any[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") ?? []; } catch { return []; } };
+    const saveAll = (a: any[]) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* 存储被禁：仅本会话内存 */ } };
     let floater: HTMLDivElement | null = null;
     let serverNotes: any[] = [];
     let docWired = false;
@@ -489,6 +490,11 @@ const official = officialLinks(d.title, d.aliases);
         });
       }
       // 抽屉：点 topline 按钮 → 把对应 aside 挪进弹层；关闭后由下方观察器放回栅格原位
+      // B18：挪移前记住 aside 在 .note-shell 里的后邻节点，归还用 insertBefore 回原位——
+      // 旧版 appendChild 会把 note-meta 排到 ReadingCompanion 之后（Tab/读屏顺序改变）。
+      // map 挂 window：点击侧在 setupReadingChrome（每次 page-load），观察器侧只注册一次，必须同一份；
+      // 后邻可能为 null（尾节点），insertBefore(node, null) 等价 appendChild，类型上如实收 null
+      const drawerMark: WeakMap<HTMLElement, ChildNode | null> = ((window as any).__drawerMark ??= new WeakMap());
       document.querySelectorAll<HTMLButtonElement>("button[data-drawer]").forEach((btn) => {
         if (btn.dataset.drawerWired) return;
         btn.dataset.drawerWired = "1";
@@ -501,6 +507,7 @@ const official = officialLinks(d.title, d.aliases);
               ? document.querySelector<HTMLElement>(".note-shell > aside:not(.note-meta)")
               : document.querySelector<HTMLElement>(".note-shell > aside.note-meta");
           if (!aside) return;
+          drawerMark.set(aside, aside.nextSibling);
           host.append(aside);
           const before = document.body.getBoundingClientRect().width;
           dlg.showModal();
@@ -512,13 +519,17 @@ const official = officialLinks(d.title, d.aliases);
     // 抽屉归还：close 事件在内嵌内核不派发（实测），照壳层做法盯 open 属性——弹层一关就把 aside 放回 .note-shell
     if (!(window as any).__drawerReturnWired) {
       (window as any).__drawerReturnWired = true;
+      const drawerMark: WeakMap<HTMLElement, ChildNode | null> = ((window as any).__drawerMark ??= new WeakMap());
       new MutationObserver(() => {
         document.querySelectorAll<HTMLDialogElement>(".note-drawer:not([open])").forEach((d) => {
           const aside = d.querySelector<HTMLElement>(".drawer-host > *");
           const shell = document.querySelector(".note-shell");
           if (!aside || !shell) return;
-          if (aside.classList.contains("note-meta")) shell.appendChild(aside);
+          const mark = drawerMark.get(aside);
+          if (mark && mark.parentNode === shell) shell.insertBefore(aside, mark); // 回原位（B18）
+          else if (aside.classList.contains("note-meta")) shell.appendChild(aside);
           else shell.prepend(aside);
+          drawerMark.delete(aside);
         });
       }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
     }

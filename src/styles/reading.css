@@ -25,7 +25,9 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
    竖线语言全部退役（缩进导轨、TOC 激活线）；2026-10-17 起行 hover 改为「文字型」（见下方 33-39 行），
    不再用药丸底/放大；树展开走 ::details-content 块高动画（Chrome 131+，其余浏览器瞬开瞬合无碍） ── */
 .note-shell{display:grid;grid-template-columns:260px minmax(0,1fr) 260px;gap:1.6rem;align-items:start;max-width:1760px;margin:1rem auto;padding:0 1.5rem}
-.note-shell>aside{font-size:.96rem;color:var(--ink-3);position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;box-shadow:var(--sh-1);interpolate-size:allow-keywords}
+.note-shell>aside,.note-drawer aside{font-size:.96rem;color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;interpolate-size:allow-keywords}
+/* 栅格位独有：贴顶自滚；抽屉内（B18）不要 sticky/嵌套滚动，弹层自身滚 */
+.note-shell>aside{position:sticky;top:5rem;align-self:start;max-height:calc(100vh - 7rem);overflow-y:auto;box-shadow:var(--sh-1)}
 .note-shell aside h3,.note-drawer h3{display:flex;align-items:center;gap:.45em;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:1.5em 0 .55em;padding-bottom:.5em;border-bottom:1px solid var(--line)}
 .note-shell aside h3:first-child,.note-drawer h3:first-child{margin-top:.1em}
 .note-shell aside ul,.note-drawer ul{list-style:none;margin:0;padding:0}
