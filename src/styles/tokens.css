@@ -60,8 +60,9 @@
   /* ── L2 · 线与墨 ── */
   --line:#D7DEE9;                     /* 常态分隔线与卡片边线 */
   --line-strong:#C3CDDD;              /* 交互组件/焦点邻近 */
-  --ink:#141A26; --ink-2:#3E4859; --ink-3:#66707F;
-  /* 弱文字 --ink-3 对 --surface-2 实测 4.54:1，达 WCAG AA */
+  --ink:#141A26; --ink-2:#3E4859; --ink-3:#5F6877;
+  /* 弱文字 --ink-3（总纲 §4.3 钦定值）：对 canvas 4.75 / surface 5.43 / surface-2 5.15，
+     全表面 ≥4.5 达 WCAG 1.4.3 AA——旧值 #66707F 对 canvas 仅 4.23（大量 ink-3 小字直接落在画布上，不达标） */
 
   /* ── L2 · 主色与语义色 ── */
   --brand:#2457D6; --brand-strong:#1B44AE; --brand-soft:#EAF0FD; --brand-line:#C9D8FA;
