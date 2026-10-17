@@ -110,6 +110,9 @@ html:has(dialog[open]){overflow:hidden}
 .search-count{font-size:var(--fs-micro);color:var(--ink-3);margin:20px 0 8px}
 #search-results{max-height:48vh;overflow:auto}
 .search-hit{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:16px 5px;border-bottom:1px solid var(--line)}
+/* 命中行统一「文字型」（§5.4）：全局 a:hover 的整行变蓝收窄为标题变蓝 + 落一档字重 */
+.search-hit:hover{color:inherit}
+.search-hit:hover strong{color:var(--brand);font-weight:var(--w-item)}
 .search-hit>span:first-child{width:34px;height:34px;border-radius:9px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-size:var(--fs-small)}
 .search-hit>span:last-child{display:grid;gap:4px}
 .search-hit strong{font-size:var(--fs-body);font-weight:var(--w-aux)}

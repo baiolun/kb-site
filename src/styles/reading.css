@@ -34,7 +34,8 @@ body:has(.reading-view:not([hidden])) .studio-header{background:var(--surface);b
    不铺底色、不缩放、不位移；中文全角字宽不随字重变，不会抖动。
    进入 150 / 离开 200：离开慢一点，像墨收。reduced-motion 由全局直跳。 */
 .note-meta ul:not(.toc-list) a,.toc-list a,.tree-note{display:block;padding:.28em .6em;color:var(--ink-3);line-height:1.5;font-weight:400;transition:color var(--dur-short4) var(--ease-productive),font-weight var(--dur-short3) var(--ease-productive)}
-.note-meta ul:not(.toc-list) a:hover,.toc-list a:hover,.tree-dir summary:hover,.tree-note:hover{color:var(--ink);font-weight:var(--w-item);text-decoration:none;transition-duration:var(--dur-short3)}
+.note-meta ul:not(.toc-list) a:hover,.toc-list a:hover,.tree-dir summary:hover,.tree-note:hover,
+.note-meta ul:not(.toc-list) a:focus-visible,.toc-list a:focus-visible,.tree-note:focus-visible{color:var(--ink);font-weight:var(--w-item);text-decoration:none;transition-duration:var(--dur-short3)}
 .toc-list a.active{color:var(--brand);font-weight:var(--w-item)}
 .tree-dir summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.4em;color:var(--ink-2);padding:.28em .6em;font-weight:var(--w-item);transition:color var(--dur-short4) var(--ease-productive)}
 .tree-dir summary::-webkit-details-marker{display:none}
@@ -130,7 +131,7 @@ a.tag:hover{border-color:var(--tag-c,var(--brand));text-decoration:none;transfor
 .official-links{display:flex;flex-wrap:wrap;gap:.5rem;margin:-.6rem 0 1.2rem}
 .official-links a{display:inline-flex;align-items:center;gap:.35em;font-size:var(--fs-small);color:var(--ink-3);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.2em .8em;transition:color var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease),transform var(--dur-press) var(--ease-emphasized)}
 .official-links a svg{width:.85em;height:.85em}
-.official-links a:hover{color:var(--brand);border-color:var(--brand);transform:translateY(-1px) scale(1.03)}
+.official-links a:hover{color:var(--brand);border-color:var(--brand);transform:translateY(-1px)}
 
 /* 批注 coach（期 4：划词入口可发现——首访一次性，常驻弱提示在批注区） */
 .anno-coach{display:flex;align-items:center;gap:12px;margin:1.4em 0 0;padding:10px 14px;border:1px solid color-mix(in srgb,var(--brand) 25%,var(--line));border-radius:var(--r-sm);background:color-mix(in srgb,var(--brand) 5%,var(--surface));font-size:var(--fs-small);color:var(--ink-2)}
