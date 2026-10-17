@@ -1,5 +1,6 @@
 // 研究桌三视图交互（期 3 沉淀首页版；期 5 书架三形态×三材质+书展开 morph）。
 import { navigate } from "astro:transitions/client";
+import { vtStart } from "../../lib/vt";
 // 壳级交互（搜索/快捷键/计时/沉浸态）在 scripts/desk-shell.ts —— 全站共用，本文件只管研究桌页。
 // ClientRouter 下模块每会话执行一次：document 级监听注册一次，元素级工作挂 astro:page-load 重做。
 // 出场/生长动效只在首次打开播（html.navigated = ClientRouter 回访 → 直接落定，长规划 D4/D5）。
@@ -250,7 +251,8 @@ function renderShelf() {
 }
 
 /* 书展开（方案 §3 三段时序）：抽书 140ms →（书脊架）翻开 320ms → 书矩形 morph 成领域页页头 400ms。
-   目标页头 .pv-mainline 在 board.css 静态挂 vt-book 名；合计 ≈620ms；reduced-motion 直接导航。 */
+   目标页头 .pv-mainline 的 vt-book 名由 lib/vt.ts 在 after-swap 动态挂（静态名会造孤儿组重影，B13）；
+   reduced-motion 直接导航。 */
 async function openBook(b: ShelfBook, el: HTMLElement) {
   const reduce = reduceMotion();
   const canVT = !reduce && "startViewTransition" in document;
@@ -265,7 +267,7 @@ async function openBook(b: ShelfBook, el: HTMLElement) {
     el.classList.add("opening");
     await wait(300); // 与 .spine>.cover 的 --dur-panel 一致；旧值 220 会在封面翻到一半时拍快照
   }
-  if (canVT) el.style.viewTransitionName = "vt-book";
+  if (canVT) vtStart("vt-book", el);
   navigate(b.href);
 }
 
@@ -362,13 +364,15 @@ document.addEventListener("click", (event) => {
   if (target.dataset.threadPick !== undefined) selectThread(Number(target.dataset.threadPick));
   if (target.dataset.action === "clear-shelf") { byId<HTMLInputElement>("shelf-query").value = ""; filterShelf(); }
 });
-// vt-note（转场方案 ②）：列表行/卡 → 阅读页共享元素 morph。点击时给出发元素挂名，
-// 目标页标题在 notes 页静态挂同名（transition:name="vt-note"）；过渡结束随旧 DOM 一并销毁，无需清理。
+// vt-note（转场方案 ②）：列表行/卡 → 阅读页共享元素 morph。点击时经 lib/vt 给出发元素挂名，
+// 目标页标题在 after-swap 动态挂同名（notes 页 h1 不再静态挂，B13/B14）；page-load 统一摘名。
+// 修饰键/非左键放行给浏览器（Ctrl 点=新开标签页，挂名只会造成下一次转场判重）。
 document.addEventListener("click", (event) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const a = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[data-vt]") : null;
   if (!a) return;
   const svt = (document as Document & { startViewTransition?: unknown }).startViewTransition;
-  if (svt && !reduceMotion()) a.style.viewTransitionName = "vt-note";
+  if (svt && !reduceMotion()) vtStart("vt-note", a);
 });
 // 书架查找框换页后是新元素：input 走委托，回调现场读当前 DOM
 document.addEventListener("input", (event) => {

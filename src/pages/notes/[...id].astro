@@ -65,8 +65,10 @@ const official = officialLinks(d.title, d.aliases);
 
     <article data-pagefind-body style={`--domain-c:${domainC}`}>
       <div class="note-col">
-      <span class="reader-category">{d.domain}</span>
-      <h1 transition:name="vt-note">{d.title}</h1>
+        <span class="reader-category">{d.domain}</span>
+        {/* vt-note 不再静态挂（B13/B14）：lib/vt 在过渡生命周期内动态挂——点击来源行时给来源、
+            after-swap 时给这里的目标，page-load 摘除。静态常驻名会让非列表入口进页时标题区重影 */}
+        <h1>{d.title}</h1>
       <span hidden data-pagefind-meta="crumb">{entry.id.split("/").slice(0, -1).join(" · ")}</span>
       <div class="meta-row" data-pagefind-ignore>
         <span><span class="domain-dot" style={`--domain-c:${domainC}`}></span><a href={withBase(`/domains/${encodeURIComponent(d.domain)}/`)} data-pagefind-filter="domain">{d.domain}</a></span>

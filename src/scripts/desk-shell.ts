@@ -1,6 +1,7 @@
 // desk-shell —— 全站唯一壳级交互（B 壳上位 U1）：搜索动线（free-dialog + Pagefind，Ctrl K）、
 // 学习时长累计、沉浸态跨页存续。模块每会话执行一次；元素级监听一律走 document 委托，
 // ClientRouter 换页替换 DOM 后仍然有效（free.ts 的三视图逻辑同法，见 components/desk/free.ts）。
+import { vtStart, wireVtLifecycle } from "../lib/vt";
 type PagefindPage = { url?: string; meta?: Record<string, string>; excerpt: string };
 type Pagefind = { search: (q: string) => Promise<{ results: { data: () => Promise<PagefindPage> }[] }> };
 
@@ -152,9 +153,13 @@ function wireShortcuts() {
     if (!hit) return;
     if (hit.classList.contains("free-skip")) { event.preventDefault(); byId("free-main")?.focus(); return; }
     if (hit.hasAttribute("data-close")) { hit.closest<HTMLDialogElement>("dialog")?.close(); return; }
-    // 形态④搜索命中 → 目标页：命中行与阅读纸头 morph（目标为笔记页时）；reduced-motion 放行默认导航
-    if (hit.classList.contains("search-hit") && "startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      hit.style.viewTransitionName = "vt-note";
+    // 形态④搜索命中 → 目标页：命中行与阅读纸头 morph（目标为笔记页时）；reduced-motion/修饰键放行默认导航
+    if (
+      hit.classList.contains("search-hit") && "startViewTransition" in document &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      !(event as MouseEvent).ctrlKey && !(event as MouseEvent).metaKey && !(event as MouseEvent).shiftKey && !(event as MouseEvent).altKey
+    ) {
+      vtStart("vt-note", hit); // 挂名/目标命名/摘名统一走 lib/vt 生命周期（B13/B14）
     }
     if (hit.dataset.action === "search") { search(); openDialog("free-search"); byId<HTMLInputElement>("search-query")?.focus(); }
     if (hit.dataset.action === "theme") toggleTheme(hit);
@@ -330,6 +335,7 @@ if (!(window as any).__deskShell) {
   wireDialogs();
   wireShortcuts();
   wireSmoothAnchors();
+  wireVtLifecycle(); // 共享元素挂名生命周期（lib/vt）：after-swap 目标挂名、page-load 摘名
   wireKungfu();
   wireImmersive();
   wirePvToc();
