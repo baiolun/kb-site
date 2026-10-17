@@ -152,8 +152,9 @@ const official = officialLinks(d.title, d.aliases);
       if (!mmdSources.length) return;
       const seq = ++mmdSeq;
       const { default: mermaid } = await import("mermaid");
-      // 站点唯一主题=纸面（U1 起）：图固定 neutral 色，随纸面不随暗色（旧双主题分支退役）
-      mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+      // 夜读=dark / 日间=neutral（卡 02）：切换主题经 kb-theme-change 触发整体重渲染（图源在 mmdSources）
+      const mmTheme = document.documentElement.dataset.theme === "night" ? "dark" : "neutral";
+      mermaid.initialize({ startOnLoad: false, theme: mmTheme, securityLevel: "strict" });
       for (let i = 0; i < mmdSources.length; i++) {
         if (seq !== mmdSeq) return; // 换页连点时放弃过期渲染
         try {
@@ -168,6 +169,9 @@ const official = officialLinks(d.title, d.aliases);
         } catch { /* 单块失败不影响其余 */ }
       }
     }
+
+    // 夜读/日间切换：按当前主题整体重渲染 mermaid（图源已按页缓存，seq 守卫防过期）
+    document.addEventListener("kb-theme-change", () => { void renderMermaids(); });
 
     async function setupRender() {
       const nb = document.querySelector<HTMLElement>(".note-body");
@@ -321,7 +325,7 @@ const official = officialLinks(d.title, d.aliases);
           <textarea id="anno-q" rows="2" aria-label="我的疑问" style="width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4em" placeholder="我的疑问…"></textarea>
           <div style="display:flex;gap:.5em;margin-top:.5em">
             <button id="anno-save" style="font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3em .9em;cursor:pointer">仅保存</button>
-            <button id="anno-explain" style="font:inherit;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.3em .9em;cursor:pointer">✨ 保存并讲解</button>
+            <button id="anno-explain" style="font:inherit;background:var(--accent);color:var(--canvas);border:0;border-radius:6px;padding:.3em .9em;cursor:pointer">✨ 保存并讲解</button>
           </div>`;
         document.body.appendChild(floater);
         // 视口钳制：先挂载量出实际尺寸再定位——选区贴近视口底时原先直接

@@ -32,6 +32,17 @@ const ogTitle = `${title} · ${SITE_NAME}`;
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
     <ClientRouter />
+    <script is:inline>
+      // 夜读防白闪（卡 02 / 总纲 §6.5）：任何 CSS 绘制前定主题。kb-theme: auto/day/night；auto 跟随系统。
+      // ClientRouter 换页只换 body，html 属性自然存续；desk-shell 另有 after-swap 兜底。
+      (function () {
+        try {
+          var t = localStorage.getItem("kb-theme") || "auto";
+          if (t === "auto") t = matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+          if (t === "night") document.documentElement.dataset.theme = "night";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <a class="free-skip" href="#free-main">跳到内容</a>
@@ -42,6 +53,7 @@ const ogTitle = `${title} · ${SITE_NAME}`;
         <button class="round-button" data-action="search" aria-label="搜索笔记"><Icon name="lucide:search" /></button>
         <a class="round-button" href={withBase("/graph/")} aria-label="知识星图"><Icon name="lucide:network" /></a>
         <a class="round-button" href={withBase("/learn/")} aria-label="学习状态"><Icon name="lucide:alarm-clock" /></a>
+        <button class="round-button" data-action="theme" aria-label="切换夜读 / 日间"><Icon name="lucide:sun" class="ic-day" /><Icon name="lucide:moon" class="ic-night" /></button>
       </div>
     </header>
     <main id="free-main" tabindex="-1">

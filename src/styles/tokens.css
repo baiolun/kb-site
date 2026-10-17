@@ -104,6 +104,60 @@
   --co-tip:var(--ok); --co-note:#2C5E8A; --co-warning:var(--warn); --co-danger:var(--danger);
 }
 
+/* ═══ 夜读主题（风格总纲 v3 §6）：夜=灯下与星链亮，不是把 light 反色——同一副骨架换材质。
+   切换：head 内联脚本按 kb-theme(auto/day/night) 设 data-theme，绘制前生效防白闪；
+   对比度已复算：正文 15.3:1 / ink-2 8.7:1 / ink-3 5.1:1 / brand 7.4:1（对 --canvas）。 ═══ */
+html[data-theme="night"]{
+  color-scheme:dark;
+  --canvas:#12151B; --surface:#171B22; --surface-2:#1D222B; --surface-3:#242A34;
+  --line:#2B323D; --line-strong:#3A4350;
+  --ink:#E7EBF2; --ink-2:#AAB3C2; --ink-3:#7E8898;
+  --brand:#7EA2FF; --brand-strong:#A8C0FF; --brand-soft:#1B2437; --brand-line:#33415E;
+  --warm:#E0A06A; --warm-soft:#2A2118;
+  --ok:#5BC79A; --ok-soft:#12271E;
+  --warn:#D9B36A; --warn-soft:#2A2312;
+  --danger:#E0756D; --danger-soft:#2E1715;
+  --card-tint:8%; --card-tint-2:5%;
+  --card-highlight:inset 0 1px 0 rgba(255,255,255,.045);
+  --sh-1:var(--card-highlight), 0 1px 2px rgba(0,0,0,.5), 0 14px 30px -20px rgba(0,0,0,.9);
+  --sh-2:var(--card-highlight), 0 2px 6px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+  --sh-3:var(--card-highlight), 0 6px 14px rgba(0,0,0,.6), 0 34px 64px -26px rgba(0,0,0,1);
+  --yellow:#6B5518; --yellow-line:#8A7430;    /* 搜索高亮：夜读底暗字亮（§6.4） */
+  --overlay:rgba(0,0,0,.62);
+  --edge-light:inset 0 1px 0 rgba(255,255,255,.05);
+  --shadow:rgba(0,0,0,.55);
+  --co-note:#7FA8CC;
+  --mat-sheen:rgba(255,255,255,.18); --mat-noise:.02;
+}
+html[data-theme="night"] body{
+  /* 夜读氛围（§6.2）：右上远处一点灯色打破纯灰单调，不纯黑 */
+  background:radial-gradient(120% 80% at 70% -10%, #1B2230 0%, #12151B 55%) fixed, var(--canvas);
+}
+/* 领域工作台「纸页」整体暗化为夜灯下的纸；accent/seal 等领域识别色保留（§6.4） */
+html[data-theme="night"] .pv-llm,
+html[data-theme="night"] .pv-plain{
+  --pv-line:#333A45; --pv-panel:#20242B; --pv-panel-hi:rgba(255,255,255,.05);
+  --pv-muted:#7E8898; --pv-row-hover:rgba(233,238,246,.05);
+  --pv-note:#20242B; --pv-note-ink:#E7EBF2; --pv-note-muted:#7E8898;
+  --pv-map-bg:#1A1E25; --pv-tray:#1D222B; --pv-tray-hi:rgba(255,255,255,.05);
+}
+html[data-theme="night"] .pv-finance{
+  --pv-line:#3D3628; --pv-panel:#241F17; --pv-panel-hi:rgba(255,255,255,.05);
+  --pv-muted:#9A9080; --pv-row-hover:rgba(240,230,210,.05);
+  --pv-note:#241F17; --pv-note-ink:#E7EBF2; --pv-note-muted:#9A9080;
+  --pv-map-bg:#201B12; --pv-tray:#241F17; --pv-tray-hi:rgba(255,255,255,.05);
+}
+/* 打印恒为日间（§6.5.5） */
+@media print{
+  html[data-theme="night"]{
+    color-scheme:light;
+    --canvas:#fff; --surface:#fff; --surface-2:#F2F5FA; --surface-3:#E9EEF6;
+    --line:#D7DEE9; --line-strong:#C3CDDD;
+    --ink:#141A26; --ink-2:#3E4859; --ink-3:#66707F;
+    --brand:#2457D6; --brand-soft:#EAF0FD;
+  }
+}
+
 /* ── 全局降级（WCAG 2.3.3 / 2.2.x）：动效与透明一次到位 ── */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -131,3 +185,8 @@ html[data-material="glaze"]{ /* 釉：顶部高光带 + 深柔影 + 大圆角 */
   --mat-weave:none;
   --mat-inner:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 18px -14px rgba(20,26,38,.28);
 }
+/* 夜读下的材质：白高光减半——夜里一道白线会刺眼（§6.2.4）；布/釉各自再降一档 */
+html[data-theme="night"]{--mat-sheen:rgba(255,255,255,.18)}
+html[data-theme="night"][data-material="cloth"]{--mat-sheen:rgba(255,255,255,.12)}
+html[data-theme="night"][data-material="glaze"]{--mat-sheen:rgba(255,255,255,.35);--mat-gloss:.2;
+  --mat-inner:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -10px 18px -14px rgba(0,0,0,.5)}

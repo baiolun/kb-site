@@ -108,6 +108,43 @@ function wireDialogs() {
   });
 }
 
+// ── 夜读切换（卡 02 / 总纲 §6.5）：day/night 二态快切（auto 只作用于首帧跟随系统）；
+// 圆形揭幕同材质切换配方（vt-theme 通道，desk-ui.css）；切完广播 kb-theme-change（mermaid 重渲染听这个）。
+function applyTheme(next: "day" | "night") {
+  if (next === "night") document.documentElement.dataset.theme = "night";
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("kb-theme", next); } catch { /* 隐私模式：主题不持久，会话内仍生效 */ }
+  document.dispatchEvent(new CustomEvent("kb-theme-change"));
+}
+function toggleTheme(btn: HTMLElement) {
+  const next = document.documentElement.dataset.theme === "night" ? "day" : "night";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const svt = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<unknown>; finished: Promise<unknown> } }).startViewTransition;
+  if (!svt || reduce) { applyTheme(next); return; }
+  document.documentElement.classList.add("vt-theme");
+  const vt = svt.call(document, () => applyTheme(next));
+  vt.ready.then(() => {
+    const r = btn.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const maxR = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${maxR}px at ${cx}px ${cy}px)`] },
+      { duration: 300, easing: "cubic-bezier(.2,0,0,1)", pseudoElement: "::view-transition-new(root)" },
+    );
+  }).catch(() => { /* 快照失败：状态已生效，静态切换 */ });
+  vt.finished.finally(() => document.documentElement.classList.remove("vt-theme"));
+}
+// 跨页兜底：html 属性本应随 ClientRouter 存续，若被重置按存储恢复；顺带让新页的 mermaid 按当前主题重渲染
+document.addEventListener("astro:after-swap", () => {
+  try {
+    let t = localStorage.getItem("kb-theme") || "auto";
+    if (t === "auto") t = matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+    if (t === "night") document.documentElement.dataset.theme = "night";
+    else delete document.documentElement.dataset.theme;
+  } catch { /* localStorage 不可用：维持当前状态 */ }
+  document.dispatchEvent(new CustomEvent("kb-theme-change"));
+});
+
 function wireShortcuts() {
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -120,6 +157,7 @@ function wireShortcuts() {
       hit.style.viewTransitionName = "vt-note";
     }
     if (hit.dataset.action === "search") { search(); openDialog("free-search"); byId<HTMLInputElement>("search-query")?.focus(); }
+    if (hit.dataset.action === "theme") toggleTheme(hit);
   });
   document.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
