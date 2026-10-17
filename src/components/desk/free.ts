@@ -152,16 +152,24 @@ function selectThread(index: number) {
 
 function filterShelf() {
   const q = byId<HTMLInputElement>("shelf-query").value.trim().toLocaleLowerCase();
+  // 筛选只作用于当前形态容器（B10 真根因）：隐藏形态里的书不参与计数——
+  // 旧版把书柜锚点与书脊按钮一起遍历，「光」会数出 2 个领域（同名书在两个形态各算一次）
+  const scope = shelfForm === "wall" ? "#shelf-wall" : "#shelf-host";
   let count = 0;
-  many("[data-book-domain]").forEach((b) => {
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const activeBook = active?.closest<HTMLElement>("[data-book-domain]") ?? null;
+  many(`${scope} [data-book-domain]`).forEach((b) => {
     const show = b.dataset.bookMatch!.toLocaleLowerCase().includes(q);
     const was = b.hidden;
     b.hidden = !show;
     if (was && show && !reduceMotion()) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
     if (show) count++;
   });
-  byId("shelf-count").textContent = `${count} 个领域`;
+  // 「书册厚度=篇数」只在书脊/书柜形态成立，平摊是清单行（B25 文案口径）
+  byId("shelf-count").textContent = `${count} 个领域${shelfForm === "list" ? "" : " · 书册厚度 = 篇数"}`;
   byId("shelf-empty").hidden = count > 0;
+  // 焦点掉落守卫（B25）：焦点原在被筛掉的书上时移到查询框，别让焦点掉到 body 丢失键盘位置
+  if (activeBook && activeBook.hidden) byId<HTMLInputElement>("shelf-query")?.focus({ preventScroll: true });
   // 书柜：整排书都被过滤掉时把那排也收起来，否则空架板会撑出一片空白（书脊架/平摊不受影响）
   many(".bk-unit").forEach((u) => {
     u.hidden = !u.querySelector("a.bk:not([hidden])");
@@ -187,6 +195,7 @@ function renderShelf() {
     host.replaceChildren();
     host.hidden = true; // 空架板壳还留在文档里会露出一条白框（封面墙上方的空胶囊）
     wall.hidden = false;
+    filterShelf(); // B10：形态重渲染后必须重放当前筛选，否则 DOM 恢复全量、计数还是旧值
     return;
   }
   wall.hidden = true;
@@ -248,6 +257,7 @@ function renderShelf() {
     frag.appendChild(list);
   }
   host.replaceChildren(frag);
+  filterShelf(); // B10：书脊架/平摊是重建 DOM，重建后同样重放当前筛选
 }
 
 /* 书展开（方案 §3 三段时序）：抽书 140ms →（书脊架）翻开 320ms → 书矩形 morph 成领域页页头 400ms。
@@ -306,11 +316,35 @@ function wireShelf() {
   const matSeg = byId("shelf-mat-seg");
   if (!formSeg || !matSeg || formSeg.dataset.wired) return;
   formSeg.dataset.wired = "1";
+  // radiogroup 语义（B25）：aria-checked + roving tabindex；方向键/Home/End 移动并选中
   const paint = () => {
-    formSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.form === shelfForm)));
+    formSeg.querySelectorAll("button").forEach((b) => {
+      const on = b.dataset.form === shelfForm;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
     const mat = document.documentElement.dataset.material ?? "paper";
-    matSeg!.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mat === mat)));
+    matSeg!.querySelectorAll("button").forEach((b) => {
+      const on = b.dataset.mat === mat;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
   };
+  for (const seg of [formSeg, matSeg]) {
+    seg.addEventListener("keydown", (e) => {
+      const btns = [...seg.querySelectorAll<HTMLButtonElement>("button[role='radio']")];
+      const i = Math.max(0, btns.findIndex((b) => b.getAttribute("aria-checked") === "true"));
+      let n = i;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") n = (i + 1) % btns.length;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") n = (i - 1 + btns.length) % btns.length;
+      else if (e.key === "Home") n = 0;
+      else if (e.key === "End") n = btns.length - 1;
+      else return;
+      e.preventDefault();
+      btns[n].focus();
+      btns[n].click(); // radio 语义：移动即选中
+    });
+  }
   formSeg.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-form]");
     if (!b || b.dataset.form === shelfForm) return;

@@ -152,17 +152,22 @@ const threads: Adjacent[] = allAdjacent
   <section class="free-view shelf-view" data-view="shelf" hidden aria-labelledby="shelf-title">
     <div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">把看过的，放在手边。</h1></div>
     <div class="shelf-ctrls">
-      <div class="seg" id="shelf-form-seg" role="group" aria-label="陈列形态">
-        <button type="button" data-form="spine">书脊</button><button type="button" data-form="wall">书柜</button><button type="button" data-form="list">平摊</button>
+      {/* 互斥单选用 radiogroup 语义（B25）：方向键/Home/End 在 free.ts 的 seg 键盘层接管 */}
+      <div class="seg" id="shelf-form-seg" role="radiogroup" aria-label="陈列形态">
+        <button type="button" role="radio" aria-checked="false" data-form="spine">书脊</button><button type="button" role="radio" aria-checked="false" data-form="wall">书柜</button><button type="button" role="radio" aria-checked="false" data-form="list">平摊</button>
       </div>
-      <div class="seg" id="shelf-mat-seg" role="group" aria-label="书册材质">
-        <button type="button" data-mat="paper">纸</button><button type="button" data-mat="cloth">布面</button><button type="button" data-mat="glaze">釉</button>
+      <div class="seg" id="shelf-mat-seg" role="radiogroup" aria-label="书册材质">
+        <button type="button" role="radio" aria-checked="false" data-mat="paper">纸</button><button type="button" role="radio" aria-checked="false" data-mat="cloth">布面</button><button type="button" role="radio" aria-checked="false" data-mat="glaze">釉</button>
       </div>
       <label class="shelf-search field"><Icon name="lucide:search"/><input id="shelf-query" type="search" aria-label="在书架内查找" placeholder="在书架内查找"/></label>
     </div>
-    <p class="shelf-count" id="shelf-count" role="status">{shelfBooks.length} 个领域 · 书册厚度 = 篇数</p>
+    {/* 计数器不挂 role=status（B25）：每键播报是读屏噪音；空/非空切换由 #shelf-empty 的可见性本身表达 */}
+    <p class="shelf-count" id="shelf-count">{shelfBooks.length} 个领域 · 书册厚度 = 篇数</p>
     <div class="shelf-rack-area" id="shelf-host"></div>
     <ShelfScene books={shelfBooks.map((b) => ({ ...b, collection: isCollectionDomain(b.domain) }))} />
+    {/* B5 无 JS 兜底：三视图与书柜默认 hidden 等 JS 决定——脚本不执行时视图 section 与书柜
+        全部直接亮出（沉淀→书架→线索 顺成长页），书柜本身是服务端渲染的完整语义（每本一个 <a>） */}
+    <noscript><style>.free-view[hidden]{display:block!important}#shelf-wall{display:block!important}</style></noscript>
     <div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，再试一次。</p><button class="ink-button" data-action="clear-shelf">清空搜索</button></div>
   </section>
 
