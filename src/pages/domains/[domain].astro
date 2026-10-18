@@ -47,7 +47,7 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
   <Packed />
 ) : (
   <DeskLayout title={domain}>
-    <div class="pv-plain" style={`--pv-domain:${color}`} data-pagefind-body>
+    <div class="pv-plain" style={`--pv-domain:${color}`} data-domain={domain} data-pagefind-body>
       <div class="pv-page">
         <p class="pv-crumb"><a href={home}>← 研究桌</a><a href={`${home}graph/?domain=${encodeURIComponent(domain)}`}>星图 →</a><a class="pv-peer" href={`${home}#shelf`}>书架 →</a></p>
 
@@ -55,6 +55,22 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
           <h1>{domain}</h1>
           <div class="pv-meta"><b>{list.length}</b> 篇</div>
         </div>
+
+        {domain === '光学工程' && (
+          /* 签名元素（环境卡）：光路折线——入射→透镜→反射镜→汇聚焦点，纯几何无文字 */
+          <div class="pv-lightpath" aria-hidden="true">
+            <svg viewBox="0 0 640 56" fill="none">
+              <path class="ray" d="M10 28 H148" />
+              <ellipse class="opt" cx="163" cy="28" rx="9" ry="20" />
+              <path class="ray" d="M178 28 H302" />
+              <path class="opt" d="M300 10 L318 44" />
+              <path class="ray dash" d="M311 28 L424 42" />
+              <circle class="opt" cx="436" cy="44" r="2.6" />
+              <path class="ray faint" d="M452 42 H560" />
+              <ellipse class="opt" cx="574" cy="42" rx="7" ry="14" />
+            </svg>
+          </div>
+        )}
 
         {overview && (
           <section class="pv-entry">
@@ -70,6 +86,10 @@ const noOf = (id: string) => String(order.get(id) ?? 0).padStart(2, "0");
             <span class="pv-lead"></span>
             <span class="pv-n">{rest.length} 篇</span>
           </div>
+          {domain === '接口协议' && (
+            /* 签名元素（环境卡）：编号-字段对照表头——条目清单按规格书读法排版 */
+            <div class="pv-spec-head" aria-hidden="true"><span>NO.</span><span>条目 · {rest.length}</span></div>
+          )}
           <ul class="pv-rows">
             {rest.map((n) => (
               <li>
