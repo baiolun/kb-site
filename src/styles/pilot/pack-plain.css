@@ -33,13 +33,15 @@
 
 /* ── 期 6：领域环境点亮（docs/domain-env-cards.md）───────────────────────
    机制：.pv-plain[data-domain] 只换载体覆层与签名元素，骨架（栅格/字阶/间距）不动。
-   浓度纪律 ≤5.5%（与账本横线/手账点阵同档）；色相恒走 --pv-domain（domains.ts 真源）。── */
+   色相恒走 --pv-domain（domains.ts 真源）。
+   维护者反馈（10-18）：整页纹理铺在正文背后会让字「看不清」——覆层一律收进
+   页头氛围带（.pv-page::before，顶部 250px 渐隐），正文区回到素纸；接口协议的
+   条目表再加一层纸面衬底，规格表读法不受纹理干扰。── */
 
-/* 光学工程 · 意象=光路：斜向平行射线细线替代手账点阵；
+/* 光学工程 · 意象=光路：三线一束的斜向光束收进页头带；
    签名元素=光路折线（入射→透镜→反射→汇聚，纯几何无文字，见 [domain].astro） */
-/* 光学工程 · 意象=光路：三线一束的斜向光束（128px 一组，5.5% 浓度顶格）替代手账点阵；
-   签名元素=光路折线（入射→透镜→反射→汇聚，纯几何无文字，见 [domain].astro） */
-.pv-plain[data-domain="光学工程"]{
+.pv-plain[data-domain="光学工程"] .pv-page::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:250px;pointer-events:none;
   background-image:repeating-linear-gradient(115deg,
     color-mix(in srgb,var(--pv-domain) 5.5%,transparent) 0 1px,
     transparent 1px 5px,
@@ -47,6 +49,8 @@
     transparent 6px 10px,
     color-mix(in srgb,var(--pv-domain) 5.5%,transparent) 10px 11px,
     transparent 11px 128px);
+  -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);
+  mask-image:linear-gradient(180deg,#000 30%,transparent);
 }
 .pv-lightpath{max-width:560px;margin:-4px auto 26px}
 .pv-lightpath svg{width:100%;height:auto;display:block}
@@ -56,15 +60,19 @@
 .pv-lightpath .opt{stroke:var(--pv-accent);stroke-width:1.6;opacity:.92}
 .pv-lightpath circle{fill:var(--pv-accent);stroke:none}
 
-/* 接口协议 · 意象=规格书：双向细格（硬朗边线）替代点阵；
+/* 接口协议 · 意象=规格书：双向细格收进页头带；条目表上纸面衬底（表在板上，字在纸面）；
    签名元素=编号-字段对照表头 + 编号成块的条目行（规格书读法） */
-.pv-plain[data-domain="接口协议"]{
+.pv-plain[data-domain="接口协议"] .pv-page::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:250px;pointer-events:none;
   background-image:
     linear-gradient(color-mix(in srgb,var(--pv-domain) 4%,transparent) 1px,transparent 1px),
     linear-gradient(90deg,color-mix(in srgb,var(--pv-domain) 4%,transparent) 1px,transparent 1px);
   background-size:26px 26px;
+  -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);
+  mask-image:linear-gradient(180deg,#000 30%,transparent);
 }
 .pv-spec-head{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;padding:14px 10px 7px;border-bottom:1.5px solid color-mix(in srgb,var(--pv-ink) 30%,transparent)}
 .pv-spec-head span{font:600 var(--fs-micro) var(--pv-mono);letter-spacing:.16em;color:var(--pv-muted)}
+.pv-plain[data-domain="接口协议"] .pv-rows{background:color-mix(in srgb,var(--paper) 82%,transparent);border:1px solid color-mix(in srgb,var(--pv-line) 40%,transparent);border-radius:10px;padding:2px 8px;margin-top:8px}
 .pv-plain[data-domain="接口协议"] .pv-rows li{padding:12px 10px;align-items:center}
 .pv-plain[data-domain="接口协议"] .pv-rows .pv-no{border:1px solid color-mix(in srgb,var(--pv-line) 80%,transparent);border-radius:3px;padding:1px 6px}
