@@ -13,7 +13,7 @@ import { withBase } from "../lib/base";
     <div class="map-topline">
       <a class="map-back" href={withBase('/')}>← 研究桌</a>
       <h1>✨ 知识星图</h1>
-      <span>{stats.notes} 节点 · {stats.edges} 边 · 默认最近邻域 · 点节点看摘要 · 再点一次打开 · Tab 遍历</span>
+      <span>{stats.notes} 节点 · {stats.edges} 边 · 双击打开 · Tab 遍历</span>
     </div>
     <GraphView client:only="react" height="calc(100dvh - 130px)" />
   </div>
