@@ -6,7 +6,8 @@ import DeskLayout from '../layouts/DeskLayout.astro';
 import ShelfScene from '../components/desk/ShelfScene.astro';
 import { domainColor } from '../lib/domains';
 import { noteHref } from '../lib/noteHref';
-import adjacentData from '../data/adjacent.json';
+import threadsRaw from '../data/threads.json';
+import orphansRaw from '../data/orphans.json';
 import statsData from '../data/stats.json';
 import previewsRaw from '../data/previews.json';
 import '../components/desk/desk.css';
@@ -80,23 +81,24 @@ const months = (() => {
   return out.slice(-6).map((o) => ({ ...o, h: o.count > 0 ? Math.max(8, Math.round((o.count / max) * 100)) : 5 }));
 })();
 
-// ── 线索 = 相邻问题（管线聚合 adjacent.json；未点亮优先） ──
-type Adjacent = { question: string; from: string; fromHref: string; domain: string; resolved: boolean; targetHref: string | null };
-const allAdjacent = adjacentData as { from: string; fromId: string; domain: string; question: string; resolved: boolean; targetId: string | null }[];
-const threads: Adjacent[] = allAdjacent
-  .slice()
-  .sort((a, b) => Number(a.resolved) - Number(b.resolved))
-  .slice(0, 6)
-  .map((a) => ({
-    question: a.question,
-    from: a.from,
-    fromHref: noteHref(a.fromId),
-    domain: a.domain,
-    resolved: a.resolved,
-    targetHref: a.targetId ? noteHref(a.targetId) : null,
-  }));
-// 未点亮线索数（全量口径，不受 slice(0,6) 影响）
-const openThreads = allAdjacent.filter((a) => !a.resolved).length;
+// ── 线索 = threads.json（期 9 真源：frontmatter questions + 相邻问题两源合并，管线聚合）──
+type ThreadNote = { id: string; title: string; created: string | null; href: string };
+type Thread = { id: string; question: string; status: 'open' | 'answered'; source: string; domains: string[]; notes: ThreadNote[]; nextHref: string | null; lastActivity: string };
+type Adjacent = { question: string; from: string; fromHref: string; domain: string; resolved: boolean; targetHref: string | null; related: { title: string; href: string }[] };
+const allThreads = threadsRaw as Thread[];
+const threads: Adjacent[] = allThreads.slice(0, 8).map((t) => ({
+  question: t.question,
+  from: t.notes[0]?.title ?? '',
+  fromHref: t.notes[0]?.href ?? '#',
+  domain: t.domains[0] ?? '',
+  resolved: t.status === 'answered',
+  targetHref: t.nextHref,
+  related: t.notes.map((n) => ({ title: n.title, href: n.href })),
+}));
+// 未点亮线索数（全量口径，不受 slice(0,8) 影响）
+const openThreads = allThreads.filter((t) => t.status === 'open').length;
+// 孤儿清单（§9.5-1 反散乱：无入链、无问题、无路径——首页一个安静入口，不催）
+const orphans = orphansRaw as { id: string; title: string; domain: string; created: string | null }[];
 // 书架条厚度/高度（期 5）：厚度随篇数、高度轻微参差——与 #shelf 书柜同一信息编码
 const spineTh = (n: number) => `--th:${Math.min(46, 16 + n * 1.6).toFixed(0)}px`;
 const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
@@ -118,7 +120,7 @@ const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
             <a href="#threads" data-thread-pick={i}>
               <i class:list={['p-dot', { lit: t.resolved }]} aria-hidden="true"></i>
               <span class="p-q">{t.question}</span>
-              <span class="p-meta">来自「{t.from}」 · {t.domain} · {t.resolved ? '已点亮' : '未点亮'}</span>
+              <span class="p-meta">{t.related.length} 篇 · {t.domain} · {t.resolved ? '已点亮' : '未点亮'}</span>
             </a>
           </li>
         ))}
@@ -179,6 +181,12 @@ const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
         <div class="ledger-head"><h2>按时间沉淀</h2><span class="n">最近 {Math.min(dated.length, 10)} 篇</span><a href="#shelf">全部 {statsData.notes} 篇 →</a></div>
         <div class="cols">{dated.slice(0, 10).map((n) => <a class="row" data-vt href={noteHref(n.id)}><i class="d" style={`--dc:${domainColor(n.data.domain)}`}></i><span class="t">{n.data.title}</span><span class="g">{n.data.domain}</span><span class="m">{n.data.created ?? ''}</span></a>)}</div>
       </section>
+      {orphans.length > 0 && (
+      <details class="orphan-list" data-anim style="--i:9">
+        <summary>还没接上的 {orphans.length} 页</summary>
+        <ul>{orphans.map((o) => <li><a data-vt href={noteHref(o.id)}>{o.title}</a><span class="og">{o.domain}</span></li>)}</ul>
+      </details>
+      )}
     </div>
   </section>
 
@@ -204,7 +212,7 @@ const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
     <div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，再试一次。</p><button class="ink-button" data-action="clear-shelf">清空搜索</button></div>
   </section>
 
-  <section class="free-view threads-view" data-view="threads" hidden aria-labelledby="threads-title"><div class="threads-heading"><h1 id="threads-title" tabindex="-1">让好奇心，接着往下走。</h1></div><div class="thread-workspace"><div class="thread-rail" role="group" aria-label="选择问题">{threads.map((t,i)=><button data-thread={i} aria-pressed={i===0?'true':'false'}><span>{t.domain}</span><strong>{t.question}</strong><Icon name="lucide:arrow-right"/></button>)}</div><article class="thread-board"><h2 id="thread-title">{threads[0]?.question}</h2><div class="thread-connection"><a class="connection-book" id="thread-source" href={threads[0]?.fromHref}><Icon name="lucide:book-open"/><span>来自「<span id="thread-from">{threads[0]?.from}</span>」</span><Icon name="lucide:arrow-right"/></a><span class="connection-line" aria-hidden="true"></span><a class="ink-button" id="thread-read" href={threads[0]?.targetHref ?? threads[0]?.fromHref}>{threads[0]?.resolved ? '打开点亮的笔记' : '回到来源笔记'}<Icon name="lucide:arrow-right"/></a></div><div class="thread-links"><span class="thread-links-label">相邻的线索</span><div class="thread-links-row" id="thread-links">{threads.slice(1).map((t,i)=><button class="chip" data-thread-pick={i+1}><span class="unfinished-dot"></span><span>{t.question}</span></button>)}</div></div></article></div></section>
+  <section class="free-view threads-view" data-view="threads" hidden aria-labelledby="threads-title"><div class="threads-heading"><h1 id="threads-title" tabindex="-1">让好奇心，接着往下走。</h1></div><div class="thread-workspace"><div class="thread-rail" role="group" aria-label="选择问题">{threads.map((t,i)=><button data-thread={i} aria-pressed={i===0?'true':'false'}><span>{t.domain}</span><strong>{t.question}</strong><Icon name="lucide:arrow-right"/></button>)}</div><article class="thread-board"><h2 id="thread-title">{threads[0]?.question}</h2><div class="thread-connection"><a class="connection-book" id="thread-source" href={threads[0]?.fromHref}><Icon name="lucide:book-open"/><span>来自「<span id="thread-from">{threads[0]?.from}</span>」</span><Icon name="lucide:arrow-right"/></a><span class="connection-line" aria-hidden="true"></span><a class="ink-button" id="thread-read" href={threads[0]?.targetHref ?? threads[0]?.fromHref}>{threads[0]?.resolved ? '打开点亮的笔记' : '回到来源笔记'}<Icon name="lucide:arrow-right"/></a></div><div class="thread-related" id="thread-related"><span class="thread-links-label">回应它的笔记</span><ul class="thread-notes" id="thread-notes">{(threads[0]?.related ?? []).map((n) => <li><a data-vt href={n.href}>{n.title}</a></li>)}</ul></div><div class="thread-links"><span class="thread-links-label">相邻的线索</span><div class="thread-links-row" id="thread-links">{threads.slice(1).map((t,i)=><button class="chip" data-thread-pick={i+1}><span class="unfinished-dot"></span><span>{t.question}</span></button>)}</div></div></article></div></section>
 
   <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks,recent,current,threads,totals:{notes:statsData.notes,domains:statsData.domains,edges:statsData.edges}}).replace(/</g,'\\u003c')}/>
   <script>import '../components/desk/free';</script>

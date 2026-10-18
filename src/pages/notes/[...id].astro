@@ -105,6 +105,16 @@ const official = officialLinks(d.title, d.aliases);
     </article>
 
     <aside class="note-meta">
+      {d.questions && d.questions.length > 0 && (
+        <Fragment>
+          <h3>在追的问题</h3>
+          <ul class="question-list">
+            {d.questions.map((q) => <li>{q.replace(/^q-/, '')}</li>)}
+          </ul>
+          {d.path && <p class="path-line">路径 · {d.path.replace(/^path-/, '')}</p>}
+          {d.derived_from && <p class="path-line">衍生自 <a href={noteHref(d.derived_from)}>{d.derived_from.split('/').at(-1)}</a></p>}
+        </Fragment>
+      )}
       {toc.length > 0 && (
         <Fragment>
           <h3>本页结构</h3>

@@ -97,6 +97,26 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 /* 期 5：曲线/分布降为「安静的事实」——去抬升、降染色（.quiet）；b-s7 与 b-s5 成事实行 */
 .b-card.quiet{--card-tint:5%;--card-tint-2:3%;box-shadow:none;border-color:color-mix(in oklab,var(--c) 10%,var(--line))}
 .b-s7{grid-column:span 7}
+
+/* 期 9：线索板「回应它的笔记」（threads.json 的 notes）——文字型行，与 pursuit 同语言 */
+.thread-related{margin:22px 0 0}
+.thread-related[hidden]{display:none}
+.thread-notes{list-style:none;margin:8px 0 0;padding:0}
+.thread-notes a{display:inline-flex;align-items:baseline;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink-2);font-size:var(--fs-ui);width:100%;transition:color var(--dur-press) var(--ease)}
+.thread-notes li:last-child a{border-bottom:0}
+.thread-notes a:hover,.thread-notes a:focus-visible{color:var(--ink);font-weight:var(--w-item)}
+.thread-notes a::before{content:"↳";color:var(--ink-3);font-size:var(--fs-micro)}
+
+/* 期 9：孤儿清单（§9.5-1 安静入口）——默认收起，展开是两列标题行 */
+.orphan-list{grid-column:1/-1;margin-top:14px}
+.orphan-list summary{cursor:pointer;font-size:var(--fs-micro);color:var(--ink-3);width:max-content;letter-spacing:.04em}
+.orphan-list summary:hover{color:var(--ink-2)}
+.orphan-list ul{list-style:none;margin:10px 0 0;padding:0;columns:2;column-gap:44px}
+.orphan-list li{break-inside:avoid}
+.orphan-list li a{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:var(--ink-2);text-decoration:none;font-size:var(--fs-small);transition:color var(--dur-press) var(--ease)}
+.orphan-list li a:hover{color:var(--ink)}
+.orphan-list .og{color:var(--ink-3);font-size:var(--fs-micro);flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){.orphan-list ul{columns:1}}
 a.row{break-inside:avoid;display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:inherit}
 a.row:hover .t{color:var(--brand)}
 a.row .d{width:7px;height:7px;border-radius:50%;background:var(--dc,var(--domain-default));flex:none;transform:translateY(-2px)}

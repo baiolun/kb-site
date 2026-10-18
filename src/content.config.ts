@@ -27,6 +27,11 @@ const vault = defineCollection({
     // F12 来源透传（G2）：vault frontmatter 的来源描述与可核验 URL，直传不加工
     source: z.string().optional(),
     source_url: z.string().optional(),
+    // 期 9 叙事字段（总纲 §9.3）：全部可选，旧笔记零迁移；threads.json 由管线聚合
+    questions: z.array(z.string()).optional(),
+    path: z.string().optional(),
+    derived_from: z.string().optional(),
+    answers: z.string().optional(),
     collection: z.enum(["notes", "annotations"]).default("notes"),
     toc: z.array(z.object({ t: z.string(), id: z.string() })).default([]),
   }),

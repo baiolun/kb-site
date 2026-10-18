@@ -6,7 +6,7 @@ import { vtStart } from "../../lib/vt";
 // 出场/生长动效只在首次打开播（html.navigated = ClientRouter 回访 → 直接落定，长规划 D4/D5）。
 type ShelfBook = { id: string; title: string; domain: string; count: number; latest: string; color: string; href: string };
 type NoteCard = { title: string; domain: string; date: string; href: string; color: string };
-type Adjacent = { question: string; from: string; fromHref: string; domain: string; resolved: boolean; targetHref: string | null };
+type Adjacent = { question: string; from: string; fromHref: string; domain: string; resolved: boolean; targetHref: string | null; related: { title: string; href: string }[] };
 const dataEl = document.getElementById("free-data");
 const data: {
   books: ShelfBook[];
@@ -148,6 +148,23 @@ function selectThread(index: number) {
     chip.dataset.threadPick = String(data.threads.indexOf(other));
     chip.querySelector("span:last-child")!.textContent = other.question;
   });
+  // 期 9：每条线带「回应它的笔记」（threads.json 的 notes；无则整块收起）
+  const related = document.getElementById("thread-related");
+  const list = document.getElementById("thread-notes");
+  if (related && list) {
+    list.replaceChildren(
+      ...(t.related ?? []).map((n) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.dataset.vt = "";
+        a.href = n.href;
+        a.textContent = n.title;
+        li.append(a);
+        return li;
+      }),
+    );
+    related.hidden = !(t.related ?? []).length;
+  }
   const board = document.querySelector<HTMLElement>(".thread-board");
   if (board && !reduceMotion()) board.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
 }

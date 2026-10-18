@@ -58,6 +58,11 @@ const Frontmatter = z
     aliases: z.array(z.union([z.string(), z.record(z.unknown())])).optional(),
     related: z.array(z.string()).optional(),
     status: z.string().optional(),
+    // ── 期 9 叙事字段（总纲 §9.3；全部可选，旧笔记零迁移）──
+    questions: z.array(z.string()).optional(), // 这条笔记在追的问题（q-* id）
+    path: z.string().optional(),               // 属于哪条学习路径（path-*）
+    derived_from: z.string().optional(),       // 由哪篇衍生（Folgezettel）
+    answers: z.string().optional(),            // 回答了哪个问题的哪一步
   })
   .passthrough();
 
@@ -187,6 +192,11 @@ for (const abs of files) {
     // F12 来源透传（G2）：直传不加工；undefined 在 front 落盘前被统一剔除
     source: typeof data.source === "string" ? data.source : undefined,
     source_url: typeof data.source_url === "string" ? data.source_url : undefined,
+    // 期 9 叙事字段透传（questions/path/derived_from/answers；schema 已收口，脏类型不会进来）
+    questions: data.questions,
+    path: data.path,
+    derived_from: data.derived_from,
+    answers: data.answers,
     // 「网站/批注」目录当前不在 INCLUDE_DIRS，恒走 notes；将来把目录加回上站范围时批注自动归入 annotations 集合
     collection: rel.startsWith("网站/批注/") ? "annotations" : "notes",
     body,
@@ -408,6 +418,7 @@ for (const n of notes) {
     tags: n.tags, aliases: n.aliases, created: n.created,
     status: n.status, collection: n.collection,
     source: n.source, source_url: n.source_url,
+    questions: n.questions, path: n.path, derived_from: n.derived_from, answers: n.answers,
     // toc 条目带 slug 化锚点 id（github-slugger，与 Astro 渲染的 h2 id 同实现），t 保留原文用于显示。
     // 提取须跳过 ``` 围栏内的伪标题（如模板示例中的 ## 行）——Astro 渲染时它们不是标题（体检 TOC 失配残留根因）
     toc: (() => {
@@ -477,6 +488,9 @@ fs.writeFileSync(path.join(DATA_OUT, "previews.json"), JSON.stringify(previews))
 // ---- 相邻问题聚合（G2 研究桌「线索」数据源）：各笔记 ## 相邻问题 段的 wikilink ----
 // 红链（库内无同名笔记）= 未点亮的追问（resolved:false），绿链 = 已点亮可直达。
 // 段提取跳过 ``` 围栏；同名歧义按 01-知识笔记 优先（与 titleToNote 同一口径）。
+let threadsCount = 0;
+let threadsOpenCount = 0;
+let orphansCount = 0;
 {
   const titleToNote = new Map();
   for (const n of notes) {
@@ -501,6 +515,56 @@ fs.writeFileSync(path.join(DATA_OUT, "previews.json"), JSON.stringify(previews))
     }
   }
   fs.writeFileSync(path.join(DATA_OUT, "adjacent.json"), JSON.stringify(adjacent));
+
+  // ---- threads.json（期 9 叙事，总纲 §9.3/§9.5）：「线」= frontmatter questions（样板起步）
+  // 与「相邻问题」两源合并；open 优先、按最近活动排序；每条线都带下一步入口（answered→目标笔记，
+  // open→最近回应它的笔记），线索页与首页「我最近在追什么」共用这一份真源。----
+  const hrefOf = (id) => `${BASE}/notes/${id.split("/").map(encodeURIComponent).join("/")}/`;
+  const qmap = new Map();
+  for (const n of notes) {
+    for (const q of n.questions ?? []) {
+      if (!qmap.has(q)) qmap.set(q, []);
+      qmap.get(q).push(n);
+    }
+  }
+  const threads = [];
+  for (const [qid, list] of qmap) {
+    const sorted = list.slice().sort((a, b) => (b.created ?? "").localeCompare(a.created ?? ""));
+    threads.push({
+      id: qid,
+      question: qid.replace(/^q-/, ""),
+      status: "open",
+      source: "frontmatter",
+      domains: [...new Set(list.map((n) => n.domain))],
+      notes: sorted.map((n) => ({ id: n.id, title: n.title, created: n.created, href: hrefOf(n.id) })),
+      nextHref: hrefOf(sorted[0].id),
+      lastActivity: sorted[0].created ?? "",
+    });
+  }
+  for (const a of adjacent) {
+    threads.push({
+      id: `adj::${a.fromId}::${a.question}`,
+      question: a.question,
+      status: a.resolved ? "answered" : "open",
+      source: "相邻问题",
+      domains: [a.domain],
+      notes: [{ id: a.fromId, title: a.from, created: null, href: hrefOf(a.fromId) }],
+      nextHref: a.targetId ? hrefOf(a.targetId) : hrefOf(a.fromId),
+      lastActivity: "",
+    });
+  }
+  threads.sort((x, y) => Number(x.status === "open" ? 0 : 1) - Number(y.status === "open" ? 0 : 1) || y.lastActivity.localeCompare(x.lastActivity));
+  fs.writeFileSync(path.join(DATA_OUT, "threads.json"), JSON.stringify(threads));
+
+  // ---- orphans.json（§9.5-1 反散乱）：无入链、无问题、无路径、无出处的笔记 ----
+  const linkedIn = new Set(edges.map((e) => e.target));
+  const orphans = notes
+    .filter((n) => !linkedIn.has(n.id) && !(n.questions?.length) && !n.path && !n.derived_from)
+    .map((n) => ({ id: n.id, title: n.title, domain: n.domain, created: n.created }));
+  fs.writeFileSync(path.join(DATA_OUT, "orphans.json"), JSON.stringify(orphans));
+  threadsCount = threads.length;
+  threadsOpenCount = threads.filter((t) => t.status === "open").length;
+  orphansCount = orphans.length;
 }
 
 if (meds) fs.writeFileSync(path.join(DATA_OUT, "meds.json"), JSON.stringify(meds, null, 2));
@@ -516,6 +580,9 @@ fs.writeFileSync(
     brokenLinks: broken.length,
     questions: questions.length,
     questionsOpen: questions.filter((q) => q.status === "open").length,
+    threads: threadsCount,
+    threadsOpen: threadsOpenCount,
+    orphans: orphansCount,
     unsupportedDataviews: warnings.filter((w) => w.kind === "unsupported-dataview").length,
   })
 );
