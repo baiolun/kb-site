@@ -293,19 +293,43 @@ function wirePvToc() {
   document.addEventListener("astro:page-load", build);
 }
 
-// 方向性位移（期 6 / 转场方案 §5）：前进=层级深入（书架→领域→笔记），后退=逐级返回，平级=默认淡化。
-// 判定=路径前缀关系；data-dir 供 desk-ui.css 的 ::view-transition 规则消费（位移 ≤20px，方案 §5.2 红线）。
+// 方向性位移（期 6 / 转场方案 §5 + 期 7-⑥ 平级精化）：前进=层级深入（书架→领域→笔记），
+// 后退=逐级返回——两者由 Astro 的 data-astro-transition 承载（白名单属性跨 swap 存续）。
+// 平级（笔记⇄笔记、领域⇄领域）= 横移 16px：标记必须在 after-swap 补挂——
+// before-preparation 写的 dataset 会被 swapRootAttributes 清掉（B3 教训），after-swap 在
+// 新快照拍板前执行，正好赶上伪元素建树；page-load 摘除避免残留。
+const pageType = (p: string) =>
+  p === "/" || p === ""
+    ? "home"
+    : p.startsWith("/notes/")
+      ? "notes"
+      : p.startsWith("/domains/")
+        ? "domains"
+        : p.startsWith("/graph")
+          ? "graph"
+          : "other";
+let pendingDir = "";
 function wireDirection() {
   document.addEventListener("astro:before-preparation", (event) => {
     const ev = event as unknown as { from: URL; to: URL };
-    const from = ev.from?.pathname ?? new URL(location.href).pathname;
-    const to = ev.to?.pathname ?? "";
-    const root = document.documentElement;
-    delete root.dataset.dir;
+    // pathname 含 base 前缀（/kb-site/…），分类前先剥掉，否则每型都落 "other"
+    const base = document.documentElement.dataset.base ?? "";
+    const strip = (p: string) => (base && p.startsWith(base) ? p.slice(base.length) || "/" : p);
+    const from = strip(ev.from?.pathname ?? new URL(location.href).pathname);
+    const to = strip(ev.to?.pathname ?? "");
+    delete document.documentElement.dataset.dir;
+    pendingDir = "";
     if (from === to) return;
-    if (to.startsWith(from)) root.dataset.dir = "forward";
-    else if (from.startsWith(to)) root.dataset.dir = "back";
-    // 平级（金融⇄大模型、笔记⇄笔记）：不设 dir，走默认交叉淡化
+    const a = pageType(from);
+    const b = pageType(to);
+    if (a === b && (a === "notes" || a === "domains")) pendingDir = "peer";
+  });
+  document.addEventListener("astro:after-swap", () => {
+    if (pendingDir) document.documentElement.dataset.dir = pendingDir;
+    pendingDir = "";
+  });
+  document.addEventListener("astro:page-load", () => {
+    delete document.documentElement.dataset.dir;
   });
 }
 

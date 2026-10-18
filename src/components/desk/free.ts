@@ -180,8 +180,7 @@ function filterShelf() {
   if (shelfForm === "wall") byId("shelf-wall").hidden = count === 0; // 一本不剩：整个柜子收起，只留空状态
 }
 
-/* ── 期 5：书架三形态 × 三材质 + 书展开 morph（转场方案 §2/§3）── */
-const SHELF_FORMS = ["spine", "wall", "list"];
+/* ── 期 5：书架三形态 × 三材质 + 书展开 morph（转场方案 §2/§3）── */const SHELF_FORMS = ["spine", "wall", "list"];
 const shelfStore = {
   get(k: string, d: string) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* 存储被禁：仅本会话生效 */ } },
@@ -314,6 +313,18 @@ function switchMaterial(mat: string, originEl: HTMLElement) {
     .finally(() => { vt.finished.finally(() => root.classList.remove("vt-material")); });
 }
 
+/* 形态切换的容器过渡（转场方案 ⑧ / 期 7）：只对书架视图开 VT 并动态挂名 vt-shelf——
+   不挂名就是整页根交叉，标题/控制条会跟着淡一下；静态挂名会在其它导航里造孤儿组（B13），
+   故快照结束即摘名。reduced-motion / 不支持 VT = 直接渲染。 */
+function switchForm() {
+  const area = document.querySelector<HTMLElement>('[data-view="shelf"]');
+  const svt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } }).startViewTransition;
+  if (!area || !svt || reduceMotion()) { renderShelf(); return; }
+  area.style.viewTransitionName = "vt-shelf";
+  const vt = svt.call(document, () => renderShelf());
+  vt.finished.finally(() => { area.style.viewTransitionName = ""; });
+}
+
 function wireShelf() {
   const formSeg = byId("shelf-form-seg");
   const matSeg = byId("shelf-mat-seg");
@@ -354,7 +365,7 @@ function wireShelf() {
     shelfForm = b.dataset.form!;
     shelfStore.set("kb-shelf-form-v2", shelfForm);
     paint();
-    renderShelf();
+    switchForm();
   });
   matSeg.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mat]");

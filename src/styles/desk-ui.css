@@ -150,6 +150,18 @@ html[data-astro-transition="back"]::view-transition-new(root){animation:vt-in-le
 @keyframes vt-in-right{from{opacity:0;transform:translateX(20px)}}
 @keyframes vt-out-right{to{opacity:0;transform:translateX(16px)}}
 @keyframes vt-in-left{from{opacity:0;transform:translateX(-20px)}}
+/* 平级切换（期 7-⑥，转场总表 ⑥）：同型页面（笔记⇄笔记/领域⇄领域）横向 16px——
+   位移与层级档拉开（进入 16 vs 20），横移语汇=「隔壁一格」而非「深入一层」。
+   data-dir 由 desk-shell 在 after-swap 补挂（见彼处注释），规则置后以同特异性覆盖
+   data-astro-transition=forward（链接点击恒记 forward）；reduced-motion 全局块已兜底。 */
+html[data-dir="peer"]::view-transition-old(root){animation:vt-out-peer var(--dur-panel) var(--ease-exit) both}
+html[data-dir="peer"]::view-transition-new(root){animation:vt-in-peer var(--dur-panel) var(--ease-productive) both}
+@keyframes vt-out-peer{to{opacity:0;transform:translateX(-16px)}}
+@keyframes vt-in-peer{from{opacity:0;transform:translateX(16px)}}
+/* 形态切换的容器过渡（期 7-⑧，转场总表 ⑧）：书架视图动态挂名 vt-shelf 单独交叉，
+   控制条/标题不跟着闪；挂名与摘名都在 free.ts switchForm（静态名会造孤儿组，B13 纪律） */
+::view-transition-old(vt-shelf){animation:none}
+::view-transition-new(vt-shelf){animation:vt-fade-in var(--dur-med1) var(--ease) both}
 /* 材质切换的圆形揭幕（期 5）：此路径下根快照不播默认动画，clip-path 由 JS 在 new 快照上展开 */
 html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
 /* 沉浸切换专用通道：伪元素动画全关，揭幕交给右下角按钮的圆形揭幕（ReadingCompanion WAAPI）——
