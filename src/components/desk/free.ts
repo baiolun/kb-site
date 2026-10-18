@@ -53,12 +53,11 @@ function initHome() {
   const bars = byId("home-bars");
   if (bars) {
     const items = Array.from(bars.querySelectorAll<HTMLElement>("i"));
-    const go = () => items.forEach((b, i) => { b.style.transitionDelay = `${i * 40}ms`; b.classList.add("go"); });
+    const go = () => items.forEach((b, i) => { b.style.transitionDelay = `${i * 24}ms`; b.classList.add("go"); });
     if (reduceMotion() || !firstVisit()) items.forEach((b) => { b.style.transition = "none"; b.classList.add("go"); });
-    else {
-      new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { go(); o.disconnect(); } }, { threshold: 0.3 }).observe(bars);
-      setTimeout(go, 700); // 兜底：整页截图/无滚动场景下观察器可能不触发
-    }
+    else go();
+    // 期 5 曲线垫底为「安静的事实」后不再等滚动进场：IO 等待 + 700ms 兜底会把首屏静止
+    // 拖到 ~1.3s（动效预算 ≤700ms 回归，motion 实测 1283ms）；事实条立即生长、错峰收紧。
   }
   many(".home-view .cluster a").forEach((a, i) => {
     if (reduceMotion() || !firstVisit()) a.classList.add("in");
