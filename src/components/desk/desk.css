@@ -64,6 +64,39 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .ledger-head .n{font:var(--fs-micro) var(--mono);color:var(--ink-3)}
 .ledger-head a{margin-left:auto;font-size:var(--fs-small);color:var(--brand)}
 .ledger .cols{columns:2;column-gap:44px}
+
+/* ── 期 5（总纲 §9.6）：首页=线的入口。「我最近在追什么」置顶，
+   文字型行（颜色+字重档，无底色无缩放，与 §5 文字型 hover 同语言）── */
+.pursuit{margin:2px 0 20px}
+.pursuit-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.pursuit-head h2{font-size:var(--fs-h3);font-weight:var(--w-head);margin:0}
+.pursuit-head .p-n{font:var(--fs-micro) var(--mono);color:var(--ink-3)}
+.pursuit-head a{margin-left:auto;font-size:var(--fs-small);color:var(--brand)}
+.pursuit-list{list-style:none;margin:0;padding:0}
+.pursuit-list a{display:flex;align-items:baseline;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.pursuit-list li:last-child a{border-bottom:0}
+.p-dot{flex:none;align-self:center;width:7px;height:7px;border-radius:50%;background:var(--line-strong)}
+.p-dot.lit{background:var(--brand)}
+.p-q{font-size:var(--fs-ui);color:var(--ink-2);transition:color var(--dur-press) var(--ease)}
+.p-meta{margin-left:auto;flex:none;font-size:var(--fs-micro);color:var(--ink-3)}
+.pursuit-list a:hover .p-q,.pursuit-list a:focus-visible .p-q{color:var(--ink);font-weight:var(--w-item)}
+
+/* ── 期 5：书架条——15 册书脊一览（厚度=篇数与 #shelf 同源的信息编码），
+   轻量导航件不复制书柜交互；hover 抽书（-4px），集合册虚线 ── */
+.strip-sec{margin:24px 0 4px}
+.strip-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.strip-head h2{font-size:var(--fs-h3);font-weight:var(--w-head);margin:0}
+.strip-head .s-n{font:var(--fs-micro) var(--mono);color:var(--ink-3)}
+.strip-head a{margin-left:auto;font-size:var(--fs-small);color:var(--brand)}
+.strip{display:flex;align-items:flex-end;gap:5px;overflow-x:auto;padding:2px 2px 0;border-bottom:2px solid var(--line-strong);scrollbar-width:thin}
+.spine-s{flex:none;display:flex;justify-content:center;width:var(--th);height:var(--sh);border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,color-mix(in oklab,var(--c) 34%,var(--surface)),color-mix(in oklab,var(--c) 24%,var(--surface)));border:1px solid color-mix(in oklab,var(--c) 40%,var(--line));border-bottom:0;text-decoration:none;transition:transform var(--dur-short4) var(--ease),background var(--dur-press) var(--ease)}
+.spine-s span{writing-mode:vertical-rl;text-orientation:upright;display:grid;place-items:center start;font-size:var(--fs-micro);line-height:1.1;color:color-mix(in oklab,var(--c) 18%,var(--ink));max-height:calc(var(--sh) - 12px);overflow:hidden;letter-spacing:.06em;padding:0 2px;white-space:nowrap}
+.spine-s:hover,.spine-s:focus-visible{transform:translateY(-4px);background:linear-gradient(180deg,color-mix(in oklab,var(--c) 42%,var(--surface)),color-mix(in oklab,var(--c) 30%,var(--surface)))}
+.spine-s.is-collection{border-style:dashed;opacity:.88}
+
+/* 期 5：曲线/分布降为「安静的事实」——去抬升、降染色（.quiet）；b-s7 与 b-s5 成事实行 */
+.b-card.quiet{--card-tint:5%;--card-tint-2:3%;box-shadow:none;border-color:color-mix(in oklab,var(--c) 10%,var(--line))}
+.b-s7{grid-column:span 7}
 a.row{break-inside:avoid;display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:inherit}
 a.row:hover .t{color:var(--brand)}
 a.row .d{width:7px;height:7px;border-radius:50%;background:var(--dc,var(--domain-default));flex:none;transform:translateY(-2px)}
@@ -225,9 +258,9 @@ button.spine{position:relative;flex:none;width:var(--th,26px);height:var(--h,164
 /* 页级响应式（壳的断点在 desk-ui.css） */
 @media(min-width:1600px){.free-view{padding-top:32px}}
 @media(max-width:1150px){.thread-workspace{grid-template-columns:250px minmax(0,1fr);gap:24px}.thread-board{padding:30px}.thread-board>h2{font-size:24px}}
-@media(max-width:1080px){.b-hero,.b-wide{grid-column:span 12}.b-s5,.b-s3,.b-s4{grid-column:span 6}.b-hero{grid-row:auto}}
-@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.bk-scene{--bkw:clamp(104px,15vw,132px);padding:22px 18px 14px}.bk-row{gap:16px}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:var(--fs-micro)}.thread-rail button>svg{display:none}.threads-heading{display:block}}
-@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}
+@media(max-width:1080px){.b-hero,.b-wide,.b-s7{grid-column:span 12}.b-s5,.b-s3,.b-s4{grid-column:span 6}.b-hero{grid-row:auto}}
+@media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.bk-scene{--bkw:clamp(104px,15vw,132px);padding:22px 18px 14px}.bk-row{gap:16px}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:var(--fs-micro)}.thread-rail button>svg{display:none}.threads-heading{display:block}.p-meta{display:none}}
+@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s7,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}
   /* 书柜：≤720 一排放不下 5 本，改「一排长书架左右拨」；同时关掉 3D（窄屏 3D 没有价值，还容易误触） */
   .bk-scene{--bkw:clamp(104px,17vw,132px)}
   .bk{transform:none;scroll-snap-align:center}

@@ -95,6 +95,11 @@ const threads: Adjacent[] = allAdjacent
     resolved: a.resolved,
     targetHref: a.targetId ? noteHref(a.targetId) : null,
   }));
+// 未点亮线索数（全量口径，不受 slice(0,6) 影响）
+const openThreads = allAdjacent.filter((a) => !a.resolved).length;
+// 书架条厚度/高度（期 5）：厚度随篇数、高度轻微参差——与 #shelf 书柜同一信息编码
+const spineTh = (n: number) => `--th:${Math.min(46, 16 + n * 1.6).toFixed(0)}px`;
+const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
 ---
 <DeskLayout title="问野 · 研究桌">
   <nav slot="desk-nav" aria-label="主要空间"><span class="nav-thumb" aria-hidden="true"></span><a href="#home" data-nav="home">沉淀</a><a href="#shelf" data-nav="shelf">书架</a><a href="#threads" data-nav="threads">线索<span class="nav-dot"></span></a></nav>
@@ -103,46 +108,74 @@ const threads: Adjacent[] = allAdjacent
     <div class="intro" data-anim style="--i:0">
       <p class="lede"><span><b id="n-notes">0</b> 篇沉淀</span><span class="sep"></span><span><b id="n-domains">0</b> 个领域</span><span class="sep"></span><span><b id="n-edges">0</b> 条连接</span></p>
     </div>
+    {/* 期 5（总纲 §9.6）：首页=线的入口——「我最近在追什么」置顶，先于任何沉淀事实 */}
+    {threads.length > 0 && (
+    <section class="pursuit" data-anim style="--i:1" aria-labelledby="pursuit-title">
+      <div class="pursuit-head"><h2 id="pursuit-title">我最近在追什么</h2><span class="p-n">{openThreads} 条未点亮</span><a href="#threads">全部线索 →</a></div>
+      <ol class="pursuit-list">
+        {threads.slice(0, 5).map((t, i) => (
+          <li>
+            <a href="#threads" data-thread-pick={i}>
+              <i class:list={['p-dot', { lit: t.resolved }]} aria-hidden="true"></i>
+              <span class="p-q">{t.question}</span>
+              <span class="p-meta">来自「{t.from}」 · {t.domain} · {t.resolved ? '已点亮' : '未点亮'}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+    )}
     <div class="bento">
       {current && (
-      <article class="b-card b-hero" data-anim style={`--c:${current.color};--i:1`}>
+      <article class="b-card b-hero" data-anim style={`--c:${current.color};--i:2`}>
         <div class="b-head"><span>最近沉淀</span><span class="dot" aria-hidden="true"></span><span>{current.domain}</span><span class="right">{current.date}</span></div>
         <h2>{current.title}</h2>
         {current.excerpt && <p class="abs">{current.excerpt}…</p>}
         <div class="b-foot"><span>{statsData.notes} 篇中的最新一篇</span><a class="go" data-vt href={current.href}>打开这篇 →</a></div>
       </article>
       )}
+      {recent.length > 0 && (
+      <article class="b-card b-s5" data-anim style={`--c:${recent[0]?.color ?? '#6D5BD0'};--i:3`}>
+        <div class="b-head"><span>最近翻过</span><span class="right">{recent.length}</span></div>
+        <ul class="mini">{recent.map((n) => <li><a data-vt href={n.href}><i class="d" style={`--dc:${n.color}`}></i><span class="n">{n.title}</span><span class="t">{n.date}</span></a></li>)}</ul>
+      </article>
+      )}
+      <article class="b-card b-s5" data-anim style="--c:#3B72C4;--i:4">
+        <div class="b-head"><span>知识连接</span><span class="right">{statsData.edges} 条</span></div>
+        <p class="b-big" style="margin-top:16px"><span id="n-edges2">0</span><small>条连接</small></p>
+        <p class="b-cap" style="margin-top:12px"><a href={withBase('/graph/')}>打开星图 →</a></p>
+      </article>
+    </div>
+    {/* 期 5：书架前置——15 册书脊一览即达领域册；完整交互（三形态/材质/搜索）仍在 #shelf */}
+    <section class="strip-sec" data-anim style="--i:5" aria-labelledby="strip-title">
+      <div class="strip-head"><h2 id="strip-title">书架</h2><span class="s-n">{shelfBooks.length} 册</span><a href="#shelf">打开书架 →</a></div>
+      <div class="strip">
+        {shelfBooks.map((b) => (
+          <a
+            class:list={['spine-s', { 'is-collection': isCollectionDomain(b.domain) }]}
+            href={b.href}
+            style={`${spineTh(b.count)};${spineH(b.count)};--c:${b.color}`}
+            aria-label={`${b.title} ${b.count} 篇`}
+            title={`${b.title} · ${b.count} 篇`}
+          ><span>{b.title}</span></a>
+        ))}
+      </div>
+    </section>
+    {/* 期 5：曲线与分布降为「安静的事实」——垫底、去抬升（.quiet），不再当主角卡 */}
+    <div class="bento">
       {months.length > 0 && (
-      <article class="b-card b-wide" data-anim style="--c:#2C7A9E;--i:2">
+      <article class="b-card b-s7 quiet" data-anim style="--c:#2C7A9E;--i:6">
         <div class="b-head"><span>积累曲线</span><span class="right">{statsData.notes} 篇</span></div>
         <div class="bars" id="home-bars" aria-hidden="true">{months.map((m) => <i class:list={m.count === 0 ? ['zero'] : []} style={`--h:${m.h}%`}></i>)}</div>
         <div class="bars-x">{months.map((m) => <span>{m.label}</span>)}</div>
         <p class="b-cap">{months.map((m) => m.count).join(' · ')}</p>
       </article>
       )}
-      <article class="b-card b-wide" data-anim style="--c:#5A6B96;--i:3">
+      <article class="b-card b-s5 quiet" data-anim style="--c:#5A6B96;--i:7">
         <div class="b-head"><span>领域分布</span><span class="right">{shelfBooks.length} 个领域</span></div>
         <div class="cluster">{shelfBooks.map((b) => <a href={b.href} class:list={isCollectionDomain(b.domain) ? ['is-collection'] : []} style={`--c:${b.color}`}><i class="dot" aria-hidden="true"></i>{b.title}<b>{b.count}</b></a>)}</div>
-        <p class="b-cap">学习路径 / MoC / 考研 / 生活常识 也在架上 —— <a href="#shelf">打开书架 →</a></p>
       </article>
-      {recent.length > 0 && (
-      <article class="b-card b-s5" data-anim style="--c:#6D5BD0;--i:4">
-        <div class="b-head"><span>最近翻过</span><span class="right">{recent.length}</span></div>
-        <ul class="mini">{recent.map((n) => <li><a data-vt href={n.href}><i class="d" style={`--dc:${n.color}`}></i><span class="n">{n.title}</span><span class="t">{n.date}</span></a></li>)}</ul>
-      </article>
-      )}
-      {threads.length > 0 && (
-      <article class="b-card b-s3" data-anim style="--c:#B0801F;--i:5">
-        <div class="b-head"><span>还没想通的事</span><span class="right">全库 {threads.length} 条</span></div>
-        <ul class="mini">{threads.slice(0, 4).map((t, i) => <li><a href="#threads" data-thread-pick={i}><i class="d" style="--dc:#B0801F"></i><span class="n">{t.question}</span><span class="t">{t.resolved ? '已点亮' : '未点亮'}</span></a></li>)}</ul>
-      </article>
-      )}
-      <article class="b-card b-s4" data-anim style="--c:#3B72C4;--i:6">
-        <div class="b-head"><span>知识连接</span><span class="right">{statsData.edges} 条</span></div>
-        <p class="b-big" style="margin-top:16px"><span id="n-edges2">0</span><small>条连接</small></p>
-        <p class="b-cap" style="margin-top:12px"><a href={withBase('/graph/')}>打开星图 →</a></p>
-      </article>
-      <section class="ledger" data-anim style="--i:7">
+      <section class="ledger" data-anim style="--i:8">
         <div class="ledger-head"><h2>按时间沉淀</h2><span class="n">最近 {Math.min(dated.length, 10)} 篇</span><a href="#shelf">全部 {statsData.notes} 篇 →</a></div>
         <div class="cols">{dated.slice(0, 10).map((n) => <a class="row" data-vt href={noteHref(n.id)}><i class="d" style={`--dc:${domainColor(n.data.domain)}`}></i><span class="t">{n.data.title}</span><span class="g">{n.data.domain}</span><span class="m">{n.data.created ?? ''}</span></a>)}</div>
       </section>
