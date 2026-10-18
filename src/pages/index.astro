@@ -156,6 +156,7 @@ const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
           <a
             class:list={['spine-s', { 'is-collection': isCollectionDomain(b.domain) }]}
             href={b.href}
+            data-book-domain={b.domain}
             style={`${spineTh(b.count)};${spineH(b.count)};--c:${b.color}`}
             aria-label={`${b.title} ${b.count} 篇`}
             title={`${b.title} · ${b.count} 篇`}

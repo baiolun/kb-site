@@ -407,12 +407,13 @@ function wireShelf() {
     }, 150) as unknown as number;
   });
 }
-// 书柜（服务端 <a>）点击：先翻开，再挂名 morph。
+// 书柜（服务端 <a>）与首页书架条（.spine-s 同语义）点击：先翻开，再挂名 morph。
 // 必须走捕获阶段并 stopPropagation —— ClientRouter 在 document 冒泡阶段拦截内部链接，
 // 若让它先跑，它会立刻启动一次 VT 并导航，我们的「翻开 310ms」就白等了（还会报
-// “Transition was skipped. New ViewTransition started”）。
+// “Transition was skipped. New ViewTransition started”）。书架条是平面小书脊，
+// openBook 的翻开分支按类名跳过，直接挂名导航（vt-morph 通道下根不动，书脊长成页头）。
 document.addEventListener("click", (e) => {
-  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a.bk[data-book-domain]") : null;
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a.bk[data-book-domain], a.spine-s[data-book-domain]") : null;
   if (!a || reduceMotion() || !("startViewTransition" in document)) return; // 放行默认导航（无 VT / RM）
   const b = data.books.find((x) => x.domain === a.dataset.bookDomain);
   if (!b) return;

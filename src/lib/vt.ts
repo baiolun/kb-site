@@ -3,14 +3,34 @@
 //  · 常驻名在「来源页没有同名元素」的导航里产生孤儿组：目标命名元素被从根快照挖走、
 //    自行 250ms 淡入，而旧页全亮不退 → 标题区重影（B13）；
 //  · 同页出现两个同名 → 浏览器判 duplicate view-transition-name，整次转场被跳过 + 控制台报错（B14）。
-// 生命周期：点击时 vtStart 给来源元素挂名并留 sessionStorage 标记 → astro:after-swap
-// （新 DOM 已就位、快照未拍）给目标元素挂名 → astro:page-load（挂在 VT updateCallbackDone
-// 之后 = 快照已拍完）把页面上所有内联挂名摘除。时序依据：astro@5.18 router.js 的
-// onPageLoad 挂在 viewTransition.updateCallbackDone.finally 上。
+// 生命周期：点击时 vtStart 给来源元素挂名 + sessionStorage 标记 + html.vt-morph（root 让位
+// 给共享元素：旧页保持全亮、新页瞬时呈现，唯一动画 = morph 本身）→ astro:after-swap（新 DOM
+// 已就位、快照未拍）给目标挂名 → **viewTransition.finished** 摘名摘类。
+// ⚠️ 摘名时机实测教训（2026-10-18 维护者反馈定位）：astro:page-load 派发在 router.js:355
+// updateCallbackDone 的微任务里，早于浏览器拍新快照（ready）——听 page-load 摘名会把目标名
+// 在快照前摘掉，morph 从未成立、整页只剩 root 动效。ClientRouter 不暴露 VT 实例，
+// 故 patch Document.prototype.startViewTransition 在 finished 上收尾。
 const FLAG = "kb-vt-name";
 const TARGETS: Record<string, string> = {
   "vt-book": ".pv-mainline", // 书册 → 领域页头
   "vt-note": ".note-col > h1", // 列表行/命中行 → 笔记页标题
+};
+
+const stripNames = () =>
+  document
+    .querySelectorAll<HTMLElement>("[style*='view-transition-name']")
+    .forEach((n) => {
+      n.style.viewTransitionName = "";
+    });
+
+// 导航被放弃（挂名后没走成 VT）时的兜底：超时后自行收尾，别把 vt-morph 泄漏到下一次转场
+let morphGuard = 0;
+const armGuard = () => {
+  clearTimeout(morphGuard);
+  morphGuard = setTimeout(() => {
+    document.documentElement.classList.remove("vt-morph");
+    stripNames();
+  }, 1800) as unknown as number;
 };
 
 export function vtStart(name: string, el: HTMLElement) {
@@ -21,12 +41,16 @@ export function vtStart(name: string, el: HTMLElement) {
       n.style.viewTransitionName = "";
     });
   el.style.viewTransitionName = name;
+  document.documentElement.classList.add("vt-morph");
+  armGuard();
   try {
     sessionStorage.setItem(FLAG, name);
   } catch {
     /* 标记写不进：退化为无共享元素的普通转场，可接受 */
   }
 }
+
+type VTish = { finished: Promise<unknown> } & Record<string, unknown>;
 
 export function wireVtLifecycle() {
   document.addEventListener("astro:after-swap", () => {
@@ -43,12 +67,29 @@ export function wireVtLifecycle() {
     // 找不到目标（如命中行指向非笔记页）：不挂名，退回根快照普通转场
     if (target) target.style.viewTransitionName = name;
   });
-  document.addEventListener("astro:page-load", () => {
-    // 快照已拍：无论这次转场成败，内联命名一律摘除，不给下一次导航留孤儿名
-    document
-      .querySelectorAll<HTMLElement>("[style*='view-transition-name']")
-      .forEach((n) => {
-        n.style.viewTransitionName = "";
-      });
-  });
+  // 摘名挂 finished：每会话 patch 一次，包装返回原 VT 对象（skipTransition/types 等透传不受影响）
+  const w = window as unknown as { __vtStripPatched?: boolean };
+  const proto = Document.prototype as unknown as {
+    startViewTransition?: (cb: () => void) => VTish;
+  };
+  const orig = proto.startViewTransition;
+  if (orig && !w.__vtStripPatched) {
+    w.__vtStripPatched = true;
+    proto.startViewTransition = function (this: Document, cb: () => void) {
+      const vt = orig.call(this, cb);
+      vt.finished
+        .finally(() => {
+          stripNames();
+          clearTimeout(morphGuard);
+          document.documentElement.classList.remove("vt-morph");
+        })
+        .catch(() => {
+          /* VT 被跳过：finished 拒绝，但摘名照做 */
+          stripNames();
+          clearTimeout(morphGuard);
+          document.documentElement.classList.remove("vt-morph");
+        });
+      return vt;
+    };
+  }
 }
