@@ -21,8 +21,7 @@ a.b-card{color:inherit}
 a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--c,var(--domain-default)) 26%,var(--line));box-shadow:var(--sh-2)}
 .b-card:active{transform:translateY(-1px) scale(.995)}
 .b-hero{grid-column:span 7;grid-row:span 2;padding:30px 30px 26px}
-.b-wide{grid-column:span 5}
-.b-s5{grid-column:span 5}.b-s4{grid-column:span 4}.b-s3{grid-column:span 3}
+.b-s5{grid-column:span 5}
 .b-head{display:flex;align-items:center;gap:9px;font-size:var(--fs-micro);color:var(--ink-3);letter-spacing:.02em}
 .b-head .dot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--domain-default));box-shadow:0 0 0 3px color-mix(in oklab,var(--c,var(--domain-default)) 16%,transparent)}
 .b-head .right{margin-left:auto;font-family:var(--mono);font-size:var(--fs-micro)}
@@ -32,22 +31,7 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .b-foot .go{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-small);font-weight:600;color:var(--c,var(--brand));border:1px solid color-mix(in oklab,var(--c,var(--brand)) 30%,transparent);background:color-mix(in oklab,var(--c,var(--brand)) 8%,transparent);padding:8px 14px;border-radius:999px;transition:background var(--dur-press) var(--ease),transform var(--dur-press) var(--ease),border-color var(--dur-press) var(--ease)}
 .b-foot .go:hover{background:color-mix(in oklab,var(--c,var(--brand)) 15%,transparent);color:inherit}
 .b-foot .go:active{transform:scale(.97)}
-/* 积累曲线：条高=相对值、零月斜纹（积累允许断档）；D4 数据有生长 800ms 一次性 */
-.bars{display:flex;align-items:flex-end;gap:10px;height:96px;margin-top:22px}
-.bars i{flex:1;border-radius:6px 6px 3px 3px;background:color-mix(in oklab,var(--c,var(--brand)) 50%,var(--surface));height:var(--h)}
-.bars i.zero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 8%,transparent) 0 3px,transparent 3px 7px)}
-.bars-x{display:flex;gap:10px;margin-top:9px}
-.bars-x span{flex:1;text-align:center;font:var(--fs-micro) var(--mono);color:var(--ink-3)}
-.b-cap{margin-top:14px;font-size:var(--fs-small);color:var(--ink-3);line-height:1.8}
-.b-cap a{color:var(--brand)}
-/* 领域分布：事实 chips（集合册虚线边区分）；色随内容身份 */
-.cluster{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.cluster a{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font-size:var(--fs-small);color:var(--ink-2);background:color-mix(in oklab,var(--c,var(--domain-default)) 10%,var(--surface));border:1px solid color-mix(in oklab,var(--c,var(--domain-default)) 20%,transparent);transition:background var(--dur-press) var(--ease),color var(--dur-press) var(--ease)}
-.cluster a:hover{background:color-mix(in oklab,var(--c,var(--domain-default)) 18%,var(--surface));color:var(--ink)}
-.cluster a b{font-family:var(--mono);font-weight:600;color:var(--ink);opacity:.7;font-size:var(--fs-micro)}
-.cluster a.is-collection{border-style:dashed;opacity:.88}
-.cluster .dot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--domain-default))}
-/* 小卡列表（最近翻过 / 还没想通的事） */
+/* 小卡列表（最近翻过） */
 .mini{list-style:none;margin:14px 0 0;padding:0;display:grid}
 .mini li+li{border-top:1px solid color-mix(in oklab,var(--c,var(--domain-default)) 13%,var(--line))}
 .mini a{display:flex;align-items:baseline;gap:9px;padding:10px 0;font-size:var(--fs-small);color:var(--ink-2);transition:color var(--dur-press) var(--ease)}
@@ -55,15 +39,11 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .mini .d{width:6px;height:6px;border-radius:50%;background:var(--dc,var(--domain-default));flex:none;transform:translateY(-2px)}
 .mini .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini .t{margin-left:auto;font:var(--fs-micro) var(--mono);color:var(--ink-3);flex:none}
-.b-big{font:600 30px var(--mono);letter-spacing:-.02em;line-height:1;margin:0}
-.b-big small{font:400 var(--fs-micro) var(--mono);color:var(--ink-3);margin-left:6px;letter-spacing:0}
-/* 按时间沉淀：连续清单（无卡片框，页面"摊开"的部分） */
-.ledger{grid-column:1/-1;margin-top:26px;padding-top:28px;border-top:1px solid var(--line)}
-.ledger-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
-.ledger-head h2{font-size:var(--fs-body);font-weight:var(--w-head)}
-.ledger-head .n{font:var(--fs-micro) var(--mono);color:var(--ink-3)}
-.ledger-head a{margin-left:auto;font-size:var(--fs-small);color:var(--brand)}
-.ledger .cols{columns:2;column-gap:44px}
+/* 安静的事实带（维护者 10-18 方向）：积累收成一条 sparkline，页面到此收尾 */
+.trend{display:flex;align-items:center;gap:14px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.trend .t-label{font-size:var(--fs-micro);letter-spacing:.1em;color:var(--ink-3)}
+.trend .t-spark{flex:1;height:26px;max-width:420px;color:var(--spark)}
+.trend .t-n{margin-left:auto;font:var(--fs-micro) var(--mono);color:var(--ink-3)}
 
 /* ── 期 5（总纲 §9.6）：首页=线的入口。「我最近在追什么」置顶，
    文字型行（颜色+字重档，无底色无缩放，与 §5 文字型 hover 同语言）── */
@@ -81,8 +61,9 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .p-meta{margin-left:auto;flex:none;font-size:var(--fs-micro);color:var(--ink-3)}
 .pursuit-list a:hover .p-q,.pursuit-list a:focus-visible .p-q{color:var(--ink);font-weight:var(--w-item)}
 
-/* ── 期 5：书架条——15 册书脊一览（厚度=篇数与 #shelf 同源的信息编码），
-   轻量导航件不复制书柜交互；hover 抽书（-4px），集合册虚线 ── */
+/* ── 书架条（维护者 10-18 方向）：首页即书架入口——15 册书脊一览（厚度=篇数与
+   #shelf 同源的信息编码），最近沉淀所在的册「新书亮灯」（顶带亮条），点书脊进
+   领域页 / 点「打开书架」走书册飞行转场进书架（free.ts）── */
 .strip-sec{margin:24px 0 4px}
 .strip-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
 .strip-head h2{font-size:var(--fs-h3);font-weight:var(--w-head);margin:0}
@@ -93,10 +74,10 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .spine-s span{writing-mode:vertical-rl;text-orientation:upright;display:grid;place-items:center start;font-size:var(--fs-micro);line-height:1.1;color:color-mix(in oklab,var(--c) 18%,var(--ink));max-height:calc(var(--sh) - 12px);overflow:hidden;letter-spacing:.06em;padding:0 2px;white-space:nowrap}
 .spine-s:hover,.spine-s:focus-visible{transform:translateY(-4px);background:linear-gradient(180deg,color-mix(in oklab,var(--c) 42%,var(--surface)),color-mix(in oklab,var(--c) 30%,var(--surface)))}
 .spine-s.is-collection{border-style:dashed;opacity:.88}
-
-/* 期 5：曲线/分布降为「安静的事实」——去抬升、降染色（.quiet）；b-s7 与 b-s5 成事实行 */
-.b-card.quiet{--card-tint:5%;--card-tint-2:3%;box-shadow:none;border-color:color-mix(in oklab,var(--c) 10%,var(--line))}
-.b-s7{grid-column:span 7}
+/* 新书亮灯：书脊顶部一条亮带（册内有最近沉淀 = 这本书「还热着」）；hover 亮带同步提亮
+   （is-hot 与 :hover 同特异性且后写，不补这条会压掉亮脊的 hover 反馈） */
+.spine-s.is-hot{background:linear-gradient(180deg,color-mix(in oklab,var(--c) 52%,var(--surface)) 0 5px,color-mix(in oklab,var(--c) 34%,var(--surface)) 5px)}
+.spine-s.is-hot:hover,.spine-s.is-hot:focus-visible{background:linear-gradient(180deg,color-mix(in oklab,var(--c) 62%,var(--surface)) 0 5px,color-mix(in oklab,var(--c) 44%,var(--surface)) 5px)}
 
 /* 期 9：线索板「回应它的笔记」（threads.json 的 notes）——文字型行，与 pursuit 同语言 */
 .thread-related{margin:22px 0 0}
@@ -107,8 +88,8 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .thread-notes a:hover,.thread-notes a:focus-visible{color:var(--ink);font-weight:var(--w-item)}
 .thread-notes a::before{content:"↳";color:var(--ink-3);font-size:var(--fs-micro)}
 
-/* 期 9：孤儿清单（§9.5-1 安静入口）——默认收起，展开是两列标题行 */
-.orphan-list{grid-column:1/-1;margin-top:14px}
+/* 期 9：孤儿清单（§9.5-1 安静入口，线索视图尾部）——默认收起，展开是两列标题行 */
+.orphan-list{margin-top:22px}
 .orphan-list summary{cursor:pointer;font-size:var(--fs-micro);color:var(--ink-3);width:max-content;letter-spacing:.04em}
 .orphan-list summary:hover{color:var(--ink-2)}
 .orphan-list ul{list-style:none;margin:10px 0 0;padding:0;columns:2;column-gap:44px}
@@ -117,12 +98,6 @@ a.b-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--
 .orphan-list li a:hover{color:var(--ink)}
 .orphan-list .og{color:var(--ink-3);font-size:var(--fs-micro);flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:720px){.orphan-list ul{columns:1}}
-a.row{break-inside:avoid;display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:inherit}
-a.row:hover .t{color:var(--brand)}
-a.row .d{width:7px;height:7px;border-radius:50%;background:var(--dc,var(--domain-default));flex:none;transform:translateY(-2px)}
-a.row .t{font-size:var(--fs-body);color:var(--ink);transition:color var(--dur-press) var(--ease);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-a.row .m{margin-left:auto;font:var(--fs-micro) var(--mono);color:var(--ink-3);flex:none}
-a.row .g{font-size:var(--fs-micro);color:var(--ink-3);flex:none;width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ── 书架视图：三形态 × 三材质（期 5 / 转场方案 §2）── */
 .shelf-heading{margin:14px 0 26px}
@@ -276,9 +251,9 @@ button.spine{position:relative;flex:none;width:var(--th,26px);height:var(--h,164
 /* 页级响应式（壳的断点在 desk-ui.css） */
 @media(min-width:1600px){.free-view{padding-top:32px}}
 @media(max-width:1150px){.thread-workspace{grid-template-columns:250px minmax(0,1fr);gap:24px}.thread-board{padding:30px}.thread-board>h2{font-size:24px}}
-@media(max-width:1080px){.b-hero,.b-wide,.b-s7{grid-column:span 12}.b-s5,.b-s3,.b-s4{grid-column:span 6}.b-hero{grid-row:auto}}
+@media(max-width:1080px){.b-hero{grid-column:span 12}.b-s5{grid-column:span 12}.b-hero{grid-row:auto}}
 @media(max-width:900px){.shelf-heading h1{font-size:29px}.threads-heading h1{font-size:29px}.bk-scene{--bkw:clamp(104px,15vw,132px);padding:22px 18px 14px}.bk-row{gap:16px}.thread-workspace{grid-template-columns:1fr}.thread-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thread-rail button{padding:15px}.thread-rail button strong{font-size:var(--fs-micro)}.thread-rail button>svg{display:none}.threads-heading{display:block}.p-meta{display:none}}
-@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-wide,.b-s5,.b-s7,.b-s4,.b-s3{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.ledger .cols{columns:1}.free-view{padding:18px 5% 30px}
+@media(max-width:720px){.bento{gap:14px}.b-card,.b-hero,.b-s5{grid-column:span 12}.b-card{padding:20px}.b-hero{padding:24px}.free-view{padding:18px 5% 30px}
   /* 书柜：≤720 一排放不下 5 本，改「一排长书架左右拨」；同时关掉 3D（窄屏 3D 没有价值，还容易误触） */
   .bk-scene{--bkw:clamp(104px,17vw,132px)}
   .bk{transform:none;scroll-snap-align:center}
@@ -294,12 +269,8 @@ button.spine{position:relative;flex:none;width:var(--th,26px);height:var(--h,164
 .free-view[data-view]:not([hidden]):not(.home-view):not(.shelf-view){animation:view-in var(--dur-enter) var(--ease) both}
 .shelf-view:not([hidden]) .bk-unit{animation:view-in var(--dur-enter) var(--ease) both;animation-delay:calc(min(var(--i,0),5)*var(--stagger))}
 html:not(.navigated) .home-view [data-anim]{opacity:0;transform:translateY(12px);transition:opacity var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger)),transform var(--dur-panel) var(--ease) calc(min(var(--i,0),4)*var(--dur-stagger))}
-html:not(.navigated) .home-view .cluster a{opacity:0;transform:translateY(6px) scale(.96);transition:opacity var(--dur-panel) var(--ease),transform var(--dur-panel) var(--ease),background var(--dur-press) var(--ease)}
-html:not(.navigated) .home-view .bars i{transform:scaleY(0);transform-origin:bottom;transition:transform var(--dur-med4) var(--ease)}
 }
 /* 落定态带 html 前缀对齐隐藏态特异性（html:not(.navigated)… = 0,3,1），靠源顺序靠后取胜 */
 html .home-view [data-anim].in{opacity:1;transform:none}
-html .home-view .cluster a.in{opacity:1;transform:none}
-html .home-view .bars i.go{transform:scaleY(1)}
 html.vt-running .free-view,html.vt-running .free-view *{animation:none!important}
 /* view-in keyframes 在 desk-ui.css 壳层（研究桌与阅读纸同一脚步声） */

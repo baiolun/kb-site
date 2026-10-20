@@ -103,6 +103,7 @@
   --shadow-1:var(--sh-1); --shadow-2:var(--sh-2); --shadow-3:var(--sh-3);
   --graph-dim:#14161B; --domain-default:#8C95A8;
   --co-tip:var(--ok); --co-note:#2C5E8A; --co-warning:var(--warn); --co-danger:var(--danger);
+  --spark:#2C7A9E; /* 积累 sparkline（首页事实带）：暖青，承期 5 曲线色相 */
 }
 
 /* ═══ 夜读主题（风格总纲 v3 §6）：夜=灯下与星链亮，不是把 light 反色——同一副骨架换材质。
@@ -128,6 +129,7 @@ html[data-theme="night"]{
   --edge-light:inset 0 1px 0 rgba(255,255,255,.05);
   --shadow:rgba(0,0,0,.55);
   --co-note:#7FA8CC;
+  --spark:#7FA8CC; /* 夜读底暗线亮（§6.4，与 --co-note 同口径） */
   --mat-sheen:rgba(255,255,255,.18); --mat-noise:.02;
 }
 html[data-theme="night"] body{
