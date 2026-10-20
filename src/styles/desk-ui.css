@@ -47,7 +47,6 @@ input,textarea{caret-color:var(--brand)}
 .nav-thumb{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:24px;background:var(--ink);box-shadow:0 3px 8px var(--shadow);opacity:0;z-index:0}.nav-thumb.ready{opacity:1;transition:transform var(--dur-pop) var(--ease),width var(--dur-pop) var(--ease)} /* forge-ignore: b4-transition-layout-prop — 指示器宽度须匹配不同字宽链接（scaleX 会压扁胶囊圆角）；绝对定位 110×48px 元素不参与兄弟回流，宽度过渡成本可忽略。注：lint 块级豁免只认块起点所在行文本，故两规则同行 */
 .studio-header nav a{padding:7px 25px;min-height:40px;display:flex;align-items:center;gap:7px;font-size:var(--fs-ui);color:var(--ink-3);border-radius:24px;position:relative;z-index:1}
 .studio-header nav a[aria-current='page']{color:var(--surface)}
-.nav-dot{width:5px;height:5px;background:var(--warm);border-radius:50%}
 .studio-header-tools{display:flex;gap:23px;align-items:center;flex:1;justify-content:end}
 .round-button{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:50%}
 .round-button:hover{background:var(--brand-soft)}
@@ -162,6 +161,10 @@ html[data-dir="peer"]::view-transition-new(root){animation:vt-in-peer var(--dur-
    控制条/标题不跟着闪；挂名与摘名都在 free.ts switchForm（静态名会造孤儿组，B13 纪律） */
 ::view-transition-old(vt-shelf){animation:none}
 ::view-transition-new(vt-shelf){animation:vt-fade-in var(--dur-med1) var(--ease) both}
+/* 首页书架条 ⇄ 书架陈列区（free.ts route 的 vt-strip）：组盒从条矩形长成架矩形，
+   时长抬到 --dur-panel 让长边长完（默认 250ms 在条→架的大跨度下显急）；
+   挂名/摘名同 B13 纪律，全在 route 的 VT 生命周期内 */
+::view-transition-group(vt-strip){animation-duration:var(--dur-panel)}
 /* 材质切换的圆形揭幕（期 5）：此路径下根快照不播默认动画，clip-path 由 JS 在 new 快照上展开 */
 html.vt-material::view-transition-old(root),html.vt-material::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
 /* 共享元素 morph 专用通道（lib/vt 挂类）：书册/列表行 → 目标页头是唯一的动画主体，

@@ -37,10 +37,14 @@ function countTo(el: HTMLElement | null, to: number, dur = 800, delay = 0) {
   requestAnimationFrame(tick);
 }
 
-/* 沉淀视图首屏：错峰进场 → 数字滚动 → 柱状生长（IO 触发 + 900ms 兜底）→ 领域簇错峰 */
+/* 沉淀视图首屏：错峰进场 → 数字滚动（首页瘦身 10-18：曲线=sparkline 服务端直出、
+   领域分布=书架条承担，bars/cluster 动画段随卡片一并退场） */
 function initHome() {
   const root = document.querySelector('[data-view="home"]');
-  if (!root || root.hidden) return;
+  // 不看 root.hidden：直链/后退落到 #shelf、#threads 时 home 是 hidden，若在此返回，
+  // 数字滚动与 .in 都不跑——之后切回首页，lede 永远停在服务端渲染的 "0"（评审#6）。
+  // countTo/.in 幂等且对 hidden 视图无害，先跑掉即可。
+  if (!root) return;
   const anims = many<HTMLElement>(".home-view [data-anim]");
   if (reduceMotion() || !firstVisit()) anims.forEach((e) => e.classList.add("in"));
   else requestAnimationFrame(() => requestAnimationFrame(() => anims.forEach((e) => e.classList.add("in"))));
@@ -49,27 +53,16 @@ function initHome() {
   countTo(byId("n-notes"), t.notes, 500);
   countTo(byId("n-domains"), t.domains, 500, 60);
   countTo(byId("n-edges"), t.edges, 500, 120);
-  countTo(byId("n-edges2"), t.edges, 500, 180);
-  const bars = byId("home-bars");
-  if (bars) {
-    const items = Array.from(bars.querySelectorAll<HTMLElement>("i"));
-    const go = () => items.forEach((b, i) => { b.style.transitionDelay = `${i * 24}ms`; b.classList.add("go"); });
-    if (reduceMotion() || !firstVisit()) items.forEach((b) => { b.style.transition = "none"; b.classList.add("go"); });
-    else go();
-    // 期 5 曲线垫底为「安静的事实」后不再等滚动进场：IO 等待 + 700ms 兜底会把首屏静止
-    // 拖到 ~1.3s（动效预算 ≤700ms 回归，motion 实测 1283ms）；事实条立即生长、错峰收紧。
-  }
-  many(".home-view .cluster a").forEach((a, i) => {
-    if (reduceMotion() || !firstVisit()) a.classList.add("in");
-    else setTimeout(() => a.classList.add("in"), 80 + i * 20);
-  });
 }
 
 /* ── 顶栏分段控件滑动指示器（nav 只在研究桌页存在；width/transform 都走合成器） ── */
 function placeThumb(instant = false) {
   const thumb = document.querySelector<HTMLElement>(".nav-thumb");
   const active = document.querySelector<HTMLElement>(".studio-header nav a[aria-current='page']");
-  if (!thumb || !active) return;
+  if (!thumb) return;
+  // 线索视图不在顶栏导航里（10-18 收敛为 沉淀/书架/星图）：没有任何当前项时把指示器
+  // 收起，而不是停在上一项上误导「当前在书架」；回到 沉淀/书架 时 placeThumb 再点亮
+  if (!active) { thumb.classList.remove("ready"); return; }
   if (instant) {
     thumb.style.transition = "none";
     thumb.style.transform = `translateX(${active.offsetLeft}px)`;
@@ -119,9 +112,36 @@ function route(force = false) {
   const svt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } }).startViewTransition;
   if (!force && onDesk && currentView && svt && !reduceMotion()) {
     document.documentElement.classList.add("vt-running"); // 交叉淡化期间关掉页内入场动画，避免双重动效
-    // 回顶与视图切换放进同一个 VT 回调（快照拍的是新状态，滚动跳变用户看不到）；
-    // 不用 rAF：新状态快照在回调返回时拍，滚动必须同步完成
-    const vt = svt.call(document, () => { if (applyRoute(view)) window.scrollTo(0, 0); });
+    // 首页⇄书架的共享元素（10-18「书架从首页快速进入」）：书架条 ↔ 陈列区对称 morph——
+    // 进=书脊条放大展开成架，退=架收拢回条。命名只活在一次 VT 内（B13/B14 纪律）：
+    // 拍旧快照前挂来源名，回调里切完视图摘来源名再挂目标名，finished 由 lib/vt 的
+    // 原型补丁统一摘名。陈列区按当前形态取：书柜=#shelf-wall，书脊架/平摊=#shelf-host
+    // （wall 形态下 host 是 display:none，挂名不参与快照）。
+    const toShelf = currentView === "home" && view === "shelf";
+    const toHome = currentView === "shelf" && view === "home";
+    const rackSel = shelfForm === "wall" ? "#shelf-wall" : "#shelf-host";
+    // 只给「在场渲染」的元素挂名：display:none 不进快照，挂名只会造孤儿组（评审#4）
+    const pick = (sel: string | null) => {
+      const el = sel ? document.querySelector<HTMLElement>(sel) : null;
+      return el && el.offsetParent !== null ? el : null;
+    };
+    const src = pick(toShelf ? ".home-view .strip" : toHome ? rackSel : null);
+    if (src) src.style.viewTransitionName = "vt-strip";
+    // 滚动与视图切换放进同一个 VT 回调（快照拍的是新状态，滚动跳变用户看不到）；
+    // 不用 rAF：新状态快照在回调返回时拍，滚动必须同步完成。退回首页滚到书架条
+    // 居中：条在页中折叠线以下，回顶会让收拢 morph 的目标矩形在视口外，收尾穿帮成
+    // 「架飞出屏幕」（评审#1）；进书架/线索仍回顶看页头。
+    const vt = svt.call(document, () => {
+      const switched = applyRoute(view);
+      if (switched) {
+        const anchor = toHome ? pick(".home-view .strip") : null;
+        if (anchor) anchor.scrollIntoView({ block: "center" });
+        else window.scrollTo(0, 0);
+      }
+      if (src) src.style.viewTransitionName = "";
+      const dst = pick(toShelf ? rackSel : toHome ? ".home-view .strip" : null);
+      if (dst) dst.style.viewTransitionName = "vt-strip";
+    });
     vt.finished.finally(() => document.documentElement.classList.remove("vt-running"));
   } else {
     // 回顶只在「真的切换了视图」时做（B2）：traverse 后退由 Astro 按 history.state 恢复滚动，
