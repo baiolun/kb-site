@@ -34,13 +34,31 @@ const BASE = "/kb-site";
 const warnings = [];
 const warn = (kind, file, detail) => warnings.push({ kind, file, detail });
 
-// ``` 围栏状态机：改写/提取只作用于围栏外的行。围栏内是给读者看的示例代码，
+// 行内代码段（`...` 或 ``...``）同样是给读者看的语法示例（如 `[[wikilink]]`、`[a](b.md)`）。
+// 若交给链接改写，<code> 内会被塞进转义后的 <span> 裸标签源码；若计入双链扫描，还会产生假断链与假图谱边。
+// 只匹配「两侧无相邻反引号、长度相等的完整配对代码段」，避免把同一行两个独立代码段之间的真链接吞掉。
+const inlineCodeRegex = () => /(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g;
+
+// 对一行中「行内代码之外」的片段分别应用 fn，代码段原文保留
+const mapOutsideInlineCode = (line, fn) => {
+  let out = "", last = 0;
+  for (const m of line.matchAll(inlineCodeRegex())) {
+    out += fn(line.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  return out + fn(line.slice(last));
+};
+// 等长空格遮蔽行内代码：不产生图谱边/断链，同时保持其余字符的下标不偏移
+const maskInlineCode = (line) =>
+  line.replace(inlineCodeRegex(), (s) => s.replace(/[^\s]/g, " "));
+
+// ``` 围栏与行内代码之外的文本才交给 fn 改写。围栏内是给读者看的示例代码，
 // 动了会把演示文本污染进产物（前科：问题日志模板里的 [[对应笔记名]] 被改写成 HTML span）
 const editOutsideFences = (body, fn) => {
   let inFence = false;
   return body.split("\n").map((l) => {
     if (/^\s*```/.test(l)) inFence = !inFence;
-    return inFence ? l : fn(l);
+    return inFence ? l : mapOutsideInlineCode(l, fn);
   }).join("\n");
 };
 const stripFences = (body) => {
@@ -48,7 +66,7 @@ const stripFences = (body) => {
   return body.split("\n").filter((l) => {
     if (/^\s*```/.test(l)) { inFence = !inFence; return false; }
     return !inFence;
-  }).join("\n");
+  }).map(maskInlineCode).join("\n");
 };
 
 const Frontmatter = z
@@ -142,6 +160,9 @@ for (const abs of files) {
   const rel = path.relative(VAULT, abs).replaceAll("\\", "/");
   let raw = fs.readFileSync(abs, "utf8");
   if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1); // 剥 BOM，不回写 vault
+  // 统一内存中的行尾为 LF（不回写 vault）：CRLF 末尾的 \r 会让 ^## / ^# 正则的 $ 失配，
+  // 导致整篇 TOC 目录静默为空、重复 H1 未剔除（前科：84 篇 CRLF 笔记中 69 篇有 H2 却无目录）
+  raw = raw.replace(/\r\n?/g, "\n");
 
   const parsed = (() => {
     try {
@@ -349,6 +370,7 @@ const questions = [];
 if (fs.existsSync(qlogPath)) {
   let raw = fs.readFileSync(qlogPath, "utf8");
   if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
+  raw = raw.replace(/\r\n?/g, "\n");
   // 先屏蔽 ``` 围栏内的格式模板，避免 "## Qxxx" 示例被当成真实条目（曾产生脏数据 Q013）
   let inFence = false;
   const body = raw
@@ -435,8 +457,33 @@ for (const n of notes) {
     })(),
   };
   for (const k of Object.keys(front)) if (front[k] === undefined || k === "toc" && !front.toc.length) delete front[k];
-  // 自页锚点 [[#节]] 用 toc 的 slug 映射解析（与 Astro 渲染出的标题 id 同一 slugger 结果）
-  const tocAnchors = new Map((front.toc ?? []).map((h) => [h.t, h.id]));
+  // 自页锚点 [[#节]] 映射：覆盖 H2–H6 全层级，且键同时收录标题原文、去行内标记文本与 slug 后 id。
+  // 必须与页面渲染出的 id 同一口径：全文档共用同一个 GithubSlugger（保序、重复标题 -1 去重），
+  // 故此处独立于上方只收 H2 的 front.toc（侧栏目录外观不变）。实测全站 1750 个正文标题 id 序列 0 失配。
+  const tocAnchors = (() => {
+    const slugger = new GithubSlugger();
+    const map = new Map();
+    let inFence = false;
+    for (const line of n.body.split("\n")) {
+      if (/^\s*```/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      const m = line.match(/^#{2,6} +(.+?) *#*$/);
+      if (!m) continue;
+      const rawText = m[1].trim();
+      const plainText = rawText
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/~~([^~]+)~~/g, "$1")
+        .replace(/<[^>]+>/g, "")
+        .trim();
+      const id = slugger.slug(plainText);
+      for (const k of [rawText, plainText, id]) if (k && !map.has(k)) map.set(k, id);
+    }
+    return map;
+  })();
   fs.writeFileSync(out, matter.stringify(linkPlainLinks(linkWikiLinks(n.body, n.id, tocAnchors), n.id), front), "utf8");
 }
 
