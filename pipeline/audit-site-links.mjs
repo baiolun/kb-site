@@ -28,7 +28,7 @@ function walkHtml(dir) {
 }
 
 const decodeEntities = (s) =>
-  s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x3C;/g, "<").replace(/&#x3E;/g, ">");
+  s.replace(/&(?:amp|#0*38|#x0*26);/gi, "&").replace(/&quot;/g, '"').replace(/&#x3C;/g, "<").replace(/&#x3E;/g, ">");
 
 const decodeSafe = (s) => {
   try { return decodeURIComponent(s); } catch { return s; }

@@ -65,3 +65,11 @@ test("dist 目录不存在时明确报错并退出 1，而不是静默成功", (
   assert.equal(r.status, 1);
   assert.match(r.stderr + r.stdout, /未找到构建目录/);
 });
+
+test("HTML 数字实体分隔查询参数，不应误判成锚点", () => {
+  const r = makeDist({
+    "notes/demo/index.html": '<a href="/kb-site/library/?domain=a&#38;view=all">列表</a>',
+    "library/index.html": "<main></main>",
+  });
+  assert.equal(r.status, 0, r.stdout);
+});

@@ -54,16 +54,16 @@ try {
   {
     const { context, page } = await createPage();
     await page.goto(noteUrl("01-知识笔记/GPU与图形技术/DLSS技术"), { waitUntil: "networkidle" });
-    const tocCount = await page.locator(".toc-list a").count();
+    const tocCount = await page.locator(".reading-view .note-outline a[data-heading]").count();
     assert.ok(tocCount >= 5, `DLSS 目录条目异常：${tocCount}`);
     const dead = await page.evaluate(() =>
-      [...document.querySelectorAll(".toc-list a")]
+      [...document.querySelectorAll(".reading-view .note-outline a[data-heading]")]
         .map((a) => a.getAttribute("href") || "")
         .filter((h) => h.startsWith("#") && !document.getElementById(decodeURIComponent(h.slice(1)))),
     );
     assert.deepEqual(dead, [], `目录含死锚点：${dead.join(", ")}`);
     assert.equal(await page.locator("#note-body h1").count(), 0, "正文仍残留与页面重复的 H1");
-    await page.locator(".toc-list a").nth(3).click();
+    await page.locator(".reading-view .note-outline a[data-heading]").nth(3).click();
     await page.waitForTimeout(500);
     await context.close();
     console.log(`PASS CRLF 笔记目录恢复（${tocCount} 项，零死锚点）、重复 H1 已剔除、点击可滚动`);
