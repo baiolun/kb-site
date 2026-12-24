@@ -52,6 +52,7 @@ const noteFiles = walkHtml(path.join(DIST, "notes"));
 const deadInternalLinks = [];
 const deadHashes = [];
 const codePollution = [];
+const badSrcRefs = [];
 let brokenSpanCount = 0;
 
 for (const file of noteFiles) {
@@ -62,6 +63,20 @@ for (const file of noteFiles) {
   for (const m of html.matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g)) {
     if (m[1].includes("wikilink-broken") || m[1].includes("<a ")) {
       codePollution.push({ page: pageLabel, snippet: m[1].slice(0, 120) });
+    }
+  }
+
+  // 本地静态资源（图片/脚本/样式）：根路径引用必须带 /kb-site 前缀，且对应文件在 dist 中存在
+  for (const m of html.matchAll(/\ssrc="(\/[^"]+)"/g)) {
+    const src = decodeEntities(m[1]);
+    if (src.startsWith("//")) continue;
+    if (!src.startsWith("/kb-site/")) {
+      badSrcRefs.push({ page: pageLabel, href: `缺 base 前缀：${src}` });
+      continue;
+    }
+    const rel = decodeSafe(src.slice("/kb-site/".length));
+    if (!fs.existsSync(path.join(DIST, rel))) {
+      badSrcRefs.push({ page: pageLabel, href: `本地资源不存在：${src}` });
     }
   }
 
@@ -127,10 +142,11 @@ console.log(`扫描笔记页：${noteFiles.length} 个；参考指标 wikilink-b
 report("内链死链", deadInternalLinks, (x) => `${x.page} → ${x.href}`);
 report("死锚点 #hash", deadHashes, (x) => `${x.page} → ${x.href}（目标 ${x.target} 无 id="${x.hash}"）`);
 report("行内代码被链接改写污染", codePollution, (x) => `${x.page} → ${x.snippet}`);
+report("本地 src 资源引用异常", badSrcRefs, (x) => `${x.page} → ${x.href}`);
 
-const failures = deadInternalLinks.length + deadHashes.length + codePollution.length;
+const failures = deadInternalLinks.length + deadHashes.length + codePollution.length + badSrcRefs.length;
 if (failures) {
   console.log(`\n结果：失败（${failures} 处硬问题）`);
   process.exit(1);
 }
-console.log("\n✅ PASS：内链目标、#hash 锚点、行内代码纯净度全部通过");
+console.log("\n✅ PASS：内链目标、本地 src、#hash 锚点、行内代码纯净度全部通过");
