@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 360" fill="none">
+<defs>
+ <pattern id="axis" width="20" height="20" patternUnits="userSpaceOnUse"><circle r="1.1" cx="4" cy="4" fill="#795f41"/></pattern>
+ <pattern id="tiles" width="38" height="38" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="32" height="32" rx="4" fill="#8b472d" fill-opacity=".25"/></pattern>
+ <rect id="hot" width="32" height="32" x="1" y="1" rx="4" fill="#984629"/>
+ <g id="grid">
+  <rect width="311" height="311" x="-6" y="-6" rx="8" stroke="#88452f" stroke-width="2"/>
+  <rect width="304" height="304" fill="url(#tiles)"/>
+  <g fill="#d37842"><rect x="115" y="1" width="32" height="260" rx="4" opacity=".52"/><rect x="39" y="229" width="260" height="32" rx="4" opacity=".6"/></g>
+  <use href="#hot" x="0" y="0"/><use href="#hot" x="38" y="38"/><use href="#hot" x="114" y="76"/><use href="#hot" x="114" y="114"/><use href="#hot" x="152" y="152"/><use href="#hot" x="228" y="190"/><use href="#hot" x="114" y="228"/><use href="#hot" x="266" y="266"/>
+  <use href="#hot" opacity=".65" x="76" y="0"/><use href="#hot" opacity=".65" x="0" y="38"/><use href="#hot" opacity=".65" x="76" y="76"/><use href="#hot" opacity=".65" x="38" y="114"/><use href="#hot" opacity=".65" x="228" y="152"/><use href="#hot" opacity=".65" x="114" y="190"/><use href="#hot" opacity=".65" x="228" y="228"/><use href="#hot" opacity=".65" x="114" y="266"/>
+ </g>
+</defs>
+<rect width="540" height="360" fill="url(#axis)" opacity=".34"/>
+<g transform="translate(62 124) matrix(.89 -.28 0 .7 0 0)">
+ <use href="#grid" opacity=".38" transform="translate(145 54)"/><use href="#grid" opacity=".6" transform="translate(73 27)"/>
+ <rect width="312" height="312" x="-6" y="-6" rx="8" fill="#ffedd0" fill-opacity=".84"/>
+ <use href="#grid"/>
+</g>
+</svg>

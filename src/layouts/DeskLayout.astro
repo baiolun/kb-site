@@ -1,16 +1,23 @@
 ---
-// DeskLayout —— 全站唯一壳（B 壳上位 U1）：研究桌顶栏 + 自由主区 + 搜索弹层 + SEO/Pagefind/ClientRouter。
-// 首页（研究桌三视图）与其余所有页面共用本壳：顶栏品牌位=回桌面，工具位=搜索/星图/学习状态；
-// 页内层级动线走 .crumb（页面自带）。主题唯一=纸面（desk-ui.css），旧双主题已退役。
 import { ClientRouter } from "astro:transitions";
 import { Icon } from "astro-icon/components";
 import { withBase, BASE } from "../lib/base";
 import DeskSearch from "../components/DeskSearch.astro";
 import { SITE_NAME, SITE_TAGLINE } from "../lib/site";
 import "../styles/desk-ui.css";
+import QuestionEditor from "../components/QuestionEditor.astro";
+import "../styles/shell.css";
 
 interface Props { title: string; description?: string; }
 const { title, description } = Astro.props;
+const route = Astro.url.pathname.slice(BASE.length).split('/')[1] || '';
+const mainLinks = [
+  { label:'学习', href:'/', active:route === '' },
+  { label:'书架', href:'/shelf/', active:['shelf','cabinet','books','domains','notes'].includes(route) },
+  { label:'知识库', href:'/library/', active:['library','tags'].includes(route) },
+  { label:'图谱', href:'/graph/', active:route==='graph' },
+  { label:'问题', href:'/questions/', active:route === 'questions' },
+];
 const siteUrl = Astro.site ?? new URL(BASE + "/", Astro.url.origin);
 const canonical = new URL(Astro.url.pathname.replace(/index\.html$/, ""), siteUrl).href;
 const desc = description ?? SITE_TAGLINE;
@@ -47,24 +54,45 @@ const ogTitle = `${title} · ${SITE_NAME}`;
   <body>
     <a class="free-skip" href="#free-main">跳到内容</a>
     <header class="studio-header">
-      <a class="studio-brand" href={withBase("/")} aria-label="问野研究桌"><span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>问野</strong></a>
-      <slot name="desk-nav" />
+      <a class="studio-brand" href={withBase("/")} aria-label="问野首页"><span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>问野</strong></a>
+      <nav aria-label="主导航">
+        {mainLinks.map(item => <a href={withBase(item.href)} aria-current={item.active ? 'page' : undefined}>{item.label}</a>)}
+      </nav>
       <div class="studio-header-tools">
-        <button class="round-button" data-action="search" aria-label="搜索笔记"><Icon name="lucide:search" /></button>
-        <a class="round-button" href={withBase("/graph/")} aria-label="知识星图"><Icon name="lucide:network" /></a>
-        <a class="round-button" href={withBase("/learn/")} aria-label="学习状态"><Icon name="lucide:alarm-clock" /></a>
-        <button class="round-button" data-action="theme" aria-label="切换夜读 / 日间"><Icon name="lucide:sun" class="ic-day" /><Icon name="lucide:moon" class="ic-night" /></button>
+        <slot name="reader-action" />
+        <button class="wy-search-launch" data-action="search" aria-label="搜索笔记" aria-keyshortcuts="Control+k Meta+k" title="搜索笔记 (Ctrl K)">
+          <Icon name="lucide:search" /><span>搜索笔记</span><kbd>Ctrl K</kbd>
+        </button>
+        <button class="round-button" data-action="theme" title="切换阅读主题" aria-label="切换阅读主题"><Icon name="lucide:moon" class="ic-day" /><Icon name="lucide:sun" class="ic-night" /></button>
+        <details class="wy-more">
+          <summary class="round-button" aria-label="更多功能" title="更多功能"><Icon name="lucide:ellipsis" /></summary>
+          <div class="wy-menu">
+            {route==='notes' && <div class="compact-reader-menu">
+              <a href={withBase('/library/')}><Icon name="lucide:book-open"/>知识库</a>
+              <a href={withBase('/questions/')}><Icon name="lucide:messages-square"/>我的问题</a>
+              <button data-compact-focus><Icon name="lucide:maximize-2"/>专注阅读</button>
+              <button data-action="theme"><Icon name="lucide:moon" class="ic-day"/><Icon name="lucide:sun" class="ic-night"/>切换主题</button>
+            </div>}
+            <a class="narrow-only" href={withBase('/shelf/')}><Icon name="lucide:library" />书架</a>
+            <a class="narrow-only" href={withBase('/graph/')}><Icon name="lucide:network" />知识图谱</a>
+            <a href={withBase('/learn/')}><Icon name="lucide:history" />学习记录</a>
+            <button data-write-question><Icon name="lucide:message-circle-plus" />记问题</button>
+          </div>
+        </details>
       </div>
     </header>
     <main id="free-main" tabindex="-1">
       <slot />
     </main>
     <DeskSearch />
+    <QuestionEditor />
     <noscript><p class="free-noscript">开启 JavaScript 可用 Ctrl K 搜索全库；当前页面内容仍可阅读。</p></noscript>
     <script>
       import "../scripts/desk-shell";
+      import "../scripts/questions";
+      import "../scripts/search";
       // 期 1：「字」调节器退出生产界面——仅开发态加载；线上要临时调字，地址栏显式加 ?tuner=1
-      if (import.meta.env.DEV || new URLSearchParams(location.search).has("tuner")) {
+      if (new URLSearchParams(location.search).has("tuner")) {
         await import("../scripts/type-tuner");
       }
     </script>

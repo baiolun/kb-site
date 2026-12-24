@@ -1,0 +1,33 @@
+.questions-page.wy-screen{max-width:920px}
+.q-tabs,.q-tabs>div,.q-foot,.q-entry footer,.q-footer-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+.q-tabs{justify-content:space-between;margin-top:24px;border-bottom:1px solid var(--line-strong)}
+.q-tabs>div{gap:28px}
+.q-tabs [data-tab]{font-size:16px;padding:12px 0;border-bottom:3px solid transparent;color:var(--ink-3);margin-bottom:-1px}
+.q-tabs [data-tab][aria-pressed="true"]{color:var(--brand);border-color:var(--brand);font-weight:600}
+.q-tabs [data-tab]:hover{color:var(--brand)}
+.q-tabs span{font-size:13px}
+.q-entry{padding:24px 0 22px;border-bottom:1px solid var(--line);scroll-margin-top:calc(var(--top) + 18px)}
+.q-entry h2{font-size:18px;line-height:1.6;white-space:pre-wrap;font-weight:600}
+.q-entry footer{justify-content:space-between;margin-top:12px}
+.q-foot{margin-top:8px;gap:18px}
+.q-foot a,.q-source{color:var(--brand);font-size:14px;display:inline-flex;align-items:center;gap:5px}
+.q-foot a:hover,.q-source:hover{text-decoration:underline;text-underline-offset:4px}
+.q-foot svg{width:14px;height:14px}
+.q-entry blockquote{line-height:1.7;font-size:15px;color:var(--ink-2);padding:0 14px;margin:10px 0;border-left:2px solid var(--brand-line);overflow-wrap:anywhere}
+.q-entry details{margin:14px 0;font-size:15px;color:var(--ink-2)}
+.q-entry details p{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);padding:16px 20px;border-radius:10px;margin:8px 0}
+.q-entry summary{cursor:pointer}
+.q-footer-actions{gap:22px;margin-left:auto}
+.q-footer-actions button{padding:4px 0;color:var(--ink-3);font-size:14px}
+.q-footer-actions button:last-child,.q-footer-actions button:hover{color:var(--brand)}
+.q-footer-actions button:first-child:hover{color:var(--danger)}
+.q-local{font-size:14px;color:var(--ink-3);margin:22px 0}
+.q-highlight{box-shadow:inset 3px 0 var(--brand);background:var(--brand-soft);padding-inline:18px;border-radius:8px}
+#delete-question{max-width:420px}
+#delete-question p{margin:14px 0 24px;font-size:16px;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
+#delete-question .wy-primary{background:var(--danger)}
+@media(max-width:600px){
+  .q-tabs,.q-tabs>div{gap:12px}.q-tabs [data-tab]{font-size:14px}
+  .q-tabs button#wy-export{font-size:13px}.q-tabs #wy-export svg{display:none}
+  .q-foot{gap:10px}.q-entry h2{font-size:17px}.q-entry{padding-block:18px}
+}

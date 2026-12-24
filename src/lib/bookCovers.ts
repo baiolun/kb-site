@@ -112,6 +112,7 @@ export const BOOK_COVERS: Record<string, BookCover> = {
   芯片半导体: { no: "NO.05", sub: "版图", cloth: "#4A3060", foil: "#CFC3EA", on: "#F0ECFA", art: "layout" },
   Web开发: { no: "NO.06", sub: "终端", cloth: "#23282E", foil: "#8FD9A8", on: "#EEF6F0", art: "terminal" },
   GPU与图形技术: { no: "NO.07", sub: "光栅 · 帧", cloth: "#6B2F35", foil: "#E8D6C8", on: "#F8EEE8", art: "frames" },
+  光电与就业: { no: "NO.16", sub: "光通信", cloth: "#123768", foil: "#9BE3FB", on: "#F1F6FF", art: "rays" },
   光学工程: { no: "NO.08", sub: "光路", cloth: "#16414A", foil: "#E3C97A", on: "#F2EBDD", art: "rays" },
   开发工具链: { no: "NO.09", sub: "命令行", cloth: "#333A52", foil: "#C6CEE4", on: "#EEF1F9", art: "prompt" },
   网络原理: { no: "NO.10", sub: "拓扑", cloth: "#1F4E5A", foil: "#BFE0E4", on: "#EDF7F8", art: "topology" },

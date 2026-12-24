@@ -1,207 +1,69 @@
 ---
-import { Icon } from 'astro-icon/components';
-import { withBase } from '../lib/base';
-import { getCollection } from 'astro:content';
+
+import {getCollection,render} from 'astro:content';
+import {withBase} from '../lib/base';
+import {catalog,coverFor,encodeData,libraryHref} from '../lib/catalog';
+import {optical,jobs,explore} from '../lib/study';
+import {bookHref,opticalBook} from '../lib/books';
+import {noteHref} from '../lib/noteHref';
 import DeskLayout from '../layouts/DeskLayout.astro';
-import ShelfScene from '../components/desk/ShelfScene.astro';
-import { domainColor } from '../lib/domains';
-import { noteHref } from '../lib/noteHref';
-import threadsRaw from '../data/threads.json';
-import orphansRaw from '../data/orphans.json';
-import statsData from '../data/stats.json';
-import previewsRaw from '../data/previews.json';
-import '../components/desk/desk.css';
-
-const notes = await getCollection('vault', (e) => e.data.collection === 'notes');
-
-// ── 书架（保留视图）：全部领域册（U4 归档并入：知识领域册 + 目录型集合册同一书架） ──
-const COLLECTION_DOMAINS = new Set(['考研', '项目解析', '网站']);
-const isCollectionDomain = (d: string) => /^\d{2}-/.test(d) || COLLECTION_DOMAINS.has(d);
-const byDomain = new Map<string, typeof notes>();
-for (const n of notes) {
-  const list = byDomain.get(n.data.domain) ?? [];
-  list.push(n);
-  byDomain.set(n.data.domain, list);
-}
-type ShelfBook = { id: string; title: string; domain: string; count: number; latest: string; color: string; href: string };
-const shelfBooks: ShelfBook[] = [...byDomain.entries()]
-  .map(([domain, list]) => ({
-    id: `domain-${domain}`,
-    // 集合册显示名剥掉目录序号前缀（07-学习路径→学习路径）；书脊书名跟随显示名
-    title: domain.replace(/^\d{2}-/, ''),
-    domain,
-    count: list.length,
-    latest: list.map((n) => n.data.created ?? '').sort().at(-1) ?? '',
-    color: domainColor(domain),
-    href: withBase(`/domains/${encodeURIComponent(domain)}/`),
-  }))
-  // 知识领域册在前，集合册殿后；各自按篇数降序
-  .sort((a, b) => Number(isCollectionDomain(a.domain)) - Number(isCollectionDomain(b.domain)) || b.count - a.count);
-
-// ── 沉淀首页（期 3）：「读过的，都留在这里。」全部数字来自构建期真实数据，零激励装置 ──
-type NoteCard = { title: string; domain: string; date: string; href: string; color: string };
-const toCard = (n: (typeof notes)[number]): NoteCard => ({
-  title: n.data.title,
-  domain: n.data.domain,
-  date: n.data.created ?? '',
-  href: noteHref(n.id),
-  color: domainColor(n.data.domain),
-});
-const dated = notes.filter((n) => n.data.created).sort((a, b) => (b.data.created ?? '').localeCompare(a.data.created ?? ''));
-const previews = previewsRaw as Record<string, { title?: string; excerpt?: string }>;
-// 摘要按纯文展示：剥 markdown 强调与列表符（popover 同源数据也带 md 标记）
-const plain = (s: string) => s.replace(/\*\*/g, '').replace(/^\s*[-*]\s*/, '').trim();
-const current = dated[0]
-  ? { ...toCard(dated[0]), excerpt: plain(previews[dated[0].id]?.excerpt ?? '') }
-  : null;
-const recent = dated.slice(1, 6).map(toCard);
-
-// 积累曲线：首篇所在月 → 构建当月，逐月计数（条高=相对最多月；零月画斜纹——积累允许断档）
-const months = (() => {
-  const counts = new Map<string, number>();
-  for (const n of dated) {
-    const m = (n.data.created ?? '').slice(0, 7);
-    if (m) counts.set(m, (counts.get(m) ?? 0) + 1);
-  }
-  const keys = [...counts.keys()].sort();
-  const out: { key: string; label: string; count: number }[] = [];
-  if (keys.length) {
-    const [sy, sm] = keys[0].split('-').map(Number);
-    const end = new Date(statsData.generatedAt);
-    const ey = end.getUTCFullYear();
-    const em = end.getUTCMonth() + 1;
-    for (let y = sy, m = sm; y < ey || (y === ey && m <= em); ) {
-      const key = `${y}-${String(m).padStart(2, '0')}`;
-      out.push({ key, label: `${m}月`, count: counts.get(key) ?? 0 });
-      m++;
-      if (m > 12) { m = 1; y++; }
-    }
-  }
-  const max = Math.max(1, ...out.map((o) => o.count));
-  return out.slice(-6).map((o) => ({ ...o, h: o.count > 0 ? Math.max(8, Math.round((o.count / max) * 100)) : 5 }));
-})();
-
-// ── 线索 = threads.json（期 9 真源：frontmatter questions + 相邻问题两源合并，管线聚合）──
-type ThreadNote = { id: string; title: string; created: string | null; href: string };
-type Thread = { id: string; question: string; status: 'open' | 'answered'; source: string; domains: string[]; notes: ThreadNote[]; nextHref: string | null; lastActivity: string };
-type Adjacent = { question: string; from: string; fromHref: string; domain: string; resolved: boolean; targetHref: string | null; related: { title: string; href: string }[] };
-const allThreads = threadsRaw as Thread[];
-const threads: Adjacent[] = allThreads.slice(0, 8).map((t) => ({
-  question: t.question,
-  from: t.notes[0]?.title ?? '',
-  fromHref: t.notes[0]?.href ?? '#',
-  domain: t.domains[0] ?? '',
-  resolved: t.status === 'answered',
-  targetHref: t.nextHref,
-  related: t.notes.map((n) => ({ title: n.title, href: n.href })),
-}));
-// 未点亮线索数（全量口径，不受 slice(0,8) 影响）
-const openThreads = allThreads.filter((t) => t.status === 'open').length;
-// 孤儿清单（§9.5-1 反散乱：无入链、无问题、无路径——线索视图尾部一个安静入口，不催）
-const orphans = orphansRaw as { id: string; title: string; domain: string; created: string | null }[];
-// 书架条「新书亮灯」：最近 3 篇沉淀所在的领域，书脊顶带一点亮（库的活跃度一眼可读）
-const hotDomains = new Set(dated.slice(0, 3).map((n) => n.data.domain));
-// 书架条厚度/高度（期 5）：厚度随篇数、高度轻微参差——与 #shelf 书柜同一信息编码
-const spineTh = (n: number) => `--th:${Math.min(46, 16 + n * 1.6).toFixed(0)}px`;
-const spineH = (n: number) => `--sh:${Math.min(132, 78 + n * 3).toFixed(0)}px`;
+import '../styles/home.css';
+const entries=await getCollection('vault', n=>n.data.collection==='notes');
+const notes=catalog(entries);
+const lesson=entries.find(n=>n.data.title===optical);
+const heads=lesson?(await render(lesson)).headings.filter(h=>h.depth===2):[];
+const link=(name:string)=>{const n=notes.find(n=>n.title===name);return n?noteHref(n.id):withBase('/library/')};
+const steps=[
+ ['信号传输','两台交换机相距 200 米，为什么选光纤？','同样传'],
+ ['损耗实验','换掉一个接头，收到的光能翻倍吗？','试着判断'],
+ ['故障排查','一批模块读数偏低，先查产品还是工位？','这条链路'],
+ ['岗位比较',jobs,'']
+];
+const areas=[['光学工程','近轴成像与光焦度'],['芯片半导体','光刻技术'],['大模型','注意力机制']];
 ---
-<DeskLayout title="问野 · 研究桌">
-  <nav slot="desk-nav" aria-label="主要空间"><span class="nav-thumb" aria-hidden="true"></span><a href="#home" data-nav="home">沉淀</a><a href="#shelf" data-nav="shelf">书架</a><a href={withBase('/graph/')}>星图</a></nav>
-
-  <section class="free-view home-view" data-view="home" aria-label="沉淀首页" tabindex="-1">
-    <div class="intro" data-anim style="--i:0">
-      <p class="lede"><span><b id="n-notes">0</b> 篇沉淀</span><span class="sep"></span><span><b id="n-domains">0</b> 个领域</span><span class="sep"></span><span><b id="n-edges">0</b> 条连接</span></p>
-    </div>
-    {/* 期 5（总纲 §9.6）：首页=线的入口——「我最近在追什么」置顶，先于任何沉淀事实 */}
-    {threads.length > 0 && (
-    <section class="pursuit" data-anim style="--i:1" aria-labelledby="pursuit-title">
-      <div class="pursuit-head"><h2 id="pursuit-title">我最近在追什么</h2><span class="p-n">{openThreads} 条未点亮</span><a href="#threads">全部线索 →</a></div>
-      <ol class="pursuit-list">
-        {threads.slice(0, 5).map((t, i) => (
-          <li>
-            <a href="#threads" data-thread-pick={i}>
-              <i class:list={['p-dot', { lit: t.resolved }]} aria-hidden="true"></i>
-              <span class="p-q">{t.question}</span>
-              <span class="p-meta">{t.related.length} 篇 · {t.domain} · {t.resolved ? '已点亮' : '未点亮'}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </section>
-    )}
-    <div class="bento">
-      {current && (
-      <article class="b-card b-hero" data-anim style={`--c:${current.color};--i:2`}>
-        <div class="b-head"><span>最近沉淀</span><span class="dot" aria-hidden="true"></span><span>{current.domain}</span><span class="right">{current.date}</span></div>
-        <h2>{current.title}</h2>
-        {current.excerpt && <p class="abs">{current.excerpt}…</p>}
-        <div class="b-foot"><span>{statsData.notes} 篇中的最新一篇</span><a class="go" data-vt href={current.href}>打开这篇 →</a></div>
-      </article>
-      )}
-      {recent.length > 0 && (
-      <article class="b-card b-s5" data-anim style={`--c:${recent[0]?.color ?? '#6D5BD0'};--i:3`}>
-        <div class="b-head"><span>最近翻过</span><span class="right">{recent.length}</span></div>
-        <ul class="mini">{recent.map((n) => <li><a data-vt href={n.href}><i class="d" style={`--dc:${n.color}`}></i><span class="n">{n.title}</span><span class="t">{n.date}</span></a></li>)}</ul>
-      </article>
-      )}
-    </div>
-    {/* 书架入口（维护者 10-18：书架从首页快速进入）：15 册书脊一览即领域分布——
-        厚度=篇数与书柜同源编码；最近 3 篇沉淀所在的册「新书亮灯」；点书脊 morph 成
-        领域页头（openBook），点「打开书架」书脊条放大展开成书架（free.ts route 的 vt-strip） */}
-    <section class="strip-sec" data-anim style="--i:5" aria-labelledby="strip-title">
-      <div class="strip-head"><h2 id="strip-title">书架</h2><span class="s-n">{shelfBooks.length} 册</span><a href="#shelf">打开书架 →</a></div>
-      <div class="strip">
-        {shelfBooks.map((b) => (
-          <a
-            class:list={['spine-s', { 'is-collection': isCollectionDomain(b.domain), 'is-hot': hotDomains.has(b.domain) }]}
-            href={b.href}
-            data-book-domain={b.domain}
-            style={`${spineTh(b.count)};${spineH(b.count)};--c:${b.color}`}
-            aria-label={`${b.title} ${b.count} 篇`}
-            title={`${b.title} · ${b.count} 篇`}
-          ><span>{b.title}</span></a>
-        ))}
-      </div>
-    </section>
-    {/* 安静的事实：积累收成一条 sparkline（数字在页首行，曲线在此收尾）。
-        氛围线定位：柱状图时代的零月斜纹编码（积累允许断档）随卡片退场，这里不再承载 */}
-    {months.length > 0 && (
-    <div class="trend" data-anim style="--i:6">
-      <span class="t-label">积累</span>
-      <svg class="t-spark" viewBox={`0 0 ${months.length * 12} 24`} preserveAspectRatio="none" aria-hidden="true">
-        <polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" points={months.map((m, i) => `${i * 12 + 6},${(22 - m.h * 0.17).toFixed(1)}`).join(' ')} />
-        {months.length === 1 && <circle cx={6} cy={22 - months[0].h * 0.17} r="1.8" fill="currentColor" />}
-      </svg>
-      <span class="t-n">{statsData.notes} 篇 · 近 {months.length} 个月</span>
-    </div>
-    )}
-  </section>
-
-  <section class="free-view shelf-view" data-view="shelf" hidden aria-labelledby="shelf-title">
-    <div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">把看过的，放在手边。</h1></div>
-    <div class="shelf-ctrls">
-      {/* 互斥单选用 radiogroup 语义（B25）：方向键/Home/End 在 free.ts 的 seg 键盘层接管 */}
-      <div class="seg" id="shelf-form-seg" role="radiogroup" aria-label="陈列形态">
-        <button type="button" role="radio" aria-checked="false" data-form="spine">书脊</button><button type="button" role="radio" aria-checked="false" data-form="wall">书柜</button><button type="button" role="radio" aria-checked="false" data-form="list">平摊</button>
-      </div>
-      <div class="seg" id="shelf-mat-seg" role="radiogroup" aria-label="书册材质">
-        <button type="button" role="radio" aria-checked="false" data-mat="paper">纸</button><button type="button" role="radio" aria-checked="false" data-mat="cloth">布面</button><button type="button" role="radio" aria-checked="false" data-mat="glaze">釉</button>
-      </div>
-      <label class="shelf-search field"><Icon name="lucide:search"/><input id="shelf-query" type="search" aria-label="在书架内查找" placeholder="在书架内查找"/></label>
-    </div>
-    {/* 计数器不挂 role=status（B25）：每键播报是读屏噪音；空/非空切换由 #shelf-empty 的可见性本身表达 */}
-    <p class="shelf-count" id="shelf-count">{shelfBooks.length} 个领域 · 书册厚度 = 篇数</p>
-    <div class="shelf-rack-area" id="shelf-host"></div>
-    <ShelfScene books={shelfBooks.map((b) => ({ ...b, collection: isCollectionDomain(b.domain) }))} />
-    {/* B5 无 JS 兜底：三视图与书柜默认 hidden 等 JS 决定——脚本不执行时视图 section 与书柜
-        全部直接亮出（沉淀→书架→线索 顺成长页），书柜本身是服务端渲染的完整语义（每本一个 <a>）。
-        [data-anim] 的隐藏态也一并解除：.in 只有 JS 会加，不解除则无 JS 首访的首页整段透明（评审#5） */}
-    <noscript><style>.free-view[hidden]{display:block!important}#shelf-wall{display:block!important}.home-view [data-anim]{opacity:1!important;transform:none!important}</style></noscript>
-    <div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，再试一次。</p><button class="ink-button" data-action="clear-shelf">清空搜索</button></div>
-  </section>
-
-  <section class="free-view threads-view" data-view="threads" hidden aria-labelledby="threads-title"><div class="threads-heading"><h1 id="threads-title" tabindex="-1">让好奇心，接着往下走。</h1></div><div class="thread-workspace"><div class="thread-rail" role="group" aria-label="选择问题">{threads.map((t,i)=><button data-thread={i} aria-pressed={i===0?'true':'false'}><span>{t.domain}</span><strong>{t.question}</strong><Icon name="lucide:arrow-right"/></button>)}</div><article class="thread-board"><h2 id="thread-title">{threads[0]?.question}</h2><div class="thread-connection"><a class="connection-book" id="thread-source" href={threads[0]?.fromHref}><Icon name="lucide:book-open"/><span>来自「<span id="thread-from">{threads[0]?.from}</span>」</span><Icon name="lucide:arrow-right"/></a><span class="connection-line" aria-hidden="true"></span><a class="ink-button" id="thread-read" href={threads[0]?.targetHref ?? threads[0]?.fromHref}>{threads[0]?.resolved ? '打开点亮的笔记' : '回到来源笔记'}<Icon name="lucide:arrow-right"/></a></div><div class="thread-related" id="thread-related"><span class="thread-links-label">回应它的笔记</span><ul class="thread-notes" id="thread-notes">{(threads[0]?.related ?? []).map((n) => <li><a data-vt href={n.href}>{n.title}</a></li>)}</ul></div><div class="thread-links"><span class="thread-links-label">相邻的线索</span><div class="thread-links-row" id="thread-links">{threads.slice(1).map((t,i)=><button class="chip" data-thread-pick={i+1}><span class="unfinished-dot"></span><span>{t.question}</span></button>)}</div></div></article></div>{orphans.length > 0 && (<details class="orphan-list"><summary>还没接上的 {orphans.length} 页</summary><ul>{orphans.map((o) => <li><a data-vt href={noteHref(o.id)}>{o.title}</a><span class="og">{o.domain}</span></li>)}</ul></details>)}</section>
-
-  <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks,recent,current,threads,totals:{notes:statsData.notes,domains:statsData.domains,edges:statsData.edges}}).replace(/</g,'\\u003c')}/>
-  <script>import '../components/desk/free';</script>
+<DeskLayout title="学习">
+ <div class="wy-screen wy-home">
+  <a id="resume" hidden><strong>接着读</strong><span></span></a>
+  {lesson && <section class="light-cover">
+   <svg class="filaments" viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+     <linearGradient id="fiber"><stop stop-color="#6195ff" stop-opacity="0"/><stop offset=".39" stop-color="#62afff"/><stop offset=".71" stop-color="#abfaff"/><stop offset="1" stop-color="#3478f3"/></linearGradient>
+     <radialGradient id="spark"><stop stop-color="white"/><stop offset=".14" stop-color="#9dfcff"/><stop offset="1" stop-color="#1c97ff" stop-opacity="0"/></radialGradient>
+    </defs>
+    {Array.from({length:88},(_,i)=>{
+     const t=i/87;
+     const x=420+Math.cos(i*7.1)*108+70*t, y=170+Math.sin(i*7.1)*68+38*t;
+     return <g>
+      <path d={`M 855 ${-140+t*450} C 620 ${330-t*260}, ${x+90} ${y-100}, ${x} ${y}`} fill="none" stroke={i%9===0?'#ffbb73':'url(#fiber)'} stroke-width={i%5===0?2:1} opacity={.35+t*.6}/>
+      <circle cx={x} cy={y} r={i%4===0?17:8} fill="url(#spark)" opacity=".72"/>
+      <circle cx={x} cy={y} r={i%5===0?3:1.7} fill={i%9===0?'#ffbc69':'#eeffff'}/>
+     </g>
+    })}
+    {Array.from({length:33},(_,i)=><path d={`M 0 ${380-i*5} Q 255 ${-80+i*13} 800 ${410-i*3}`} fill="none" stroke="url(#fiber)" opacity=".24"/>)}
+   </svg>
+   <div class="cover-text">
+    <div class="series"><a href={bookHref(opticalBook)}>光通信与就业　·　第一篇</a></div>
+    <h1><a href={link(optical)}>一条消息经过光模块时<br/>发生了什么？</a></h1>
+    <a class="start-reading" href={link(optical)}>开始阅读</a>
+   </div>
+  </section>}
+  <div class="home-pair">
+   {lesson && <section><div class="wy-actions"><h2>沿着链路学光通信</h2><a href={link(explore)}>行业探索</a></div>
+    {steps.map(([kind,title,prefix],i)=>{
+     const h=heads.find(h=>h.text.startsWith(prefix));
+     return <a class="step" href={prefix?link(optical)+(h?'#'+encodeURIComponent(h.slug):''):link(jobs)}>
+      <small>0{i+1}</small><b>{kind}</b><span>{title}</span>
+     </a>
+    })}
+   </section>}
+   <section><div class="wy-actions"><h2>其他方向</h2><a href={withBase('/library/')}>知识库</a></div>
+    {areas.map(([domain,title])=><div class="area-line">
+     <a href={libraryHref(domain)}><img width="84" height="56" alt="" src={withBase('/covers/'+coverFor(domain)+'.svg')}/>{domain}</a><a href={link(title)}>{title}</a>
+    </div>)}
+    <div class="home-shortcuts"><a href={withBase('/library/?view=saved')}>稍后读</a><a href={withBase('/library/?view=recent')}>阅读记录</a><a href={withBase('/questions/')} id="mine">我的问题</a></div>
+   </section>
+  </div>
+  <script type="application/json" id="home-data" set:html={encodeData(notes)}/>
+ </div>
+ <script>import '../scripts/home';</script>
 </DeskLayout>

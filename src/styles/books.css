@@ -1,0 +1,66 @@
+.volumes,.volume{width:min(88%,1130px);margin:0 auto;padding:54px 0 96px}
+.volumes [hidden]{display:none}
+.shelf-bar,.book-caption,.book-path,.shelf-bar label,.shelf-bar>a,.volume-side>a{display:flex;align-items:center;gap:10px}
+.shelf-bar{gap:26px}
+.shelf-bar h1{margin-right:auto;font-size:32px;font-weight:650}
+.shelf-bar label{border-bottom:1px solid var(--line-strong);padding-block:8px}
+.shelf-bar :is(label,a),.book-path,.begin-book,.book-caption small,.small-books small,.volume-original{font-size:15px;color:var(--ink-3)}
+.shelf-bar svg,.volume-side svg{width:17px;height:17px}
+.shelf-bar input{background:none;border:none;font:inherit;width:176px;color:var(--ink)}
+.shelf-bar input:focus-visible{outline-offset:4px}
+.featured-books{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(32px,4.5vw,62px);margin:44px 0 58px}
+.shelf-item{min-width:0}
+.book-front{display:block;transition:transform .24s var(--ease-decelerate)}
+.book-front:is(:hover,:focus-visible){transform:translateY(-7px) rotate(-1deg)}
+.book-caption{margin:30px 0 8px;justify-content:space-between}
+.book-caption>a{font-weight:600;font-size:20px}
+.begin-book{display:block;line-height:1.6}
+.begin-book b{display:block;font-weight:400;color:var(--ink-2);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.begin-book span{font-size:13px;color:var(--brand)}
+.volumes a:hover,.begin-book:hover b,.volume-content a:hover,.volume-side a:not(.wy-primary):hover{color:var(--brand)}
+.collection-books{border-top:1px solid var(--line);padding-top:32px}
+.collection-books h2{margin-bottom:25px;font-size:22px}
+.small-books{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 34px}
+.small-books>a{display:grid;grid-template-columns:57px 1fr;align-items:center;gap:18px}
+.small-books small{display:block;margin-top:4px}
+.small-books b{font-weight:550;font-size:17px}
+#no-books{margin:60px auto}
+.volume{max-width:1040px;display:grid;grid-template-columns:27% minmax(0,1fr);gap:9%;padding-top:76px}
+.volume-side{position:sticky;top:calc(var(--top) + 60px);align-self:start}
+.volume-side a{justify-content:center;margin-top:19px;font-size:16px}
+.volume-side .wy-primary{margin-top:36px;min-height:48px}
+.volume-content h1{font-size:38px;margin:20px 0 12px}
+.volume-content>p{font-size:18px;line-height:1.85;color:var(--ink-2)}
+.book-path{gap:20px}
+.book-path a:last-child{margin-left:auto}
+.volume-content section{margin:42px 0}
+.volume-content h2{font-size:19px;border-bottom:1px solid var(--line-strong);padding-bottom:13px}
+.chapter{display:flex;gap:22px;padding:20px 0;align-items:baseline;border-bottom:1px solid var(--line)}
+.chapter b{font-weight:550;font-size:18px}
+.chapter p{color:var(--ink-3);font-size:15px;margin-top:5px;line-height:1.65}
+.chapter small{font:15px var(--font-mono,monospace);color:var(--ink-3)}
+.chapter span{margin-left:auto;color:var(--brand);font-size:14px;flex-shrink:0}
+@media(max-width:1040px){
+ .featured-books{gap:32px}.book-caption>a{font-size:17px}.small-books{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:800px){
+ .volumes,.volume{padding-top:32px}
+ .featured-books,.small-books{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .volume{grid-template-columns:1fr;gap:30px}
+ .volume-side{position:static;display:grid;grid-template-columns:34% 1fr;gap:16px 9%}
+ .volume-side .jacket{grid-row:span 2}.volume-side a,.volume-side .wy-primary{margin:0;align-self:end}
+ .volume-side a:last-child{align-self:start}
+ .volume-content h1{font-size:28px}.volume-content>p{font-size:16px}
+}
+@media(max-width:560px){
+ .shelf-bar{flex-wrap:wrap;gap:10px}.shelf-bar label{order:3;width:100%}.shelf-bar input{width:100%}
+ .shelf-bar h1{font-size:26px}.featured-books{gap:32px 22px;margin:24px 0 40px}.book-caption{margin:20px 0 3px;display:block}
+ .book-caption small{display:none}.small-books{gap:20px}.small-books>a{grid-template-columns:36px 1fr;gap:12px}
+ .small-books b,.begin-book,.small-books small{font-size:14px}.book-caption>a{font-size:16px}
+ .chapter{gap:12px;flex-wrap:wrap}.chapter>div{max-width:calc(100% - 42px)}.chapter span:empty{display:none}
+ .chapter b{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){.book-front:is(:hover,:focus-visible){transform:none}}
+.shelf-more{border-top:1px solid var(--line);padding-top:22px;display:flex;justify-content:space-between;color:var(--ink-3);font-size:15px}
+.book-refs summary{cursor:pointer;color:var(--brand);margin-bottom:12px}
+.book-refs a{display:block;padding:9px 0;color:var(--ink-2)}

@@ -1,69 +1,7 @@
-// desk-shell —— 全站唯一壳级交互（B 壳上位 U1）：搜索动线（free-dialog + Pagefind，Ctrl K）、
-// 学习时长累计、沉浸态跨页存续。模块每会话执行一次；元素级监听一律走 document 委托，
-// ClientRouter 换页替换 DOM 后仍然有效（free.ts 的三视图逻辑同法，见 components/desk/free.ts）。
-import { vtStart, wireVtLifecycle } from "../lib/vt";
-type PagefindPage = { url?: string; meta?: Record<string, string>; excerpt: string };
-type Pagefind = { search: (q: string) => Promise<{ results: { data: () => Promise<PagefindPage> }[] }> };
+import { wireVtLifecycle } from "../lib/vt";
+import { withBase } from "../lib/base";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
-let pagefind: Pagefind | null = null;
-// dynamicImport 绕 Vite 打包转换（pagefind.js 是构建期产物，不在源码图里）
-const dynamicImport = new Function("u", "return import(u)") as (u: string) => Promise<any>;
-
-async function loadPagefind(): Promise<Pagefind | null> {
-  if (pagefind) return pagefind;
-  try {
-    pagefind = await dynamicImport(`${document.documentElement.dataset.base ?? ""}/pagefind/pagefind.js`);
-  } catch {
-    pagefind = null;
-  }
-  return pagefind;
-}
-
-export async function search() {
-  const input = byId<HTMLInputElement>("search-query");
-  const host = byId("search-results");
-  const count = byId("search-count");
-  if (!input || !host || !count) return;
-  const q = input.value.trim();
-  if (!q) {
-    host.replaceChildren();
-    count.textContent = "";
-    return;
-  }
-  const pf = await loadPagefind();
-  if (!pf) {
-    count.textContent = "搜索索引还没就绪，稍后再试。";
-    return;
-  }
-  const res = await pf.search(q);
-  const hits = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
-  count.textContent = `${res.results.length} 篇匹配`;
-  host.replaceChildren();
-  for (const h of hits) {
-    const a = document.createElement("a");
-    a.className = "search-hit";
-    a.href = h.url ?? "#";
-    const mark = document.createElement("span");
-    mark.textContent = (h.meta?.title ?? "?").slice(0, 1);
-    const body = document.createElement("span");
-    const title = document.createElement("strong");
-    title.textContent = h.meta?.title ?? h.url ?? "";
-    const excerpt = document.createElement("small");
-    // 摘要只保留 <mark> 命中高亮：剥掉 pagefind 片段里的其余标签（p/span 等），
-    // 元数据噪音由 notes 页 data-pagefind-ignore 从索引源头排除（期 7）
-    excerpt.innerHTML = h.excerpt.replace(/<(?!\/?mark\b)[^>]+>/g, "");
-    body.append(title, excerpt);
-    a.append(mark, body);
-    host.append(a);
-  }
-  if (!hits.length) {
-    const p = document.createElement("p");
-    p.className = "search-empty";
-    p.textContent = "没有找到。换个更短的词试试。";
-    host.append(p);
-  }
-}
 
 export function openDialog(id: string) {
   document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
@@ -92,7 +30,7 @@ function wireDialogs() {
     if (event.key !== "Tab") return;
     const d = document.querySelector<HTMLDialogElement>("dialog[open]");
     if (!d) return;
-    const items = Array.from(d.querySelectorAll<HTMLElement>("button:not([disabled]),input,textarea,a[href]")).filter((e) => e.getClientRects().length);
+    const items = Array.from(d.querySelectorAll<HTMLElement>("button:not([disabled]),input,textarea,a[href],select,summary")).filter((e) => e.getClientRects().length);
     const first = items[0];
     const last = items.at(-1);
     if (!first || !last) return;
@@ -153,35 +91,33 @@ function wireShortcuts() {
     if (!hit) return;
     if (hit.classList.contains("free-skip")) { event.preventDefault(); byId("free-main")?.focus(); return; }
     if (hit.hasAttribute("data-close")) { hit.closest<HTMLDialogElement>("dialog")?.close(); return; }
-    // 形态④搜索命中 → 目标页：命中行与阅读纸头 morph（目标为笔记页时）；reduced-motion/修饰键放行默认导航
-    if (
-      hit.classList.contains("search-hit") && "startViewTransition" in document &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      !(event as MouseEvent).ctrlKey && !(event as MouseEvent).metaKey && !(event as MouseEvent).shiftKey && !(event as MouseEvent).altKey
-    ) {
-      vtStart("vt-note", hit); // 挂名/目标命名/摘名统一走 lib/vt 生命周期（B13/B14）
-    }
-    if (hit.dataset.action === "search") { search(); openDialog("free-search"); byId<HTMLInputElement>("search-query")?.focus(); }
     if (hit.dataset.action === "theme") toggleTheme(hit);
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
-    if (event.key === "Escape") {
-      const d = document.querySelector<HTMLDialogElement>("dialog[open]");
-      if (d) { event.preventDefault(); d.close(); }
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-      event.preventDefault();
-      openDialog("free-search");
-      byId<HTMLInputElement>("search-query")?.focus();
-      search();
-    }
-    if (event.key === "Enter" && event.target === byId("search-query")) { event.preventDefault(); search(); }
+  document.addEventListener("click", event => {
+    const menu=document.querySelector<HTMLDetailsElement>(".wy-more[open]");
+    if (menu && event.target instanceof Element && !event.target.closest(".wy-more summary")) menu.open=false;
   });
-  document.addEventListener("input", (event) => {
-    if ((event.target as HTMLElement)?.id === "search-query") search();
+  document.addEventListener("focusin", e=>{
+    const menu=document.querySelector<HTMLDetailsElement>(".wy-more[open]");
+    if(menu && e.target instanceof Node && !menu.contains(e.target)) menu.open=false;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.isComposing || event.key !== "Escape") return;
+    const dialog=document.querySelector<HTMLDialogElement>("dialog[open]");
+    const menu=document.querySelector<HTMLDetailsElement>(".wy-more[open]");
+    if (dialog) {event.preventDefault();dialog.close();}
+    else if (menu) {event.preventDefault();menu.open=false;menu.querySelector('summary')?.focus();}
   });
 }
+
+// Keep old bookmarks working after splitting the catalogue, questions and bookshelf.
+function redirectLegacy(){
+  if(location.pathname!==withBase('/'))return;
+  if(location.hash==='#threads') location.replace(withBase('/questions/?tab=notes'));
+  if(location.hash==='#shelf') location.replace(withBase('/shelf/'));
+}
+document.addEventListener('astro:page-load',redirectLegacy);
+window.addEventListener('hashchange',redirectLegacy);
 
 // ── 学习时长（R7）：本机活动估计，闲置 60s 暂停，按本地日累计；徽标元素存在才显示（学习状态页） ──
 function wireKungfu() {
@@ -190,7 +126,7 @@ function wireKungfu() {
     const d = new Date();
     return `kungfu-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
-  const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m`);
+  const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} 小时 ${Math.floor((s % 3600) / 60)} 分钟` : `${Math.floor(s / 60)} 分钟`);
   if (!w.__kungfuStarted) {
     w.__kungfuStarted = true;
     // localStorage 被禁（如拦截全部 Cookie）时 getItem 会抛：不兜住会打断整个模块脚本
@@ -202,7 +138,7 @@ function wireKungfu() {
     setInterval(() => {
       const nowKey = localDayKey();
       if (nowKey !== dayKey) { dayKey = nowKey; seconds = readSecs(dayKey); }
-      if (idle) return;
+      if (idle || document.hidden) return;
       seconds += 1;
       try { localStorage.setItem(dayKey, String(seconds)); } catch {}
       const badge = document.getElementById("kungfu-time");
@@ -225,19 +161,6 @@ function wireKungfu() {
   };
   paintBadge();
   document.addEventListener("astro:page-load", paintBadge);
-}
-
-// 沉浸态存续（阅读页）：swap 会重置 html 属性，靠 after-swap 重放；落到没有沉浸按钮的页面自动退出
-function wireImmersive() {
-  document.addEventListener("astro:after-swap", () => {
-    if ((window as any).__kbImmersive) document.documentElement.setAttribute("data-immersive", "");
-  });
-  document.addEventListener("astro:page-load", () => {
-    if (document.documentElement.hasAttribute("data-immersive") && !document.getElementById("immersive-btn")) {
-      document.documentElement.removeAttribute("data-immersive");
-      (window as any).__kbImmersive = false;
-    }
-  });
 }
 
 // 跨页入场抑制（desk-ui.css 消费 .navigated）：ClientRouter 换页后目标页不再播自己的入场动画
@@ -288,6 +211,7 @@ function wirePvToc() {
       { rootMargin: "-15% 0px -70% 0px" },
     );
     secs.forEach(([el]) => io.observe(el));
+    document.addEventListener("astro:before-swap",()=>io.disconnect(),{once:true});
   };
   build();
   document.addEventListener("astro:page-load", build);
@@ -295,44 +219,6 @@ function wirePvToc() {
 
 // 方向性位移（期 6 / 转场方案 §5 + 期 7-⑥ 平级精化）：前进=层级深入（书架→领域→笔记），
 // 后退=逐级返回——两者由 Astro 的 data-astro-transition 承载（白名单属性跨 swap 存续）。
-// 平级（笔记⇄笔记、领域⇄领域）= 横移 16px：标记必须在 after-swap 补挂——
-// before-preparation 写的 dataset 会被 swapRootAttributes 清掉（B3 教训），after-swap 在
-// 新快照拍板前执行，正好赶上伪元素建树；page-load 摘除避免残留。
-const pageType = (p: string) =>
-  p === "/" || p === ""
-    ? "home"
-    : p.startsWith("/notes/")
-      ? "notes"
-      : p.startsWith("/domains/")
-        ? "domains"
-        : p.startsWith("/graph")
-          ? "graph"
-          : "other";
-let pendingDir = "";
-function wireDirection() {
-  document.addEventListener("astro:before-preparation", (event) => {
-    const ev = event as unknown as { from: URL; to: URL };
-    // pathname 含 base 前缀（/kb-site/…），分类前先剥掉，否则每型都落 "other"
-    const base = document.documentElement.dataset.base ?? "";
-    const strip = (p: string) => (base && p.startsWith(base) ? p.slice(base.length) || "/" : p);
-    const from = strip(ev.from?.pathname ?? new URL(location.href).pathname);
-    const to = strip(ev.to?.pathname ?? "");
-    delete document.documentElement.dataset.dir;
-    pendingDir = "";
-    if (from === to) return;
-    const a = pageType(from);
-    const b = pageType(to);
-    if (a === b && (a === "notes" || a === "domains")) pendingDir = "peer";
-  });
-  document.addEventListener("astro:after-swap", () => {
-    if (pendingDir) document.documentElement.dataset.dir = pendingDir;
-    pendingDir = "";
-  });
-  document.addEventListener("astro:page-load", () => {
-    delete document.documentElement.dataset.dir;
-  });
-}
-
 // ── 页内锚点平滑（滚动 A 档 / 总纲 §7.2）────────────────────────────────
 // 全局 scroll-behavior:smooth 退役后（B16），TOC/目录轨/批注区这类页内锚点在点击处
 // 显式声明平滑；reduced-motion 直跳。修饰键/非左键放行给浏览器（Ctrl 点=新开标签页）。
@@ -348,15 +234,21 @@ function wireSmoothAnchors() {
       const a = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
       const hash = a?.getAttribute("href") ?? "";
       if (!a || hash === "#") return;
-      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      let target:HTMLElement|null;
+      try { target = document.getElementById(decodeURIComponent(hash.slice(1))); }
+      catch { return; }
       if (!target) return; // #home/#shelf 等视图路由锚点无同名元素：交回 ClientRouter/free.ts
       event.preventDefault();
       event.stopImmediatePropagation();
+      a.closest<HTMLDialogElement>('dialog')?.close();
       target.scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         block: "start",
       });
-      history.replaceState(null, "", hash);
+      const url=new URL(location.href);
+      for (const k of ['at','offset','ref','part','dy']) url.searchParams.delete(k);
+      url.hash=hash;
+      history.replaceState(history.state,"",url.href);
     },
     true,
   );
@@ -369,7 +261,5 @@ if (!(window as any).__deskShell) {
   wireSmoothAnchors();
   wireVtLifecycle(); // 共享元素挂名生命周期（lib/vt）：after-swap 目标挂名、page-load 摘名
   wireKungfu();
-  wireImmersive();
   wirePvToc();
-  wireDirection();
 }

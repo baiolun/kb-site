@@ -1,0 +1,80 @@
+---
+import { Icon } from 'astro-icon/components';
+import { noteHref } from '../lib/noteHref';
+import { domainName, libraryHref, type Note } from '../lib/catalog';
+import { withBase } from '../lib/base';
+import {volumes} from '../lib/books';
+
+import '../styles/library.css';
+import orphans from '../data/orphans.json';
+const lonely = new Set(orphans.map(n=>n.id));
+interface Props { notes: Note[] }
+const { notes } = Astro.props;
+const sequence=volumes(notes).filter(b=>b.guide).flatMap(b=>b.items.map(n=>n.id));
+const category=(id:string)=>sequence.includes(id)?'study':id.startsWith('01-知识笔记/')||id.includes('/光电就业/')?'ref':'archive';
+const groups = new Map<string,number>();
+for (const n of notes) groups.set(n.domain,(groups.get(n.domain)||0)+1);
+const priority=['光电与就业','光学工程','芯片半导体','大模型'];
+const weight=(s:string)=>priority.includes(s)?priority.indexOf(s):10;
+const areas = [...groups].sort(([a,i],[b,j])=>weight(a)-weight(b)||j-i || a.localeCompare(b,'zh-CN'));
+
+const views = [['','专题'],['ref','资料'],['all','全部'],['saved','稍后读'],['recent','最近阅读'],['read','已读']];
+---
+<div class="wy-screen library">
+  <div class="wy-actions lib-heading">
+    <h1>知识库</h1>
+    <a href={withBase('/shelf/')} class="wy-link"><Icon name="lucide:library"/>浏览书架</a>
+  </div>
+  <div class="lib-grid">
+    <nav class="lib-areas" aria-label="按领域筛选">
+      <a href={withBase('/library/')} data-area="" aria-current="true">全部领域 <span>{notes.length}</span></a>
+      {areas.map(([area,count])=>
+        <a href={libraryHref(area)} data-area={area}>{domainName(area)} <span>{count}</span></a>
+      )}
+    </nav>
+    <section>
+      <div class="lib-controls">
+        <div class="wy-actions lib-filters">
+          <div class="lib-views" role="group" aria-label="阅读状态">
+            {views.map(([value,label])=><button data-view={value} aria-pressed={!value}>{label}</button>)}
+          </div>
+          <select id="lib-order" aria-label="排序方式">
+            <option value="">学习顺序</option>
+            <option value="new">最近加入</option>
+            <option value="name">标题顺序</option>
+            <option value="old">最早加入</option>
+          </select>
+        </div>
+        <div class="lib-summary">
+          <select id="lib-area" aria-label="按领域筛选">
+            <option value="">全部领域</option>
+            {areas.map(([area])=><option value={area}>{domainName(area)}</option>)}
+          </select>
+          <span aria-live="polite" id="lib-count">{notes.length} 篇</span>
+          <a class="wy-link" id="lib-domain" hidden>专题目录</a>
+          <label id="lib-extra" hidden><input type="checkbox" id="lib-unlinked"/>仅看无关联笔记</label>
+        </div>
+      </div>
+      <div id="lib-rows">
+        {notes.map(n=>
+          <div class="lib-row" data-unlinked={lonely.has(n.id)||undefined} data-rank={sequence.indexOf(n.id)} data-kind={category(n.id)} data-note={n.id} data-domain={n.domain}>
+            <a href={noteHref(n.id)}>
+              <div>
+                <strong>{n.title}</strong>
+                <span class="lib-done" title="已读" hidden><Icon name="lucide:check"/><span class="sr-only">已读</span></span>
+                <small class="lib-section" hidden></small>
+              </div>
+              <small>{domainName(n.domain)}</small>
+              <time datetime={n.date}>{n.date}</time>
+            </a>
+            <button class="round-button" data-save-id={n.id} data-note-title={n.title} aria-pressed="false" aria-label={'加入稍后读　'+n.title}><Icon name="lucide:bookmark"/></button>
+          </div>)}
+      </div>
+      <div class="wy-empty" id="lib-empty" hidden>
+        <p></p>
+        <button>查看全部笔记</button>
+      </div>
+    </section>
+  </div>
+</div>
+<script>import '../scripts/library';</script>

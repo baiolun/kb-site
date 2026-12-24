@@ -1,0 +1,44 @@
+---
+import {Icon} from 'astro-icon/components';
+import DeskLayout from '../layouts/DeskLayout.astro';
+import { cleanQuestion, domainName } from '../lib/catalog';
+import threads from '../data/threads.json';
+import '../styles/questions.css';
+
+const prompts=threads.filter(t=>t.source==='frontmatter' && t.notes.length);
+---
+<DeskLayout title="问题">
+  <div class="wy-screen questions-page">
+    <header class="wy-actions">
+      <h1>问题</h1>
+      <button class="wy-primary" data-write-question><Icon name="lucide:plus" />记问题</button>
+    </header>
+    <div class="q-tabs">
+      <div role="group" aria-label="问题分类">
+        <button data-tab="open" aria-pressed="true">待解决 <span></span></button>
+        <button data-tab="done" aria-pressed="false">已解决 <span></span></button>
+        <button data-tab="notes" aria-pressed="false">笔记里的问题</button>
+      </div>
+      <button id="wy-export" class="wy-link" title="导出全部个人问题和理解，包含出处" hidden><Icon name="lucide:download" /> 导出</button>
+    </div>
+    <section id="personal-questions" aria-label="我的问题"></section>
+    <section id="note-prompts" aria-label="笔记里的问题">
+      {prompts.map(t=><article class="q-entry">
+        <h2><a href={t.nextHref ?? t.notes[0].href}>{cleanQuestion(t.question)}</a></h2>
+        <div class="q-foot">
+          <small>{domainName(t.domains[0])}</small>
+          {t.notes.map(n=><a href={n.href}>{n.title}</a>)}
+        </div>
+      </article>)}
+    </section>
+    <p class="q-local" id="q-local">个人问题保存在当前浏览器。导出的文件包含原文摘录、笔记位置和你的理解。</p>
+    <dialog class="free-dialog" id="delete-question" aria-labelledby="remove-title">
+      <h2 id="remove-title">删除这条问题？</h2>
+      <p></p>
+      <form method="dialog" class="wy-actions">
+        <button class="wy-link" value="cancel" autofocus>取消</button>
+        <button class="wy-primary" value="delete">确认删除</button>
+      </form>
+    </dialog>
+  </div>
+</DeskLayout>

@@ -1,0 +1,63 @@
+---
+import { Icon } from 'astro-icon/components';
+import { withBase } from '../lib/base';
+import { getCollection } from 'astro:content';
+import DeskLayout from '../layouts/DeskLayout.astro';
+import { topic } from '../lib/study';
+import { bookHref } from '../lib/books';
+import { domainName } from "../lib/catalog";
+import ShelfScene from '../components/desk/ShelfScene.astro';
+import { domainColor } from '../lib/domains';
+import '../components/desk/desk.css';
+
+const notes = await getCollection('vault', (e) => e.data.collection === 'notes');
+
+// ── 书架（保留视图）：全部领域册（U4 归档并入：知识领域册 + 目录型集合册同一书架） ──
+const COLLECTION_DOMAINS = new Set(['考研', '项目解析', '网站']);
+const isCollectionDomain = (d: string) => /^\d{2}-/.test(d) || COLLECTION_DOMAINS.has(d);
+const byDomain = new Map<string, typeof notes>();
+for (const n of notes) {
+  const list = byDomain.get(topic(n.id,n.data.domain)) ?? [];
+  list.push(n);
+  byDomain.set(topic(n.id,n.data.domain), list);
+}
+type ShelfBook = { id: string; title: string; domain: string; count: number; latest: string; color: string; href: string };
+const shelfBooks: ShelfBook[] = [...byDomain.entries()]
+  .map(([domain, list]) => ({
+    id: `domain-${domain}`,
+    // 集合册显示名剥掉目录序号前缀（07-学习路径→学习路径）；书脊书名跟随显示名
+    title: domainName(domain),
+    domain,
+    count: list.length,
+    latest: list.map((n) => n.data.created ?? '').sort().at(-1) ?? '',
+    color: domainColor(domain),
+    href: bookHref(domain),
+  }))
+  // 知识领域册在前，集合册殿后；各自按篇数降序
+  .sort((a, b) => Number(isCollectionDomain(a.domain)) - Number(isCollectionDomain(b.domain)) || b.count - a.count);
+
+---
+<DeskLayout title="书架">
+  <section class="free-view shelf-view" aria-labelledby="shelf-title">
+    <div class="shelf-heading"><h1 id="shelf-title" tabindex="-1">书柜</h1><a href={withBase("/shelf/")}>返回书架</a></div>
+    <div class="shelf-ctrls">
+      {/* 互斥单选用 radiogroup 语义（B25）：方向键/Home/End 在 free.ts 的 seg 键盘层接管 */}
+      <div class="seg" id="shelf-form-seg" role="radiogroup" aria-label="陈列形态">
+        <button type="button" role="radio" aria-checked="false" data-form="spine">书脊</button><button type="button" role="radio" aria-checked="false" data-form="wall">书柜</button><button type="button" role="radio" aria-checked="false" data-form="list">平摊</button>
+      </div>
+      <div class="seg" id="shelf-mat-seg" role="radiogroup" aria-label="书册材质">
+        <button type="button" role="radio" aria-checked="false" data-mat="paper">纸</button><button type="button" role="radio" aria-checked="false" data-mat="cloth">布面</button><button type="button" role="radio" aria-checked="false" data-mat="glaze">釉</button>
+      </div>
+      <label class="shelf-search field"><Icon name="lucide:search"/><input id="shelf-query" type="search" aria-label="在书架内查找" placeholder="在书架内查找"/></label>
+    </div>
+    {/* 计数器不挂 role=status（B25）：每键播报是读屏噪音；空/非空切换由 #shelf-empty 的可见性本身表达 */}
+    <p class="shelf-count" id="shelf-count">{shelfBooks.length} 个领域</p>
+    <div class="shelf-rack-area" id="shelf-host"></div>
+    <ShelfScene books={shelfBooks.map((b) => ({ ...b, collection: isCollectionDomain(b.domain) }))} />
+    <noscript><style>#shelf-wall[hidden]{display:block!important}.shelf-ctrls{display:none}</style></noscript>
+    <div class="free-empty" id="shelf-empty" hidden><h2>这一层暂时没有找到。</h2><p>换个词，再试一次。</p><button class="ink-button" data-action="clear-shelf">清空搜索</button></div>
+  </section>
+
+  <script type="application/json" id="free-data" set:html={JSON.stringify({books:shelfBooks}).replace(/</g,'\\u003c')}/>
+  <script>import '../components/desk/free';</script>
+</DeskLayout>

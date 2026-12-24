@@ -25,7 +25,6 @@ const rgba = (c: string, a: number) => `rgba(${toRgb(c).join(",")},${a})`;
 // 30 天过期；命中后新节点随机落位 + 60 tick 热身收敛，全库坐标跨会话稳定
 //（「同一篇二次进图，坐标一致」的验收由此成立——视图只调光与对焦，不再重布）。──
 const LAYOUT_KEY = "kb-graph-layout-v2";
-const layoutKey = "g2";
 type Coords = Record<string, [number, number]>;
 function loadLayout(): { coords: Coords; fresh: boolean } {
   try {

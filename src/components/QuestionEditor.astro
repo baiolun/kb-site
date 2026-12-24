@@ -1,0 +1,25 @@
+---
+import { Icon } from 'astro-icon/components';
+---
+<dialog class="free-dialog wy-editor" id="wy-editor" aria-labelledby="ask-title">
+  <form id="ask-form">
+    <div class="dialog-top">
+      <h2 id="ask-title">记问题</h2>
+      <button type="button" data-close class="round-button" aria-label="关闭"><Icon name="lucide:x" /></button>
+    </div>
+    <div class="wy-actions" id="recovered" hidden><small>已恢复本标签页的草稿</small><button class="wy-link" id="discard-draft" type="button">清除草稿</button></div>
+    <p id="ask-source"  hidden></p>
+    <blockquote id="ask-quote" hidden></blockquote>
+    <textarea aria-label="我的问题" required maxlength="2000" rows="3" placeholder="想弄清楚什么？" autofocus></textarea>
+    <details id="ask-answer">
+      <summary>我的理解</summary>
+      <textarea aria-label="我的理解" maxlength="8000" rows="4" placeholder="写下思路、答案或来源"></textarea>
+      <label><input id="ask-done" type="checkbox" /> 标为已解决</label>
+    </details>
+    <div class="wy-actions">
+      <small role="status">仅保存在当前浏览器</small>
+      <button class="wy-primary" type="submit" title="Ctrl + Enter">保存问题</button>
+    </div>
+  </form>
+</dialog>
+<div class="wy-toast" role="status" id="wy-toast" hidden></div>

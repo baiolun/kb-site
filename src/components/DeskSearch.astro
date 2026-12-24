@@ -1,11 +1,15 @@
 ---
-// 全站唯一搜索弹层（free-dialog 语言）：DeskLayout 随壳渲染；研究桌与其共用同一套 id 约定。
-// 索引 = Pagefind 全库（构建期 pagefind --site dist），交互在 desk-shell.ts。
 import { Icon } from "astro-icon/components";
 ---
 <dialog id="free-search" class="free-dialog search-dialog" aria-labelledby="search-title">
-  <div class="dialog-top"><h2 id="search-title">找一个想继续的地方。</h2><button class="round-button" data-close aria-label="关闭搜索"><Icon name="lucide:x" /></button></div>
-  <label class="search-input"><Icon name="lucide:search" /><input id="search-query" type="search" placeholder="搜全库笔记…" aria-label="搜索笔记" /></label>
+  <h2 id="search-title" class="sr-only">搜索知识库</h2>
+  <div class="search-row">
+    <label class="search-input"><Icon name="lucide:search" />
+      <input id="search-query" type="search" autocomplete="off" placeholder="搜笔记、小节或我的问题" aria-label="搜索知识库" aria-controls="search-results" />
+    </label>
+    <button class="round-button" data-close aria-label="关闭搜索"><Icon name="lucide:x" /></button>
+  </div>
   <p class="search-count" id="search-count" role="status"></p>
   <div id="search-results"></div>
+  <div class="search-footer"><span>方向键选择，回车打开</span><span>Esc 关闭</span></div>
 </dialog>

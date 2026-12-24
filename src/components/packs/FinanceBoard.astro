@@ -30,7 +30,6 @@ const srcOf = (t: string): string => {
   }
 };
 const href = (t: string) => (byTitle.has(t) ? noteHref(byTitle.get(t)!.id) : "#");
-const dateOf = (t: string) => (byTitle.get(t)?.data.created ?? "").slice(5);
 
 // 领域结构（原型数据层：主线段落与概念的归属；场 F/G 沉淀进 vault 后由数据驱动）
 type Item = { t: string; d: string; rel?: string };
@@ -79,14 +78,13 @@ const order = new Map<string, number>();
   order.set(glossary.note, k);
 }
 const noOf = (t: string) => String(order.get(t) ?? 0).padStart(2, "0");
-const sourcedCount = segments.flatMap((s) => s.items).filter((it) => srcOf(it.t)).length;
 const sourceList = segments.flatMap((s) => s.items).map((it) => ({ t: it.t, src: srcOf(it.t) })).filter((x) => x.src);
 ---
 
 <DeskLayout title="金融基础 · 板书">
   <div class="pv-finance" id="entry">
     <div class="pv-page">
-      <p class="pv-crumb"><a href="/kb-site/">← 研究桌</a><a href="/kb-site/graph/?domain=%E9%87%91%E8%9E%8D%E5%9F%BA%E7%A1%80">星图 →</a><a class="pv-peer" href="/kb-site/domains/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型 · 图纸 →</a></p>
+      <p class="pv-crumb"><a href="/kb-site/">返回首页</a><a href="/kb-site/graph/?domain=%E9%87%91%E8%9E%8D%E5%9F%BA%E7%A1%80">知识星图</a><a class="pv-peer" href="/kb-site/shelf/">书架</a></p>
 
       <div class="pv-mainline">
         <h1>金融基础</h1>

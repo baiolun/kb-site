@@ -1,0 +1,44 @@
+---
+import { getCollection } from 'astro:content';
+import { Icon } from 'astro-icon/components';
+import DeskLayout from '../../layouts/DeskLayout.astro';
+import Jacket from '../../components/Jacket.astro';
+import { withBase } from '../../lib/base';
+import { volumes, graphHref, chapterText, opticalBook } from '../../lib/books';
+import { catalog, libraryHref } from '../../lib/catalog';
+import { noteHref } from '../../lib/noteHref';
+import '../../styles/books.css';
+export async function getStaticPaths(){
+ const notes=catalog(await getCollection('vault',n=>n.data.collection==='notes'));
+ return volumes(notes).map(book=>({params:{domain:book.domain},props:{book}}));
+}
+const {book}=Astro.props;
+---
+<DeskLayout title={book.title}>
+ <div class="volume">
+  <aside class="volume-side">
+   <Jacket domain={book.domain}/>
+   <a class="wy-primary" data-resume data-ids={JSON.stringify(book.items.map(n=>n.id))} href={noteHref(book.items[0].id)}>开始阅读</a>
+   <a href={graphHref(book.domain)}><Icon name="lucide:network"/>领域图谱</a>
+  </aside>
+  <div class="volume-content">
+   <div class="book-path"><a href={withBase('/shelf/')}>书架</a><span>{book.items.length} 篇</span><a href={libraryHref(book.domain)+(book.guide?"":"&view=all")}>在知识库中查看</a></div>
+   <h1>{book.title}</h1>
+   {book.guide&&<p>{book.guide.intro}</p>}
+   {book.groups.map(({label,items})=><section>
+    <h2>{label}</h2>
+    {items.map(n=><a class="chapter" href={noteHref(n.id)} data-chapter={n.id}>
+      <small>{String(book.items.indexOf(n)+1).padStart(2,'0')}</small>
+      <div><b>{n.title}</b>{chapterText[n.title]&&<p>{chapterText[n.title]}</p>}</div>
+      <span></span>
+    </a>)}
+   </section>)}
+   {book.references.length>0&&<details class="book-refs">
+    <summary>相关资料　{book.references.length} 篇</summary>
+    {book.references.map(n=><a href={noteHref(n.id)}>{n.title}</a>)}
+   </details>}
+   {book.domain!==opticalBook&&<a class="volume-original" href={withBase('/domains/'+encodeURIComponent(book.domain)+'/')}>原有领域页</a>}
+  </div>
+ </div>
+ <script>import '../../scripts/books';</script>
+</DeskLayout>

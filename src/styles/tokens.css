@@ -52,21 +52,22 @@
   --z-header:20; --z-dock:25; --z-overlay:60; --z-dialog:70; --z-popover:90;
 
   /* ── L2 · 画布与面（期 1：去米黄。卡面永不用 #FFFFFF） ── */
-  --canvas:#E8ECF3;                   /* 页面底：冷中性，不是米黄也不是纯白 */
-  --surface:#FAFBFD;                  /* 卡片面 */
-  --surface-2:#F2F5FA;                /* 面内分区/弱底 */
-  --surface-3:#E9EEF6;                /* 轨道/进度槽/hover 底 */
+  --frame:min(86vw, 1264px);
+  --top:70px;
+  --canvas:#faf9f6;                   /* 页面底 */
+  --surface:#FFFFFF;                  /* 卡片面 */
+  --surface-2:#f1f3f7;                /* 面内分区/弱底 */
+  --surface-3:#e9edf6;                /* 轨道/进度槽/hover 底 */
 
   /* ── L2 · 线与墨 ── */
-  --line:#D7DEE9;                     /* 常态分隔线与卡片边线 */
-  --line-strong:#C3CDDD;              /* 交互组件/焦点邻近 */
-  --ink:#141A26; --ink-2:#3E4859; --ink-3:#5F6877;
-  /* 弱文字 --ink-3（总纲 §4.3 钦定值）：对 canvas 4.75 / surface 5.43 / surface-2 5.15，
-     全表面 ≥4.5 达 WCAG 1.4.3 AA——旧值 #66707F 对 canvas 仅 4.23（大量 ink-3 小字直接落在画布上，不达标） */
+  --line:#dce0e8;                     /* 常态分隔线与卡片边线 */
+  --line-strong:#b9c3d5;              /* 交互组件/焦点邻近 */
+  --ink:#17243b; --ink-2:#394960; --ink-3:#58677e;
+
 
   /* ── L2 · 主色与语义色 ── */
-  --brand:#2457D6; --brand-strong:#1B44AE; --brand-soft:#EAF0FD; --brand-line:#C9D8FA;
-  --warm:#C2603A; --warm-soft:#FBEDE6;
+  --brand:#2756af; --brand-strong:#183e87; --brand-soft:#e6eefc; --brand-line:#b7caf2;
+  --warm:#ba551f; --warm-soft:#FBEDE6;
   --ok:#177E52; --ok-soft:#E6F5EE;
   --warn:#8A6414; --warn-soft:#F7EFDC;
   --danger:#B3403A; --danger-soft:#FBEAE8;
@@ -80,7 +81,7 @@
   --sh-3:var(--card-highlight), 0 4px 10px rgba(23,28,45,.07), 0 30px 60px -24px rgba(23,28,45,.3);
 
   /* ── 字体 ── */
-  --font:'Noto Sans SC','Microsoft YaHei',sans-serif;
+  --font:'Microsoft YaHei','Noto Sans SC',sans-serif;
   --mono:'Geist Mono',Consolas,monospace;
   --font-quote:'LXGW WenKai Screen','Noto Sans SC',serif;
 
@@ -106,15 +107,13 @@
   --spark:#2C7A9E; /* 积累 sparkline（首页事实带）：暖青，承期 5 曲线色相 */
 }
 
-/* ═══ 夜读主题（风格总纲 v3 §6）：夜=灯下与星链亮，不是把 light 反色——同一副骨架换材质。
-   切换：head 内联脚本按 kb-theme(auto/day/night) 设 data-theme，绘制前生效防白闪；
-   对比度已复算：正文 15.3:1 / ink-2 8.7:1 / ink-3 5.1:1 / brand 7.4:1（对 --canvas）。 ═══ */
+/* 夜读 */
 html[data-theme="night"]{
   color-scheme:dark;
-  --canvas:#12151B; --surface:#171B22; --surface-2:#1D222B; --surface-3:#242A34;
-  --line:#2B323D; --line-strong:#3A4350;
-  --ink:#E7EBF2; --ink-2:#AAB3C2; --ink-3:#7E8898;
-  --brand:#7EA2FF; --brand-strong:#A8C0FF; --brand-soft:#1B2437; --brand-line:#33415E;
+  --canvas:#111929; --surface:#182438; --surface-2:#20304b; --surface-3:#293951;
+  --line:#31425b; --line-strong:#516987;
+  --ink:#edf3fe; --ink-2:#c4d0e5; --ink-3:#abbdd5;
+  --brand:#9bc2ff; --brand-strong:#c6dcff; --brand-soft:#223958; --brand-line:#425b86;
   --warm:#E0A06A; --warm-soft:#2A2118;
   --ok:#5BC79A; --ok-soft:#12271E;
   --warn:#D9B36A; --warn-soft:#2A2312;
@@ -134,30 +133,30 @@ html[data-theme="night"]{
 }
 html[data-theme="night"] body{
   /* 夜读氛围（§6.2）：右上远处一点灯色打破纯灰单调，不纯黑 */
-  background:radial-gradient(120% 80% at 70% -10%, #1B2230 0%, #12151B 55%) fixed, var(--canvas);
+  background:radial-gradient(120% 80% at 70% -10%, #1B2230 0%, #111929 55%) fixed, var(--canvas);
 }
 /* 领域工作台「纸页」整体暗化为夜灯下的纸；accent/seal 等领域识别色保留（§6.4） */
 html[data-theme="night"] .pv-llm,
 html[data-theme="night"] .pv-plain{
   --pv-line:#333A45; --pv-panel:#20242B; --pv-panel-hi:rgba(255,255,255,.05);
-  --pv-muted:#7E8898; --pv-row-hover:rgba(233,238,246,.05);
-  --pv-note:#20242B; --pv-note-ink:#E7EBF2; --pv-note-muted:#7E8898;
-  --pv-map-bg:#1A1E25; --pv-tray:#1D222B; --pv-tray-hi:rgba(255,255,255,.05);
+  --pv-muted:#abbdd5; --pv-row-hover:rgba(233,238,246,.05);
+  --pv-note:#20242B; --pv-note-ink:#edf3fe; --pv-note-muted:#abbdd5;
+  --pv-map-bg:#1A1E25; --pv-tray:#20304b; --pv-tray-hi:rgba(255,255,255,.05);
 }
 html[data-theme="night"] .pv-finance{
   --pv-line:#3D3628; --pv-panel:#241F17; --pv-panel-hi:rgba(255,255,255,.05);
   --pv-muted:#9A9080; --pv-row-hover:rgba(240,230,210,.05);
-  --pv-note:#241F17; --pv-note-ink:#E7EBF2; --pv-note-muted:#9A9080;
+  --pv-note:#241F17; --pv-note-ink:#edf3fe; --pv-note-muted:#9A9080;
   --pv-map-bg:#201B12; --pv-tray:#241F17; --pv-tray-hi:rgba(255,255,255,.05);
 }
 /* 打印恒为日间（§6.5.5） */
 @media print{
   html[data-theme="night"]{
     color-scheme:light;
-    --canvas:#fff; --surface:#fff; --surface-2:#F2F5FA; --surface-3:#E9EEF6;
-    --line:#D7DEE9; --line-strong:#C3CDDD;
-    --ink:#141A26; --ink-2:#3E4859; --ink-3:#66707F;
-    --brand:#2457D6; --brand-soft:#EAF0FD;
+    --canvas:#fff; --surface:#fff; --surface-2:#f1f3f7; --surface-3:#e9edf6;
+    --line:#dce0e8; --line-strong:#b9c3d5;
+    --ink:#17243b; --ink-2:#394960; --ink-3:#66707F;
+    --brand:#2756af; --brand-soft:#e6eefc;
   }
 }
 

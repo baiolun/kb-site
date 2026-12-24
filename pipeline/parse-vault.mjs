@@ -230,7 +230,7 @@ for (const n of notes) {
 }
 const resolveLink = (target) => {
   // 支持 [[标题]] / [[别名]] / [[目录/标题]] / 任意形式 + #节 + |显示名
-  const withoutSection = target.split("#")[0].trim().replace(/\.md$/, "");
+  const withoutSection = target.split("|")[0].split("#")[0].trim().replace(/\.md$/, "");
   const candidates = [withoutSection, withoutSection.split("/").at(-1)];
   for (const c of candidates) {
     if (!c) continue;
@@ -272,7 +272,8 @@ const linkWikiLinks = (body, selfId, tocAnchors) =>
       const display = (t.includes("|") ? t.split("|")[1] : t.split("#")[0]).trim().split("/").at(-1);
       const hit = resolveLink(t);
       if (!hit) return `<span class="wikilink-broken">${display}</span>`;
-      const anchor = t.includes("#") ? `#${encodeURIComponent(t.split("#")[1].trim())}` : "";
+      const section = t.split("|")[0].split("#")[1]?.trim();
+      const anchor = section ? `#${encodeURIComponent(section)}` : "";
       if (hit.id === selfId) return `<strong>${display}</strong>`;
       return `[${display}](${noteHref(hit)}${anchor})`;
     }));
@@ -329,7 +330,15 @@ for (const n of notes) {
     const t = m[1];
     if (t.trim().startsWith("#")) continue;
     const target = resolveLink(t);
-    if (target) edges.push({ source: n.id, target: target.id });
+    if (target) {
+      // Keep the sentence which explains a link, without duplicating a whole paragraph.
+      const before = m.input.slice(Math.max(0, m.index - 75), m.index).split(/[。！？\n]/).at(-1);
+      const after = m.input.slice(m.index + m[0].length, m.index + m[0].length + 75).split(/[。！？\n]/)[0];
+      const context = (before + (t.split("|")[1] || target.title) + after)
+        .replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2").replace(/\[([^\]]+)\]\([^)]+\)/g,"$1")
+        .replace(/^[-#>*\s]+|[*`]/g, "").trim();
+      edges.push({source:n.id,target:target.id,context:context.length > target.title.length+4 ? context : ""});
+    }
     else broken.push({ from: n.id, link: t });
   }
 }

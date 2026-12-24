@@ -1,0 +1,188 @@
+---
+import { withBase } from "../../lib/base";
+import { noteHref } from "../../lib/noteHref";
+import "../../styles/transformer.css";
+const note = (s:string) => noteHref("01-知识笔记/大模型/" + s);
+const chapters = ["可见范围","拆开算式","读原论文","训练一次","显存账本","带走问题"];
+const ids = ["start","math","paper","train","memory","record"];
+const tokens = ["芯片","温度","升高","了"];
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>图解大模型 · 读懂 Transformer 的注意力 | 问野</title>
+<meta name="description" content="从因果遮罩到 Q、K、V，动手训练一次注意力，再估算推理显存。"/>
+<link rel="icon" href={withBase('/favicon.svg')}/>
+</head>
+<body>
+<header><div class="wrap ribbon">
+<a class="logo" href={withBase('/')} aria-label="回到问野首页"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><g transform="rotate(-12 15 15)"><rect x="3" y="6" width="6" height="20" rx="1" fill="#166861"/><rect x="12" y="11" width="6" height="15" rx="1" fill="#cf592b"/><rect x="21" y="3" width="6" height="23" rx="1" fill="#166861"/></g></svg>问野</a>
+<a class="back" href={withBase('/domains/大模型/')}>大模型笔记</a>
+<nav aria-label="章节">{chapters.map((ch,i)=><a href={'#'+ids[i]}><span>0{i+1}</span>{ch}</a>)}</nav>
+<a href="#record" class="record">我的疑问 <span id="dot"></span></a>
+</div></header>
+<main class="wrap" data-pagefind-body>
+<noscript>打开 JavaScript 后可操作图表。原论文导读和公式仍可直接阅读。</noscript>
+<div class="resume" id="resume" hidden><a id="resumeLink" href="#start">接着上次读</a><button id="hideResume">收起</button></div>
+<section id="start">
+<div class="split">
+<div>
+<div class="kicker">大模型原理　 /　 TRANSFORMER　 01</div>
+<h1>读到「升高」时，<br/>能看见「了」吗？</h1>
+<p class="intro">训练时，模型拿到整句「芯片温度升高了」。它要根据前三个词块预测第四个。答案就在右边，怎么防止它偷看？</p>
+<p>点一下<b>「允许看未来」</b>，看「了」分走了多少权重。再把它遮住，观察另外三条线。</p>
+<div class="choice" id="mode" role="group" aria-label="允许读取哪些位置"><button data-mask="on" aria-pressed="true">遮住未来</button><button data-mask="off" aria-pressed="false">允许看未来</button></div>
+<p class="caption">这里人为分成四块，向量也是手工设定的。线越粗，读取的权重越大。</p>
+</div>
+<figure class="stage">
+<div class="row"><strong>一个注意力头</strong><button id="restore" class="link">恢复示例 ↺</button></div>
+<div class="caption">点选一个位置，看它能从哪里读取信息</div>
+<div class="tokens">{tokens.map((t,i)=><button data-pos={i} aria-pressed={i===2?'true':'false'}>{t}</button>)}</div>
+<svg id="flow" role="img" aria-label="权重越大，流向当前位置的线越宽" viewBox="0 0 600 194">
+{tokens.map((_,i)=><g><path class="wire" fill="none" /><circle cy="11" cx={75+150*i} r="5"/><text x={75+150*i} y="45" text-anchor="middle"></text></g>)}
+<rect x="223" y="145" width="154" height="43" rx="22"/><text id="receiver" x="300" y="173" text-anchor="middle"></text>
+</svg>
+<div class="row tight"><label for="key">「温度」的键向量 · 第一项</label><output id="keyVal" for="key"></output></div>
+<input id="key" type="range" min="-2" max="4" step="0.1" value="2"/>
+<div class="result" aria-live="polite" id="explain"></div>
+</figure>
+</div>
+<div class="under"><a href="#math">看看线宽怎么算出来 ↓</a><span>原论文 §3.2　·　缩放点积注意力</span></div>
+</section>
+<section id="math">
+<div class="kicker">02　/　从一个位置算到整张矩阵</div>
+<h2>一条线的粗细，是怎么算出来的？</h2>
+<div class="split top">
+<div>
+<p>一个词块在模型里先变成一排数字，叫向量。每个位置都用同样的三组参数，把自己的向量分别变成 Q、K、V。</p>
+<dl>
+<dt>Q　查询</dt><dd>当前位置拿什么去匹配其他位置？</dd>
+<dt>K　键</dt><dd>每个位置用什么参与匹配？把 Q 和 K 的对应分量相乘再相加，就得到点积。</dd>
+<dt>V　值</dt><dd>匹配完成后，真正拿来加权混合的是哪些数？</dd>
+</dl>
+<p>现在试着只改 V。即使读到的内容变化了，分配给它的权重也可以完全不变。</p>
+<label for="value" class="row">「温度」的值向量 V <output id="vVal"></output></label>
+<input id="value" type="range" min="-3" max="3" step=".1" value="2"/>
+<p id="delta" class="caption" aria-live="polite"></p><details><summary>Q、K、V 的数字到底从哪来？</summary><p>设四个位置的输入组成 X，每行有 4 个分量。这里特意取 4 × 4 单位矩阵，第一行是 [1, 0, 0, 0]，第二行是 [0, 1, 0, 0]，依此类推。于是 XW 就是把 W 的各行依次取出。</p>
+<p class="eq">Q = XW<sup>Q</sup>　 K = XW<sup>K</sup>　 V = XW<sup>V</sup></p>
+<div class="scroll"><table><thead><tr><th>输入行</th><th>Q</th><th>K</th><th>V</th></tr></thead><tbody id="proj"></tbody></table></div><p>这三列也恰好是三张 4 × 2 投影矩阵。这里没有偏置和单独的位置编码。真实模型各位置的输入一般是稠密向量，W 在训练中学习。</p></details>
+</div>
+<div>
+<div class="board">
+<div class="row"><b id="qLabel"></b><label><input id="scale" type="checkbox" checked/> 除以 √2</label></div>
+<div class="scroll"><table id="numbers"><thead><tr><th>来源</th><th>点积</th><th>遮罩后¹</th><th>权重</th></tr></thead><tbody id="calc"></tbody></table></div>
+<p class="caption">¹ 先缩放再加遮罩。点表中的来源，展开这一项的乘法。</p>
+<p id="equation" class="eq"></p>
+<p class="caption" id="soft"></p>
+<div class="answer"><strong>加权得到的向量</strong><output id="out"></output></div>
+<div class="caption" id="sum"></div>
+</div>
+<div class="row tight"><h3>其他位置也算一遍</h3><button id="maskToggle" class="link"></button></div>
+<div id="heat" class="heat" role="group" aria-label="注意力矩阵，逐行选取查询"></div>
+<p class="caption">行是发出查询的位置，列是读取的来源。点行切换。每行未舍入的权重和为 1，横线表示被遮住。</p>
+</div>
+</div>
+<div class="formula">Attention(Q, K, V) = softmax<span class="sub">行</span> (QKᵀ / √dₖ + M) V</div>
+<div class="cols">
+<div><h3>为什么要先除，再取指数？</h3><p>假设 Q、K 各分量独立，均值 0、方差 1。每个乘积的方差为 1，加起 dₖ 项，点积方差就变成 dₖ。除以 √dₖ 让方差回到 1，否则得分差距可能把 softmax 推到接近独占的区域，梯度也容易变小。</p><p>分数不是百分比。softmax 把每个分数取指数，再除以本行的指数之和。实际计算先减去本行最大值，比例相同，也更不容易溢出。</p></div>
+<div><h3>为什么用负无穷，不能填 0？</h3><p>位置 j 在当前 i 之后时，因果遮罩 Mᵢⱼ 取 −∞，否则取 0。因为 exp(−∞) 按极限为 0，而 exp(0) = 1，直接把未来的得分填 0 仍会分走权重。</p><p>这里的输出是一对数字。它还要经过后续网络，才能得到词表上每个候选词的得分。<b>注意力权重与下一个词的概率是两种分布。</b></p></div>
+</div>
+</section>
+<section id="paper">
+<div class="kicker">03　/　论文精读　·　Vaswani 等，2017</div>
+<h2>把一行公式放回 Transformer</h2>
+<p class="intro wide">原论文做机器翻译。假设源句是「芯片温度升高了」，目标是逐步写出英文。源句可以读完，译文只能用已知前缀。由此产生了三处注意力。</p>
+<div class="paper-layout">
+<div class="architecture">
+<div class="row"><strong>原论文图 1 的信息流</strong><small>从上到下读 · 简化重绘</small></div>
+<div class="towers">
+<div><strong>源句</strong><small>芯片温度升高了</small><span>嵌入 + 位置编码</span><div class="stack"><small>编码器 × 6</small><button data-part="0" aria-pressed="false">① 双向自注意力</button><span>逐位置前馈网络</span></div><div class="bridge">编码结果提供 K、V ↘</div></div>
+<div><strong>目标前缀</strong><small>〈开始〉 The chip</small><span>嵌入 + 位置编码</span><div class="stack"><small>解码器 × 6</small><button data-part="1" aria-pressed="true">② 遮罩自注意力</button><button data-part="2" aria-pressed="false">③ 交叉注意力</button><span>逐位置前馈网络</span></div><span>线性层 → 词表概率</span></div>
+</div><small>省略了每个子层的残差、归一化与 dropout。点击三处注意力查看区别。</small>
+</div>
+<div><h3 id="partTitle"></h3><p id="partText"></p>
+<h3>那么，为什么训练能一起算？</h3><p>训练时译文已知。把目标错开一位，输入是「开始、The、chip」，标签是「The、chip、temperature」。每一行只读到自己的前缀，所以同一层可以一次算出三行。层与层仍有先后顺序。</p>
+<p>普通自回归生成时，还不知道第三个词是什么。得先生成它，才能把它加入前缀，继续下一次预测。</p>
+<a class="ref" href="https://arxiv.org/pdf/1706.03762#page=3" target="_blank" rel="noopener">对照原论文图 1 和 §3</a></div></div>
+<details open><summary>一层内部，512 维怎么拆成八个头？</summary>
+<div class="shape"><span>X <b>n × 512</b></span>→<span>每个头的 Q、K、V <b>n × 64</b></span>→<span>每头的权重 <b>n × n</b></span>→<span>每头的输出 <b>n × 64</b></span>→<span>拼接再投影 <b>n × 512</b></span></div>
+<p class="wide">以原论文 base 的自注意力为例，各头有不同的投影矩阵，能学习不同的匹配方式。八个输出沿特征维拼接，乘 W<sup>O</sup> 混合。交叉注意力若有 m 个目标位置、n 个源位置，权重形状改为 m × n。</p>
+<p class="wide">原版每个子层做 LayerNorm(x + Sublayer(x))，训练时对子层输出先做 dropout。跳连保留直接传递路径。前馈网络在每个位置使用相同参数，先 512 → 2048，经 ReLU 后回到 512。它混合特征，注意力负责跨位置传递信息。</p>
+</details>
+<details><summary>如果不告诉它顺序，和今天的聊天模型又有什么区别？</summary>
+<p>没有位置编码和遮罩时，调换自注意力的输入行只会相应调换输出行。原版在输入加上不同频率的正弦和余弦，偶数维用 sin(pos / 10000^(2i/d))，相邻奇数维用 cos。因果遮罩本身也会引入顺序约束。</p>
+<p>以 <a href="https://arxiv.org/pdf/2302.13971#page=3" target="_blank" rel="noopener">LLaMA §2.2</a> 为例，它沿着因果解码这条路做语言建模，不需要图里的源句编码器与交叉注意力。它在子层前用 RMSNorm、前馈层用 SwiGLU，位置通过旋转 Q 和 K 编入。不同模型的细节会变。</p>
+</details>
+<details><summary>原论文证明了什么？有什么没有证明？</summary><p>§4 的表 1 比较序列内部的运算路径。完整自注意力允许两个位置在一层内直接交换信息，代价是 n² 个配对。循环网络沿时间传递，需要逐步走过序列。只比较注意力核心 O(n²d) 与循环层 O(nd²) 时，n 和 d 的相对大小很重要。投影和前馈层另有开销。</p><p>§6 表 2 中，论文的大模型在 WMT 2014 英译德任务上报告 28.4 BLEU。那是特定翻译基准的结果，不能据此断定任何长度、任何任务都更快或更好。<a href="https://arxiv.org/pdf/1706.03762#page=8" target="_blank" rel="noopener">查看训练设置与结果</a></p></details>
+</section><section id="train">
+<div class="kicker">04　/　从手填的数，到学出来的参数</div>
+<h2>没人规定该看谁，它怎么知道？</h2>
+<div class="split top"><div>
+<p class="intro">两支探头分别报告冷或热。问 A 时，希望模型读 A 的值，问 B 时读 B。起初它把两边平均，恰好答不出一冷一热的情况。</p>
+<p>这次把提问和读数分开做一次交叉注意力。K 固定为 [1, 0] 和 [0, 1]，V 取热 +1、冷 −1。问题用两行单位向量编码，唯一可训练的是把问题映射为 Q 的四个参数。</p>
+<p>按一次更新，留意损失与分配比例。再把读数对调，检查这个模型学到的是「选哪个探头」还是「总选热」。</p>
+<a href={withBase('/llm-lab/attention.py')} download class="ref">下载可复算的 Python 实验 ↓</a>
+</div>
+<div class="board train">
+<div class="row"><b>问哪支探头？</b><div class="choice"><button data-ask="0" aria-pressed="true">问 A</button><button data-ask="1" aria-pressed="false">问 B</button></div></div>
+<div class="row"><span id="av"></span><span id="bv"></span></div>
+<div class="meter" id="learned"><div></div></div>
+<div class="row"><span id="aw"></span><span id="bw"></span></div>
+<div class="row"><button id="swap" class="link">互换冷热 ⇄</button><output id="predict"></output></div>
+<svg viewBox="0 0 440 110" id="curve" role="img" aria-label="全量训练损失，横轴为从零到 100 步，纵轴从零到 0.4"><path d="M8 6 V101 H433" stroke="#b1c2bd" fill="none"/><text x="15" y="17">损失</text><text x="359" y="77">100 步</text><path id="lossCurve" fill="none" stroke="#15685e" stroke-width="3"/><circle id="lossPoint" r="5" fill="#be4b25"/></svg>
+<div class="row"><label for="steps">训练 <output id="stepN"></output> 步</label><span>平均损失 <output id="loss"></output></span></div>
+<input id="steps" type="range" min="0" max="100" value="0"/>
+<div class="buttons"><button id="one" class="primary">更新一步</button><button id="many">再走 20 步</button><button id="zero" class="link">回到起点</button></div>
+<p id="trainInfo" class="caption" aria-live="polite"></p>
+</div></div>
+<details><summary>走一次反向传播，看看这四个参数为什么会变</summary>
+<p>对八种组合全部求平均。行向量 q 取自参数 W 的第 i 行，a = softmax(q / √2)，z = Σ aⱼvⱼ。热的预测概率 p = sigmoid(4z)，真值 y 为 0 或 1。二元交叉熵 L = −y ln p − (1−y) ln(1−p)。</p>
+<p class="eq">∂L/∂qⱼ = 4(p − y) · aⱼ(vⱼ − z) / √2</p>
+<p>第一次问 A，A 热、B 冷时，权重各半，z = 0，p = 0.5。对第一分量求导得 −1 / √2。下降一步就会抬高 A 的匹配分。两支读数相同时 vⱼ − z 为 0，这样的样本教不会模型区分两支探头。</p>
+<p>程序从 W 全零开始，学习率为 1，每步减去八个样本的平均梯度。曲线由浏览器现场算出，滑杆能回看每次更新。这里只有八种组合，全都参与了训练，不能拿它证明泛化能力。固定的输出倍率也会限制预测置信度。这里学的是一个受控的读取动作，完整语言模型还会更新词嵌入、前馈网络等大量参数。</p></details>
+</section>
+<section id="memory">
+<div class="kicker">05　/　从矩阵到硬件</div><h2>上下文变长，显存花在哪里？</h2>
+<div class="split top"><div><p>生成新词时，早先位置看不见后来加的内容，所以在参数、位置规则和前缀都不变的普通因果推理中，过去各层的 K 和 V 可以留着用。新位置只需带着自己的 Q 去匹配它们。</p>
+<p>试着把长度翻倍。缓存多存一倍词块，但如果把每两个位置的得分都写下来，整张表会变成四倍。</p>
+<p class="eq">KV 字节数 = 2 × 层数 × 长度 × KV 头数 × 每头维度 × 每元素字节数</p>
+<p class="caption">单条序列，32 层，32 个查询头，每头 128 维，FP16 每元素 2 字节。假定各层配置相同，忽略对齐、分配器、权重与其他激活。只算理论存储量。</p></div>
+<div class="board">
+<label for="length" class="row">上下文长度 <output id="n"></output></label><input id="length" type="range" min="10" max="15" step="1" value="12"/>
+<label for="heads" class="row">共享 K、V 的方式<select id="heads"><option value="32">MHA · 32 个 KV 头</option><option selected value="8">GQA · 8 个 KV 头</option><option value="1">MQA · 1 个 KV 头</option></select></label>
+<div id="groupViz" aria-hidden="true"></div><p class="caption" id="share"></p>
+<div class="metric"><span>全部 32 层的 KV 缓存</span><b id="kv"></b></div>
+<div class="metric"><span>一层、一个头的完整得分表</span><b id="score"></b></div>
+<p id="twice" class="caption"></p>
+</div></div>
+<details><summary>有了 KV Cache，还需要 FlashAttention 吗？</summary><p>处理整段提示词时，朴素做法可能先写出 n × n 的得分，再读回来归一化。<a href="https://arxiv.org/pdf/2205.14135#page=4" target="_blank" rel="noopener">FlashAttention</a> 把数据分块放进片上存储，用每行的最大值、指数和及加权和合并各块，在数值误差范围内得到相同的结果。它减少显存读写，无须把整张表留在显存里，完整注意力的配对次数仍按平方增长。</p><p>生成单个新位置时，每头只有一行新查询，要读取历史 K、V。<a href="https://arxiv.org/pdf/2305.13245#page=2" target="_blank" rel="noopener">GQA</a> 让多个查询头共享同一组 K、V，缩小持久缓存。这里切换的是不同假想模型的配置，直接改一个已训练模型的头数不能保证效果不变。</p></details>
+</section>
+<section id="record">
+<div class="kicker">06　/　换个条件，再试一次</div>
+<h2>读完以后，你能判断什么？</h2>
+<div class="cols">
+<div>
+<h3>只改「温度」的 V，其他都固定。</h3>
+<p>当前行能读到「温度」，它的权重非零。哪个量会变？</p>
+<div class="quiz" id="quiz1"><button>权重变化，输出不变</button><button>权重不变，输出变化</button><button>两者都变</button></div><p class="feedback" id="fb1" aria-live="polite"></p>
+<h3>上下文翻倍，KV 头从 8 减到 4。</h3><p>其他配置不变，全部层的 KV 缓存变成多少？</p>
+<div class="quiz" id="quiz2"><button>不变</button><button>两倍</button><button>四倍</button></div><p class="feedback" id="fb2" aria-live="polite"></p>
+</div>
+<div class="board">
+<label for="question"><b>下次想接着弄懂什么？</b></label>
+<textarea id="question" rows="4" placeholder="比如，为什么生成时不用把过去的 Q 也缓存起来？"></textarea>
+<div class="row"><small id="status" role="status"></small><button class="primary" id="export">导出学习记录 ↓</button></div>
+<p class="caption">记录保存在当前浏览器、当前站点。导出的 Markdown 可带到同一项目的新会话，含实验参数、作答与疑问。不会自动发送给 AI。</p>
+</div>
+</div>
+<h3>下一步可以走两条路</h3>
+<div class="cols refs">
+<p><b>往原理走</b><br/>先读 <a href={note('Transformer架构')}>Transformer 架构</a> 和 <a href={note('注意力机制')}>注意力机制</a>。试着画出多头拼接前后每个张量的形状。</p>
+<p><b>往硬件走</b><br/>读 <a href={note('KV Cache与推理显存')}>KV Cache 与推理显存</a> 和 <a href={note('数值精度与数据类型')}>数值精度</a>。把实验改成两条序列，写出改前改后的显存预算。</p>
+</div>
+</section>
+</main>
+<footer class="wrap"><a href={withBase('/')}>问野首页</a><a href="https://research.google/pubs/attention-is-all-you-need/" target="_blank" rel="noopener">Google Research · 原始论文</a><a href="#start">回到开头</a></footer>
+<script src="../../scripts/transformer.js"></script>
+</body></html>

@@ -8,6 +8,7 @@ export const DOMAIN_COLORS: Record<string, string> = {
   "网络原理": "#3e8e8e",
   "接口协议": "#b08d3e",
   "开发工具链": "#5e6d8a",
+  "光电与就业": "#187cba",
   "光学工程": "#c9a227",
   "软件与驱动": "#7a7a3e",
   "大模型": "#7b5ea6",

@@ -7,11 +7,11 @@ import { Icon } from "astro-icon/components";
 <DeskLayout title="页面不存在">
   <div class="notfound">
     <Icon name="lucide:compass" class="nf-icon" />
-    <h1>这一页还没种出来</h1>
-    <p>地址可能错了，或者这颗种子还没有发芽。</p>
+    <h1>没有找到这个页面</h1>
+    <p>链接可能已失效。可以按标题或关键词查找笔记。</p>
     <div class="nf-actions">
-      <a class="ink-button" href={withBase("/")}>回研究桌<Icon name="lucide:arrow-right" /></a>
-      <a class="text-button" href={withBase("/graph/")}>去星图找找<Icon name="lucide:arrow-right" /></a>
+      <a class="ink-button" href={withBase("/")}>回到首页</a>
+      <button class="text-button" data-action="search"><Icon name="lucide:search" />搜索笔记</button>
     </div>
   </div>
 </DeskLayout>

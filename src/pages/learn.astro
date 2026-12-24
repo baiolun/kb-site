@@ -1,154 +1,89 @@
 ---
-import DeskLayout from "../layouts/DeskLayout.astro";
-import { withBase } from "../lib/base";
-import { noteHref } from "../lib/noteHref";
-import { Icon } from "astro-icon/components";
-import progress from "../data/progress.json";
+import { getCollection } from 'astro:content';
+import { Icon } from 'astro-icon/components';
+import DeskLayout from '../layouts/DeskLayout.astro';
+import { withBase } from '../lib/base';
+import { noteHref } from '../lib/noteHref';
+import { encodeData } from '../lib/catalog';
+import progress from '../data/progress.json';
+import '../styles/learn.css';
 
-// 学习状态页（2026-09-25）：问题日志退役后，本页承接原「知识面」右栏的复习排程展示。
-// 原则不变（2026-09-02 决策）：复习轻量激活、不主动推送——这里只展示状态，出题在对话里说「考我」。
-// 到不到期由 progress.json 的 reviewSchedule 唯一决定，页面只读。
-
-const reviews: any[] = Object.values(progress.reviewSchedule ?? {});
-// 本地日期：toISOString 是 UTC，北京时间 0-8 点会把「今天」算成昨天
-const now = new Date();
-const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-const isDue = (r: any) => (r.dueDate ?? "9999") <= today;
-const sorted = [...reviews].sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
-const due = sorted.filter(isDue);
-const upcoming = sorted.filter((r) => !isDue(r)).slice(0, 8);
-const weaknesses: any[] = progress.weaknesses ?? [];
-
-const toHref = (p?: string) => (p ? noteHref(p.replace(/\.md$/, "")) : undefined);
-const stageLabel = (r: any) => `第 ${r.stage ?? 1} 轮 · 间隔 ${r.intervalDays ?? 1} 天`;
-const home = withBase("/");
+const entries=await getCollection('vault',n=>n.data.collection==='notes');
+const notes=new Set(entries.map(n=>n.id));
+const reviews=Object.values(progress.reviewSchedule??{}).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+const weaknesses=progress.weaknesses??[];
 ---
-
-<DeskLayout title="学习状态">
-  <div class="page-shell">
-    <nav class="crumb" aria-label="面包屑"><a href={home}>桌面</a><span class="c-sep">›</span><span aria-current="page">学习状态</span></nav>
-    <header class="domain-head">
-      <span class="domain-cover domain-chip" aria-hidden="true" style="background:var(--yellow)"><b style="color:var(--ink)">学</b></span>
-      <div>
-        <h1>学习状态</h1>
-        <p>{due.length} 个到期 · 共 {reviews.length} 个知识点</p>
+<DeskLayout title="学习记录">
+  <div class="wy-screen learn" id="learning-log">
+    <div class="wy-actions">
+      <h1>学习记录</h1>
+      <div class="learn-utilities">
+        <small>今日活动约 <span id="kungfu-time"></span></small>
+        <button class="wy-link" id="manage-backup"><Icon name="lucide:hard-drive"/>备份与导入</button>
       </div>
-      <span class="kungfu-pill chip" title="今日学习时长（本机活动估计，闲置 60 秒暂停）"><Icon name="lucide:timer" />今日 <b id="kungfu-time">—</b></span>
-    </header>
-
-    <div class="learn-grid">
-      <section class="paper-card" aria-labelledby="due-h">
-        <h2 id="due-h" class="card-title"><Icon name="lucide:alarm-clock" /> 到期复习{due.length > 0 ? `（${due.length}）` : ""}</h2>
-        {due.length > 0 ? (
-          <ul class="q-lines" id="due-list">
-            {due.map((r) => (
-              <li data-review={ `${r.notePath ?? ""}::${r.question}` }>
-                <div class="q-main">
-                  <a class="q-text" href={toHref(r.notePath) ?? withBase("/archive/")}>{r.question}</a>
-                  <div class="q-src">
-                    <span class="mono">{r.dueDate}</span> · {r.topic}
-                    <span>· {stageLabel(r)}</span>
-                  </div>
-                </div>
-                <button class="q-done chip" data-review={ `${r.notePath ?? ""}::${r.question}` } title="本机打卡，仅影响本页展示，明天恢复">
-                  <Icon name="lucide:check" /> 已复习
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="empty">没有到期的知识点——去<a href={withBase("/#shelf")}>书架</a>翻一篇，读完自动进排程。</p>
-        )}
-      </section>
-
-      <section class="paper-card" aria-labelledby="up-h">
-        <h2 id="up-h" class="card-title"><Icon name="lucide:calendar-clock" /> 接下来几天</h2>
-        {upcoming.length > 0 ? (
-          <ul class="q-lines">
-            {upcoming.map((r) => (
-              <li>
-                <a class="q-text" href={toHref(r.notePath) ?? withBase("/archive/")}>{r.question}</a>
-                <div class="q-src"><span class="mono">{r.dueDate}</span> · {r.topic}</div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="empty">排程是空的——去<a href={withBase("/#shelf")}>书架</a>翻一篇。</p>
-        )}
-      </section>
     </div>
-
-    <section class="paper-card weak-card" aria-labelledby="weak-h">
-      <h2 id="weak-h" class="card-title"><Icon name="lucide:shield-alert" /> 薄弱点 <small>答错回 1 天档时记录</small></h2>
-      {weaknesses.length > 0 ? (
-        <ul class="weak-list">
-          {weaknesses.map((w) => (
-            <li>
-              <span class="w-name">{w.topic}{w.subTopics?.length ? `（${w.subTopics.join("、")}）` : ""}</span>
-              <span class="w-note">{w.note}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p class="empty">还没有记录。</p>
-      )}
-    </section>
+    <dialog id="learn-backup" class="free-dialog" aria-labelledby="backup-title">
+      <div class="dialog-top"><h2 id="backup-title">备份与导入</h2><button data-close class="round-button" aria-label="关闭"><Icon name="lucide:x"/></button></div>
+      <p>备份包含这个浏览器里的问题和回答、批注、稍后读、阅读位置、已读和复习标记。</p>
+      <p>换设备或浏览器时，选择之前的备份文件。导入会跳过已有记录，保留本机版本。</p>
+      <div class="wy-actions">
+        <button class="wy-link" id="backup-open"><Icon name="lucide:upload"/>选择备份文件</button>
+        <button class="wy-primary" id="backup-save"><Icon name="lucide:download"/>下载备份</button>
+        <input type="file" accept="application/json,.json" hidden id="backup-file"/>
+      </div>
+      <p id="backup-status" role="status"></p>
+      <div class="wy-actions" id="backup-merge" hidden>
+        <button class="wy-link" id="backup-cancel">取消</button>
+        <button class="wy-primary" id="backup-confirm">确认导入</button>
+      </div>
+    </dialog>
+    <div class="learn-columns">
+      <section>
+        <div class="wy-actions">
+          <h2>复习问题</h2><small id="review-status" aria-live="polite"></small>
+        </div>
+        <p class="learn-info">来自已有的复习计划。勾选只记录今天的复习，不会更改下次日期。</p>
+        <div id="review-list">
+          {reviews.map(r=>{
+            const id=r.notePath?.replace(/\.md$/,'')??'';
+            const key=(r.notePath??'')+'::'+r.question;
+            return <div class="review-item" data-due={r.dueDate} data-review={key}>
+              <div>
+                {notes.has(id)?<a href={noteHref(id)}>{r.question}</a>:<p>{r.question}</p>}
+                <small>{r.topic}　<time datetime={r.dueDate}>{r.dueDate}</time></small>
+              </div>
+              <button aria-pressed="false" title="只记录在当前浏览器"><Icon name="lucide:check"/><span>已复习</span></button>
+            </div>;
+          })}
+          {!reviews.length&&<p class="wy-empty">暂无计划。<a href={withBase('/questions/')}>查看我的问题</a></p>}
+        </div>
+        {weaknesses.length>0&&<div class="learn-weak">
+          <h2>之前答错的地方</h2>
+          {weaknesses.map(w=><div>
+            <h3>{w.topic}{w.subTopics?.length?'　'+w.subTopics.join('、'):''}</h3>
+            <p>{w.note}</p>
+          </div>)}
+        </div>}
+      </section>
+      <aside>
+        <section id="learn-older" hidden>
+          <div class="wy-actions"><h2>有一阵没看了</h2></div>
+          <div class="learn-links"></div>
+        </section>
+        <section>
+          <div class="wy-actions">
+            <h2>最近阅读</h2>
+            <a href={withBase('/library/?view=recent')} class="wy-link">查看全部</a>
+          </div>
+          <div id="learn-recent" class="learn-links"></div>
+        </section>
+        <section class="learn-personal">
+          <div class="wy-actions"><h2>我的问题</h2><a class="wy-link" href={withBase('/questions/')}>查看全部</a></div>
+          <div id="learn-open" class="learn-links"></div>
+        </section>
+      </aside>
+    </div>
+    <script type="application/json" id="learn-notes" set:html={encodeData([...notes])}/>
   </div>
-  <p class="page-note">复习出题在对话里说「考我」；本页只读不推送，打卡只记录在本机。</p>
+  <script>import '../scripts/learn';</script>
 </DeskLayout>
-<script>
-  // 到期条目本机打卡：localStorage 按日期存勾，跨天自动恢复；事件委托保证 ClientRouter 换页后依旧可用
-  const doneKey = () => "learn-done-" + new Date().toLocaleDateString("sv");
-  const getDone = () => { try { return new Set(JSON.parse(localStorage.getItem(doneKey()) ?? "[]")); } catch { return new Set(); } };
-  const paint = () => {
-    const done = getDone();
-    document.querySelectorAll<HTMLLIElement>("li[data-review]").forEach((li) => {
-      li.classList.toggle("is-done", done.has(li.dataset.review ?? ""));
-    });
-  };
-  document.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button.q-done");
-    if (!btn) return;
-    const id = btn.dataset.review ?? "";
-    const done = getDone();
-    if (done.has(id)) done.delete(id); else done.add(id);
-    try { localStorage.setItem(doneKey(), JSON.stringify([...done])); } catch { /* 存储被禁：本会话内仍生效 */ }
-    paint();
-  });
-  paint();
-  document.addEventListener("astro:page-load", paint);
-</script>
-
-<style>
-  .learn-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-  .paper-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); padding: 26px 28px; }
-  .card-title { display: flex; align-items: center; gap: 0.45em; font-size: var(--fs-body); margin-bottom: 14px; }
-  .card-title svg { width: 16px; height: 16px; color: var(--blue); }
-  .card-title small { font-size: var(--fs-micro); color: var(--muted); font-weight: 400; margin-left: 4px; }
-  .q-lines { list-style: none; margin: 0; padding: 0; }
-  .q-lines li { padding: 0.5em 0; border-bottom: 1px solid var(--line); }
-  .q-lines li:last-child { border-bottom: none; }
-  .q-text { color: var(--ink); font-size: var(--fs-ui); display: block; }
-  .q-text:hover { color: var(--blue); }
-  .q-src { font-size: var(--fs-micro); color: var(--muted); margin-top: 0.2em; }
-  .mono { font-family: var(--mono); font-size: var(--fs-micro); }
-  .empty { font-size: var(--fs-small); color: var(--muted); }
-  .empty a { color: var(--blue); }
-  .q-lines li { display: flex; gap: 14px; align-items: center; }
-  .q-main { flex: 1; min-width: 0; }
-  .q-done { flex: none; font-size: var(--fs-micro); color: var(--muted); opacity: 0; transition: opacity var(--dur-press) var(--ease); }
-  .q-lines li:hover .q-done, .q-done:focus-visible { opacity: 1; }
-  .q-done svg { width: 11px; height: 11px; }
-  .q-done:hover { color: var(--co-tip); border-color: var(--co-tip); background: color-mix(in srgb, var(--co-tip) 8%, var(--paper)); }
-  li.is-done .q-text { opacity: 0.4; }
-  li.is-done .q-done { opacity: 1; color: var(--co-tip); border-color: color-mix(in srgb, var(--co-tip) 45%, var(--line)); }
-  .page-note { font-size: var(--fs-micro); color: var(--muted); margin-top: 22px; }
-  .weak-card { margin-top: 24px; }
-  .weak-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.15rem 1.2rem; }
-  .weak-list li { display: flex; align-items: baseline; gap: 0.45em; padding: 0.28em 0.3em; border-radius: 6px; }
-  .w-name { font-size: var(--fs-small); }
-  .w-note { font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); margin-left: auto; }
-  .kungfu-pill { font: var(--fs-micro) var(--mono); color: var(--muted); margin-left: auto; align-self: flex-start; }
-  .kungfu-pill svg { width: 13px; height: 13px; }
-  @media (max-width: 800px) { .learn-grid { grid-template-columns: 1fr; } .kungfu-pill { display: none; } }
-</style>

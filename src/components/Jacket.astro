@@ -1,0 +1,48 @@
+---
+import { guides, featured } from '../lib/books';
+import { coverOf, bookArt } from '../lib/bookCovers';
+import { domainName } from '../lib/catalog';
+const {domain}=Astro.props as {domain:string};
+const g=guides[domain], c=coverOf(domain),index=featured.indexOf(domain);
+const seq=(n:number)=>Array.from({length:n},(_,i)=>i);
+---
+<span class="jacket" style={`--binding:${g?.ink||c.cloth};--foil:${g?.accent||c.foil};--letter:${g?'#fffaf1':c.on}`} aria-hidden="true">
+ <span class="jacket-label">问野文库 <i></i> {g?String(index+1).padStart(2,'0'):''}</span>
+ <b>{g?.title||domainName(domain)}</b>
+ {g&&<span class="jacket-sub">{g.subtitle}</span>}
+ {g?<svg class="print" viewBox="0 0 270 224" fill="none" stroke="currentColor">
+ {index===0&&seq(65).map(i=>{
+   const t=i/64,x=218+Math.cos(i*2.4)*Math.sqrt(t)*45,y=66+Math.sin(i*2.4)*Math.sqrt(t)*58;
+   return <g>
+    <path d={`M-22 ${64+t*157} C105 ${276-t*18} 130 ${y-40} ${x} ${y}`} opacity={.3+.65*t} stroke-width={i%6?0.85:1.7}/>
+    <circle cx={x} cy={y} r={i%5?1.5:2.9} fill={i%5?'#e1f7ff':'#ffbf65'} stroke="none"/>
+   </g>
+ })}
+ {index===1&&<g>
+  {seq(24).map(i=><ellipse cx="130" cy="107" rx={6+i*1.32} ry="92" transform="rotate(18 130 107)" opacity=".38" />)}
+  {seq(19).map(i=><path d={`M-10 ${28+i*7} L${155-i*2.8} ${30+i*8} L219 129 L284 ${173-i*4.8}`} opacity=".85" stroke={i%3?'currentColor':'white'}/>)}
+  <circle cx="219" cy="129" r="5" fill="currentColor"/>
+ </g>}
+ {index===2&&<g transform="translate(137 114) scale(1 .57) rotate(36)">
+ {seq(4).map(i=><g transform={`translate(${(i-1.6)*28} ${(i-1.6)*38})`}>
+  <rect x="-93" y="-93" width="186" height="186" fill="var(--binding)" stroke-width="2"/>
+  {seq(10).map(j=><path d={`M-93 ${j*18-81}h186 M${j*18-81} -93v186`} opacity=".6"/>)}
+  {seq(22).map(j=><rect x={-91+((j*7+5*i)%10)*18} y={-91+Math.floor((j*13+i)%31/3.1)*18} width="14" height="14" fill="currentColor" opacity=".55"/>)}
+  </g>)}
+ </g>}
+ {index===3&&<g>
+  {seq(54).map(i=><ellipse cx={50+3.2*i} cy={110+Math.cos(i/11)*29} rx={30+Math.sin(i/8)*14} ry="77" transform={`rotate(${i*3.7} ${50+3.2*i} ${110+Math.cos(i/11)*29})`} stroke={i%6?'currentColor':'#fff'} opacity=".7"/>)}
+ </g>}
+ </svg>:<span class="mini-print" set:html={bookArt(c.art)}/>}
+</span>
+<style>
+.jacket{display:block;position:relative;isolation:isolate;container-type:inline-size;aspect-ratio: .735;background:linear-gradient(140deg,#ffffff0d,transparent 60%,#0002),var(--binding);border-radius:3px 6px 6px 3px;color:var(--letter);box-shadow:0 2px 1px #ffffff inset,0 -2px 1px #0002 inset,1px 3px 0 -1px #fff,1px 4px 0 -1px #b5b5ac,1px 6px 0 -1px #eeeae2,1px 7px 0 -1px var(--binding),0 15px 21px -8px #131d3236,0 5px 8px #071d3219;overflow:hidden}
+.jacket:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003,#ffffff26 1.1%,transparent 3%,#0002 4.3%,#fff1 5%,transparent 7%),repeating-linear-gradient(30deg,transparent 0 1px,#fff1 1px 1.3px);opacity:.8}
+.jacket-label,.jacket-sub,.jacket b{display:block;margin-left:11%;line-height:1.35}
+.jacket-label{display:flex;gap:5%;align-items:center;color:var(--foil);margin-top:11%;font:500 5cqw var(--font);letter-spacing:.12em}
+.jacket-label i{width:26%;height:1px;background:currentColor;opacity:.7}
+.jacket b{font:700 11.7cqw/1.3 'Noto Serif SC',SimSun,serif;letter-spacing:.02em;margin-top:8%;max-width:84%}
+.jacket-sub{font-size:5.4cqw;margin-top:4%;opacity:.93}
+.print,.mini-print{height:auto;position:absolute;width:100%;bottom:0;left:0;color:var(--foil)}
+.mini-print :global(svg){width:100%;height:auto}.mini-print{left:12%;width:80%;bottom:10%}
+</style>

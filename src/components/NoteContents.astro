@@ -1,0 +1,10 @@
+---
+
+interface Props { headings:{depth:number;text:string;slug:string}[] }
+const {headings}=Astro.props;
+---
+<nav class="note-outline" aria-label="本篇章节">
+  <a href="#reading-start" class="toc-start">回到开头</a>
+  {headings.map(h=><a href={'#'+encodeURIComponent(h.slug)} data-heading={h.slug} class:list={['toc-item',{'toc-sub':h.depth===3}]}>{h.text}</a>)}
+  <a href="#after-reading" class="toc-end">问题与关联</a>
+</nav>

@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import { Icon } from 'astro-icon/components';
+import DeskLayout from '../layouts/DeskLayout.astro';
+import Jacket from '../components/Jacket.astro';
+import { withBase } from '../lib/base';
+import { bookHref, volumes } from '../lib/books';
+import { catalog } from '../lib/catalog';
+import { noteHref } from '../lib/noteHref';
+import '../styles/books.css';
+const notes=catalog(await getCollection('vault', n=>n.data.collection==='notes'));
+const books=volumes(notes).filter(b=>b.guide&&b.items.length);
+---
+<DeskLayout title="书架">
+ <div class="volumes">
+  <header class="shelf-bar">
+   <h1>我的书架</h1>
+   <label><Icon name="lucide:search"/><input id="book-search" type="search" placeholder="查书名或篇名" aria-label="查书名或篇名"/></label>
+   <a href={withBase('/cabinet/')}><Icon name="lucide:library"/>旧书柜</a>
+  </header>
+  <section class="featured-books" aria-label="专题书">
+   {books.map(b=>
+    <div class="shelf-item" data-volume={b.domain} data-search={b.items.map(n=>n.title).join(' ')}>
+      <a class="book-front" aria-label={b.title} href={bookHref(b.domain)}><Jacket domain={b.domain}/></a>
+      <div class="book-caption"><a href={bookHref(b.domain)}>{b.title}</a><small>{b.items.length} 篇</small></div>
+      <a class="begin-book" data-resume data-ids={JSON.stringify(b.items.map(n=>n.id))} href={noteHref(b.items[0].id)}>
+       <span>从这里读</span><b>{b.items[0].title}</b>
+      </a>
+    </div>)}
+  </section>
+  <div class="shelf-more"><a href={withBase('/library/?view=ref')}>查阅专题外的资料</a>
+   <a href={withBase('/library/?view=all')}>全部 {notes.length} 篇笔记</a></div>
+  <p id="no-books" hidden>没有找到这本书或篇名。<button class="wy-link">清空搜索</button></p>
+ </div>
+ <script>import '../scripts/books';</script>
+</DeskLayout>

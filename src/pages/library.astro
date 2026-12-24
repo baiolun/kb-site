@@ -1,0 +1,10 @@
+---
+import { getCollection } from 'astro:content';
+import DeskLayout from '../layouts/DeskLayout.astro';
+import Library from '../components/Library.astro';
+import { catalog } from '../lib/catalog';
+const entries = await getCollection('vault', n=>n.data.collection==='notes');
+---
+<DeskLayout title="知识库">
+  <Library notes={catalog(entries)} />
+</DeskLayout>

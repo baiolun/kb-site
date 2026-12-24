@@ -1,138 +1,42 @@
 ---
-import DeskLayout from "../layouts/DeskLayout.astro";
-import GraphView from "../components/GraphView";
-import stats from "../data/stats.json";
-import { withBase } from "../lib/base";
-
-// 知识星图：暗色星图是既定设计（交接坑 7）——暗色 token 只作用于 .map-stage 舞台，
-// 壳顶栏保持纸面，图谱画布保持夜空；两者在 U1 试装的组合（维护者上手后再定去留）。
+import DeskLayout from '../layouts/DeskLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { withBase } from '../lib/base';
+import { domainName } from '../lib/catalog';
+import { topic } from '../lib/study';
+import data from '../data/graph.json';
+import '../styles/atlas.css';
+const domains=[...new Set(data.nodes.map(n=>topic(n.id,n.domain)))].sort((a,b)=>domainName(a).localeCompare(domainName(b),'zh-CN'));
 ---
-
-<DeskLayout title="知识星图">
-  <div class="map-stage">
-    <div class="map-topline">
-      <a class="map-back" href={withBase('/')}>← 研究桌</a>
-      <h1>✨ 知识星图</h1>
-      <span>{stats.notes} 节点 · {stats.edges} 边 · 双击打开 · Tab 遍历</span>
-    </div>
-    <GraphView client:only="react" height="calc(100dvh - 130px)" />
+<DeskLayout title="知识图谱">
+ <div class="atlas">
+  <div class="atlas-bar">
+   <h1>知识图谱</h1>
+   <div class="atlas-tabs" role="group" aria-label="图谱范围">
+    <button data-mode="full">全库</button><button data-mode="local">局部</button><button data-mode="recent">最近</button><button data-mode="hubs">领域</button>
+   </div>
+   <select id="atlas-book" aria-label="选择领域"><option value="">全部领域</option>{domains.map(d=><option value={d}>{domainName(d)}</option>)}</select>
+   <label class="atlas-search"><Icon name="lucide:search"/><input type="search" id="atlas-search" placeholder="找笔记、标签或领域" autocomplete="off" aria-label="搜索图谱节点"/></label>
+   <div id="atlas-results" hidden></div>
   </div>
+  <div class="atlas-stage">
+    <div class="atlas-glass">
+     <div class="atlas-heading">
+      <span id="atlas-count" aria-live="polite">正在连接笔记</span>
+      <div id="atlas-depth" hidden role="group" aria-label="关联范围">
+       <button data-depth="1">一层</button><button data-depth="2">两层</button><button data-depth="3">三层</button>
+      </div>
+     </div>
+     <svg id="atlas-map" tabindex="0" role="group" aria-label="笔记关系图，方向键切换节点，回车查看详情，双击打开笔记"></svg>
+     <div class="atlas-controls">
+      <button data-zoom="in" aria-label="放大"><Icon name="lucide:plus"/></button>
+      <button data-zoom="out" aria-label="缩小"><Icon name="lucide:minus"/></button>
+      <button data-zoom="reset" title="恢复布局" aria-label="恢复布局"><Icon name="lucide:scan"/></button>
+     </div>
+     <small class="atlas-hint">滚轮缩放　拖动调整　双击打开</small>
+    </div>
+    <aside id="atlas-side" aria-label="图谱详情"><a href={withBase('/library/')}>浏览全部笔记</a></aside>
+  </div>
+ </div>
+ <script>import '../scripts/atlas';</script>
 </DeskLayout>
-
-<style>
-  /* 星图舞台：恒暗（既定设计），但用夜读 canvas 族（§8.4「不要另一套黑」——
-     色值=tokens.css html[data-theme=night] 同值：#12151B/#171B22/#2B323D/#AAB3C2）。
-     GraphView 从容器取 --ink-2/--line/--graph-dim。 */
-  .map-stage {
-    --bg: #12151B; --surface: #171B22; --ink: #E7EBF2; --ink-2: #AAB3C2;
-    --accent: #5BC79A; --link: #7EA2FF; --line: #2B323D; --graph-dim: #12151B;
-    background: #12151B;
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - 86px);
-  }
-  .map-topline {
-    display: flex;
-    align-items: baseline;
-    gap: 1rem;
-    padding: 0.8rem 4.5% 0.4rem;
-  }
-  .map-back {
-    color: #AAB3C2; text-decoration: none; font-size: 0.8rem;
-    border-bottom: 1px dashed #3A4350; padding-bottom: 2px;
-  }
-  .map-back:hover { color: #E7EBF2; }
-  .map-topline h1 { font-size: 1.05rem; margin: 0; color: #E7EBF2; }
-  .map-topline span { font-family: var(--mono); font-size: 0.72rem; color: #AAB3C2; }
-</style>
-
-<style is:global>
-  /* 图谱悬浮控制条（GraphView.tsx 的 DOM，原 global.css 迁移至此；暗色由 .map-stage 变量供色） */
-  .graph-ctrl {
-    position: absolute; top: 12px; right: 16px; z-index: 10;
-    display: flex; align-items: center; gap: 6px;
-  }
-  .graph-ctrl > button {
-    width: 34px; height: 34px; border-radius: 9px; cursor: pointer;
-    background: var(--surface); color: var(--ink-2); border: 1px solid var(--line);
-    font-family: var(--mono); font-size: 1rem; line-height: 1;
-    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-  }
-  .graph-ctrl > button:hover { color: var(--accent); border-color: var(--accent); }
-  .graph-ctrl > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .gc-search { position: relative; }
-  .gc-search input {
-    width: 200px; height: 34px; padding: 0 12px;
-    background: var(--surface); color: var(--ink);
-    border: 1px solid var(--line); border-radius: 9px;
-    font: 500 0.85rem var(--font-body); outline: none;
-    transition: border-color var(--dur-fast) var(--ease);
-  }
-  .gc-search input:focus { border-color: var(--accent); }
-  .gc-search input::placeholder { color: var(--ink-2); opacity: 0.65; }
-  .gc-results {
-    position: absolute; top: 40px; right: 0; width: 260px; max-height: 300px; overflow-y: auto;
-    list-style: none; margin: 4px 0 0; padding: 4px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-    box-shadow: 0 12px 36px color-mix(in srgb, #000 30%, transparent);
-  }
-  .gc-results button {
-    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
-    background: none; border: 0; border-radius: 8px; cursor: pointer;
-    color: var(--ink); font: 500 0.84rem var(--font-body);
-    padding: 7px 9px;
-    transition: background var(--dur-fast) var(--ease);
-  }
-  .gc-results button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-  .gc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  /* 模式切换条（期 8 星链 2.0：最近邻域默认 / 领域视图 / 全库图谱） */
-  .gc-tabs {
-    position: absolute; top: 12px; left: 16px; z-index: 10;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .gc-tabs button {
-    height: 34px; padding: 0 14px; border-radius: 9px; cursor: pointer;
-    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
-    font: 500 0.84rem var(--font-body);
-    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-  }
-  .gc-tabs button:hover { color: var(--accent); border-color: var(--accent); }
-  .gc-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .gc-mode { font: 500 0.8rem var(--font-body); color: var(--ink-2); }
-  .hub-node:hover circle { stroke: var(--accent); }
-  /* 键盘层焦点环（Tab 遍历画布的可见落点） */
-  .graph-kb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
-  /* 节点面板（§8.3 点击=选中）：摘要 + 三向出口 */
-  .gp-panel {
-    position: absolute; left: 16px; bottom: 16px; z-index: 11;
-    width: min(320px, calc(100% - 32px));
-    background: var(--surface); border: 1px solid #3A4350; border-radius: 14px;
-    padding: 16px 18px 14px; box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.6);
-  }
-  .gp-panel .gp-close {
-    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px;
-    background: none; border: 0; border-radius: 7px; cursor: pointer;
-    color: var(--ink-2); font-size: 15px; line-height: 1;
-  }
-  .gp-panel .gp-close:hover { color: var(--ink); background: rgba(231, 235, 242, 0.06); }
-  .gp-domain {
-    display: flex; align-items: center; gap: 7px; margin: 0 0 6px;
-    font: 500 0.72rem var(--font-body); color: var(--ink-2); letter-spacing: 0.06em;
-  }
-  .gp-domain i { width: 8px; height: 8px; border-radius: 50%; }
-  .gp-panel h3 { margin: 0 0 8px; font: 600 1rem/1.5 var(--font-body); color: var(--ink); }
-  .gp-ex {
-    margin: 0 0 12px; font: 400 0.8rem/1.7 var(--font-body); color: var(--ink-2);
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .gp-actions { display: flex; gap: 8px; }
-  .gp-actions button {
-    height: 32px; padding: 0 13px; border-radius: 8px; cursor: pointer;
-    font: 500 0.8rem var(--font-body);
-  }
-  .gp-go { background: var(--accent); border: 1px solid var(--accent); color: #0F1418; }
-  .gp-go:hover { filter: brightness(1.08); }
-  .gp-sub { background: none; border: 1px solid #3A4350; color: var(--ink-2); }
-  .gp-sub:hover { color: var(--ink); border-color: var(--ink-2); }
-  @media (max-width: 640px) { .gc-search input { width: 130px; } .gc-tabs { top: 8px; left: 10px; } .gp-panel { left: 10px; bottom: 10px; } }
-</style>

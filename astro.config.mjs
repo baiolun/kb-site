@@ -23,7 +23,7 @@ export default defineConfig({
   redirects: {
     "/pilot/finance": `${base}/domains/金融基础/`,
     "/pilot/llm": `${base}/domains/大模型/`,
-    "/archive": `${base}/#shelf`,
+    "/archive": `${base}/shelf/`,
   },
   // 工作台服务登记表按 127.0.0.1:4321 探活：钉死端口与 host（不钉 host 会绑 ::1 探不到）
   server: { port: 4321, host: "127.0.0.1" },
@@ -32,6 +32,8 @@ export default defineConfig({
   // 维护者不需要，关闭。构建产物与线上站点本就不含它。
   devToolbar: { enabled: false },
   markdown: {
+    // Keep TeX primes and straight quotes intact for the formula and diagram renderers.
+    smartypants: false,
     shikiConfig: {
       // expression-toolbox §5：Shiki 注释标注（[!code highlight]/[!code ++]/[!code word:x]）。
       // 标注只是注释，Obsidian 源文件无损（vault 语义层允许）；配套 CSS 在 src/styles/global.css。

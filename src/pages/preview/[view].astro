@@ -1,0 +1,28 @@
+---
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { withBase } from '../../lib/base';
+
+export function getStaticPaths() {
+  // Screenshots are local study material. Never ship them with the site.
+  return import.meta.env.DEV ? [{ params: { view: 'oil' } }] : [];
+}
+const samples = [
+  ['deep-dive-into-llms', '一篇长文，四种图解', '正文沿屏幕中轴向下阅读，左侧目录标出推理走到了哪一步。看下方流程图，数据量和筛选过程放在一起。', 'https://book.oiloil.org/articles/deep-dive-into-llms'],
+  ['picks', '用图标认出熟悉的产品', '名称前的标志便于扫读。描述告诉读者它能做什么，下方再放适用平台。','https://book.oiloil.org/picks'],
+  ['intro', '把介绍和实例放在一起', '左边说设计目标，右边直接给出效果。专题封面可以这样做，连续正文要给文字留足宽度。', 'https://ui.oiloil.org/intro/']
+].map(([file,title,caption,url])=>{
+ const path=resolve('../起步/设计调研/观察',file+'-oil.png');
+ const src=existsSync(path)?'data:image/png;base64,'+readFileSync(path).toString('base64'):'';
+ return {src,title,caption,url};
+});
+---
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="robots" content="noindex"/><title>问野 · 三张设计参考</title></head>
+<body><main>
+<nav><a href={withBase('/')}>问野</a><a href={withBase('/shelf/')}>书架</a><a href={withBase('/graph/')}>知识图谱</a></nav>
+<h1>Oil Book 与 Oil UI</h1>
+{samples.map(({title,src,caption,url})=><section><h2>{title}</h2><p>{caption} <a href={url}>查看原页</a></p>{src&&<img src={src} alt={title}/>}</section>)}
+</main></body></html>
+<style>
+body{background:#f7f6f0;color:#18283c;font:17px/1.8 "Microsoft YaHei",sans-serif}main{width:min(94%,1060px);margin:40px auto 120px}nav{display:flex;gap:28px}a{color:#205ab4;text-underline-offset:4px}img{width:100%;box-shadow:0 12px 40px #27395512;border-radius:10px}section{padding:12px 0 44px;border-top:1px solid #d8d8cd}h2{margin-bottom:0}p{margin:6px 0 20px}
+</style>
