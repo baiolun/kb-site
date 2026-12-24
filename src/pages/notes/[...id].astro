@@ -1,4 +1,5 @@
 ---
+import Fiber from '../../components/Fiber.astro';
 import { getCollection, render } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import { withBase } from '../../lib/base';
@@ -60,6 +61,7 @@ const graph=withBase('/graph/?focus='+encodeURIComponent(entry.id));
 ---
 <DeskLayout title={d.title}>
   <ReadingCompanion slot="reader-action" noteId={entry.id} title={d.title}/>
+  {chapter&&domain==="光电与就业"&&<Fiber mode="note"/>}
   <div class="reading-view" id="reading-start" data-compare={compare||undefined}>
     <div class="reader-main">
       <div class="note-crumb" data-pagefind-ignore>

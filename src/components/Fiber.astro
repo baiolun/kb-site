@@ -1,0 +1,6 @@
+---
+import {withBase} from '../lib/base';
+import '../styles/fiber.css';
+const {mode}=Astro.props as {mode:'home'|'book'|'note'};
+---
+<div class={'fiber-art fiber-'+mode} aria-hidden="true"><img src={withBase('/covers/optical.webp')} width="2021" height="778" alt="" fetchpriority="high" /></div>

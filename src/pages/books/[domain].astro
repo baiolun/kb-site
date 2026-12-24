@@ -1,4 +1,5 @@
 ---
+import Fiber from '../../components/Fiber.astro';
 import { getCollection } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import DeskLayout from '../../layouts/DeskLayout.astro';
@@ -15,6 +16,7 @@ export async function getStaticPaths(){
 const {book}=Astro.props;
 ---
 <DeskLayout title={book.title}>
+ {book.domain===opticalBook&&<Fiber mode="book"/>}
  <div class="volume">
   <aside class="volume-side">
    <Jacket domain={book.domain}/>

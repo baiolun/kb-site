@@ -1,0 +1,55 @@
+/* Leave the left column quiet across all three crops. */
+.light-cover{isolation:isolate;position:relative;display:grid;align-items:center;min-height:clamp(430px,53svh,670px);background:linear-gradient(115deg,#fcf6ee,#dde6f0);color:#10294a;overflow:hidden}
+.fiber-art{overflow:hidden;pointer-events:none}
+.fiber-art img{display:block;width:100%;height:100%;object-fit:cover}
+.fiber-home{position:absolute;inset:0;z-index:-1;mask-image:linear-gradient(100deg,transparent 4%,#0005 33%,black 62%)}
+.fiber-home img{object-position:55% 48%}
+.cover-text{width:var(--frame);margin:auto;padding:60px 0}
+.series{width:fit-content;gap:15px;font-size:17px;font-weight:550;letter-spacing:.14em;color:#24518c}
+.series:before{content:"";width:36px;height:2px;background:#b37b37}
+.light-cover h1{font:700 clamp(36px,3.25vw,64px)/1.35 'Noto Serif SC','Songti SC',SimSun,serif;letter-spacing:.01em;margin:26px 0 42px}
+.fiber-actions{display:flex;align-items:center;gap:32px;font-weight:550;font-size:16px}
+.start-reading{background:#113f81;color:white;padding:14px 30px;border-radius:100px;transition:background .2s,transform .2s}
+.start-reading:hover{background:#1556af;transform:translateY(-2px)}
+.fiber-actions a+a:hover,.series:hover{text-decoration:underline;text-underline-offset:6px}
+.fiber-book,.fiber-note{position:absolute;top:var(--top);inset-inline:0;mask-image:linear-gradient(black,transparent),linear-gradient(90deg,transparent 28%,black);mask-composite:intersect}
+.fiber-book{height:330px;opacity:.40}
+.fiber-note{height:210px;opacity:.29;filter:blur(5px)}
+.fiber-book+.volume,.fiber-note+.reading-view{position:relative}
+html[data-immersive] .fiber-note{display:none}
+html[data-theme=night] .light-cover{background:#101d35;color:#f1f6ff}
+html[data-theme=night] .series{color:#b0d4ff}
+html[data-theme=night] .fiber-home{opacity:.68;mask-image:linear-gradient(100deg,transparent 20%,#0002 38%,black 77%)}
+html[data-theme=night] .start-reading{color:#10294a;background:#cce1ff}
+html[data-theme=night] :is(.fiber-book,.fiber-note){opacity:.16}
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){
+ .fiber-art{view-transition-name:optical-light}
+ html:has(.fiber-art)::view-transition-old(root){animation:fiber-exit 130ms ease-in both;mix-blend-mode:normal}
+ html:has(.fiber-art)::view-transition-new(root){animation:fiber-enter 210ms ease-out 105ms both;mix-blend-mode:normal}
+ @keyframes fiber-exit{to{opacity:0}}
+ @keyframes fiber-enter{from{opacity:0}}
+ ::view-transition-group(optical-light),::view-transition-old(optical-light),::view-transition-new(optical-light){animation-duration:420ms;animation-timing-function:cubic-bezier(.22,.72,.22,1)}
+ ::view-transition-old(optical-light),::view-transition-new(optical-light){height:100%;object-fit:cover}
+ @supports(animation-timeline:scroll()){
+  .fiber-home img{animation:fiber-drift linear both;animation-timeline:scroll(root);animation-range:0 540px}
+  @keyframes fiber-drift{to{transform:translateY(36px)}}
+ }
+}
+@media(max-width:900px){
+ .light-cover{min-height:410px}
+ .fiber-home img{object-position:42% center}
+ .fiber-home{mask-image:linear-gradient(95deg,transparent 12%,#0003 45%,black)}
+ .light-cover h1{font-size:4.5vw}
+}
+@media(max-width:620px){
+ .light-cover{align-content:start;min-height:455px}
+ .cover-text{padding:40px 0;width:89%}
+ .light-cover h1{font-size:8vw;margin:18px 0 24px}
+ .series,.fiber-actions{font-size:15px}
+ .start-reading{padding:11px 22px}
+ .fiber-home,html[data-theme=night] .fiber-home{top:38%;mask-image:linear-gradient(transparent,black 65%)}
+ .fiber-home img{object-position:81% center}
+ .fiber-note{height:146px}
+}
+@media(prefers-reduced-motion:reduce){.start-reading:hover{transform:none}}
+@media print{.fiber-art{display:none}}

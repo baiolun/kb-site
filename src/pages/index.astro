@@ -1,4 +1,5 @@
 ---
+import Fiber from '../components/Fiber.astro';
 
 import {getCollection,render} from 'astro:content';
 import {withBase} from '../lib/base';
@@ -22,31 +23,16 @@ const steps=[
 const areas=[['光学工程','近轴成像与光焦度'],['芯片半导体','光刻技术'],['大模型','注意力机制']];
 ---
 <DeskLayout title="学习">
+ {lesson && <section class="light-cover">
+   <Fiber mode="home"/>
+   <div class="cover-text">
+    <a class="series" href={bookHref(opticalBook)}>光通信与就业</a>
+    <h1><a href={link(optical)}>一条消息经过光模块时<br/>发生了什么？</a></h1>
+    <div class="fiber-actions"><a class="start-reading" href={link(optical)}>开始阅读</a><a href={bookHref(opticalBook)}>专题目录</a></div>
+   </div>
+ </section>}
  <div class="wy-screen wy-home">
   <a id="resume" hidden><strong>接着读</strong><span></span></a>
-  {lesson && <section class="light-cover">
-   <svg class="filaments" viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-     <linearGradient id="fiber"><stop stop-color="#6195ff" stop-opacity="0"/><stop offset=".39" stop-color="#62afff"/><stop offset=".71" stop-color="#abfaff"/><stop offset="1" stop-color="#3478f3"/></linearGradient>
-     <radialGradient id="spark"><stop stop-color="white"/><stop offset=".14" stop-color="#9dfcff"/><stop offset="1" stop-color="#1c97ff" stop-opacity="0"/></radialGradient>
-    </defs>
-    {Array.from({length:88},(_,i)=>{
-     const t=i/87;
-     const x=420+Math.cos(i*7.1)*108+70*t, y=170+Math.sin(i*7.1)*68+38*t;
-     return <g>
-      <path d={`M 855 ${-140+t*450} C 620 ${330-t*260}, ${x+90} ${y-100}, ${x} ${y}`} fill="none" stroke={i%9===0?'#ffbb73':'url(#fiber)'} stroke-width={i%5===0?2:1} opacity={.35+t*.6}/>
-      <circle cx={x} cy={y} r={i%4===0?17:8} fill="url(#spark)" opacity=".72"/>
-      <circle cx={x} cy={y} r={i%5===0?3:1.7} fill={i%9===0?'#ffbc69':'#eeffff'}/>
-     </g>
-    })}
-    {Array.from({length:33},(_,i)=><path d={`M 0 ${380-i*5} Q 255 ${-80+i*13} 800 ${410-i*3}`} fill="none" stroke="url(#fiber)" opacity=".24"/>)}
-   </svg>
-   <div class="cover-text">
-    <div class="series"><a href={bookHref(opticalBook)}>光通信与就业　·　第一篇</a></div>
-    <h1><a href={link(optical)}>一条消息经过光模块时<br/>发生了什么？</a></h1>
-    <a class="start-reading" href={link(optical)}>开始阅读</a>
-   </div>
-  </section>}
   <div class="home-pair">
    {lesson && <section><div class="wy-actions"><h2>沿着链路学光通信</h2><a href={link(explore)}>行业探索</a></div>
     {steps.map(([kind,title,prefix],i)=>{
