@@ -5,7 +5,8 @@ import { cleanQuestion, domainName } from '../lib/catalog';
 import threads from '../data/threads.json';
 import '../styles/questions.css';
 
-const prompts=threads.filter(t=>t.source==='frontmatter' && t.notes.length);
+type Thread = { source: string; notes: { href: string; title: string }[]; nextHref?: string | null; question: string; domains: string[] };
+const prompts=(threads as Thread[]).filter(t=>t.source==='frontmatter' && t.notes.length);
 ---
 <DeskLayout title="问题">
   <div class="wy-screen questions-page">

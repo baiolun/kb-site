@@ -20,7 +20,7 @@ const {book}=Astro.props;
  <div class="volume">
   <aside class="volume-side">
    <Jacket domain={book.domain}/>
-   <a class="wy-primary" data-resume data-ids={JSON.stringify(book.items.map(n=>n.id))} href={noteHref(book.items[0].id)}>开始阅读</a>
+   {book.items.length>0 ? <a class="wy-primary" data-resume data-ids={JSON.stringify(book.items.map(n=>n.id))} href={noteHref(book.items[0].id)}>开始阅读</a> : <a class="wy-primary" href={libraryHref(book.domain)+'&view=all'}>查看已有笔记</a>}
    <a href={graphHref(book.domain)}><Icon name="lucide:network"/>领域图谱</a>
   </aside>
   <div class="volume-content">

@@ -26,11 +26,34 @@
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
 import DeskLayout from "../../layouts/DeskLayout.astro";
-import medsAll from "../../data/meds.json";
 import "lxgw-wenkai-screen-webfont/lxgwwenkaiscreen.css";
 
-const meds = medsAll.find((d) => d.dataset === "antihistamines-v1") ?? medsAll[0];
-const pageNote = (meds as { pageNote?: { title?: string; subtitle?: string; intro?: string } }).pageNote ?? {};
+type Drug = {
+  [key: string]: unknown;
+  id: string; name: string; en: string; gen: string; status: string;
+  sedationLabel: string; onset: string; priceText: string; priceNote: string;
+  oneLiner: string; relation: string; sideEffectsShort: string; sideEffectsDetail: string;
+  sources: string[];
+};
+type MedDataset = {
+  dataset: string; disclaimer: string; updated: string;
+  pageNote?: { title?: string; subtitle?: string; intro?: string };
+  drugs: Drug[];
+  itchTypes: { name: string; drugEffect: string; drugEffectLabel: string; signal: string; note: string }[];
+  usagePoints: string[]; redFlags: string[];
+  myths: { claim: string; truth: string }[];
+  deepDive?: { note: string };
+  sources: { label: string }[];
+};
+// The public vault may deliberately omit this dataset. Do not fail unrelated pages or render incomplete advice.
+const medModules = import.meta.glob<MedDataset[]>("../../data/meds.json", { eager: true, import: "default" });
+const medsAll = Object.values(medModules)[0] ?? [];
+const available = medsAll.find((d) => d.dataset === "antihistamines-v1") ?? medsAll[0];
+const meds: MedDataset = available ?? {
+  dataset: "", disclaimer: "该专题数据尚未发布。", updated: "",
+  drugs: [], itchTypes: [], usagePoints: [], redFlags: [], myths: [], sources: [],
+};
+const pageNote = meds.pageNote ?? {};
 const rx = meds.drugs;
 const firstLine = rx.filter((d) => d.gen === "2");
 
@@ -45,7 +68,6 @@ const effectClass: Record<string, string> = {
   partial: "is-mid",
 };
 
-type Drug = (typeof rx)[number];
 const cardFields: [string, keyof Drug][] = [
   ["剂量", "dose"],
   ["起效", "onset"],
@@ -64,7 +86,7 @@ const cardFields: [string, keyof Drug][] = [
 ---
 
 <DeskLayout title={pageNote.title ?? "皮肤瘙痒与抗组胺药"} description={meds.disclaimer}>
-  <article class="meds">
+  {available ? <article class="meds">
     <header class="meds-head">
       <nav class="meds-crumb" aria-label="面包屑">
         <a href={withBase("/")}>问野</a>
@@ -259,7 +281,7 @@ const cardFields: [string, keyof Drug][] = [
         人读笔记：仓库内《皮肤瘙痒与抗组胺药》
       </p>
     </footer>
-  </article>
+  </article> : <article class="meds"><h1>皮肤瘙痒与抗组胺药</h1><p>该专题的公开数据尚未发布，暂不展示药物信息。</p><a href={withBase("/library/")}>返回知识库</a></article>}
 </DeskLayout>
 
 <style>
